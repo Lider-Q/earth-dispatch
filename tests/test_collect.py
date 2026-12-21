@@ -26,6 +26,14 @@ class Collector(unittest.TestCase):
         self.assertEqual(len(updated["events"]), 2)
         self.assertEqual(next(e["magnitude"] for e in updated["events"] if e["id"] == "usgs-us-test"), 5)
 
+    def test_stale_record_does_not_overwrite_or_count_revision(self):
+        latest = quake(5)
+        latest["properties"]["updated"] += 60000
+        first, cached = self.load(latest)
+        older, _ = self.load(quake(4), previous=cached)
+        self.assertEqual(older["events"], first["events"])
+        self.assertEqual(older["changes"], {"new": 0, "revised": 0})
+
     def test_failure_does_not_erase_last_success_or_old_records(self):
         def fail(*_):
             raise URLError("no connectivity")

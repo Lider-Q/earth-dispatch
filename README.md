@@ -38,7 +38,7 @@ python -m tooling.serve
 
 ```sh
 python -m unittest discover -s tests -v
-node --test tests/core.test.mjs
+node --test tests/core.test.mjs tests/app.integration.mjs
 python -m tooling.offline          # 可复建 Preview.html
 ```
 

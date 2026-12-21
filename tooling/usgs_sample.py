@@ -1,12 +1,10 @@
 """Build a site demo snapshot from an explicitly provided, previously captured USGS feed."""
 
 import argparse
-from datetime import datetime, timezone
-import json
 from pathlib import Path
 
 from .collect import atomic_json
-from .dispatch import ROOT, SCHEMA, adapt_usgs, iso, utc
+from .dispatch import ROOT, SCHEMA, adapt_usgs, iso
 
 URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_week.geojson"
 

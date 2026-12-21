@@ -5,9 +5,11 @@ const $ = selector => document.querySelector(selector);
 const FILES = { demo: 'demo.json', sample: 'sample.json', live: 'live.json' };
 const query = new URLSearchParams(location.search);
 const wantedMode = query.get('mode');
+const wantedRange = query.get('range');
+const preferredRange = ['0', '1', '24', '168'].includes(wantedRange) ? Number(wantedRange) : null;
 const state = {
   mode: Object.hasOwn(FILES, wantedMode) && !(globalThis.__EARTH_OFFLINE_BUNDLE__ && wantedMode === 'live') ? wantedMode : 'demo',
-  data: null, dataMode: null, selected: query.get('event'), category: 'all', range: 24,
+  data: null, dataMode: null, selected: query.get('event'), category: 'all', range: preferredRange ?? (wantedMode === 'sample' ? 0 : 24),
   search: '', oldest: false, error: '', seq: 0, pending: false, groups: [], limit: 125, shown: [],
 };
 const atlas = new AtlasMap(id => chooseEvent(id, 'map'), items => {
@@ -73,6 +75,7 @@ function renderCategories() {
 function chooseEvent(id, source) {
   if (!state.shown.some(event => event.id === id)) return;
   state.selected = id;
+  if (source === 'list') atlas.reveal(state.shown.find(event => event.id === id));
   state.groups = []; render();
   if (source === 'map') {
     const active = $('#event-list .current');
@@ -168,6 +171,7 @@ function linkFor(event) {
   address.search = '';
   address.searchParams.set('mode', state.mode);
   address.searchParams.set('event', event.id);
+  address.searchParams.set('range', '0');
   address.hash = '#detail';
   return address.href;
 }
@@ -308,6 +312,10 @@ selectMode.addEventListener('change', () => {
   state.range = state.mode === 'sample' ? 0 : 24;
   $('#period').value = String(state.range);
   state.selected = null; state.groups = []; state.limit = 125;
+  state.category = 'all'; state.search = ''; state.oldest = false;
+  $('#search').value = '';
+  $('#sort-button').setAttribute('aria-pressed', 'false');
+  $('#sort-button').textContent = '最新优先 ↓';
   atlas.reset(); loadMode();
 });
 $('#reload-button').addEventListener('click', loadMode);
@@ -334,5 +342,5 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (!document.hidden && state.mode === 'live' && !state.pending) loadMode();
 }, 60_000);
-if (state.mode === 'sample') { state.range = 0; $('#period').value = '0'; }
+$('#period').value = String(state.range);
 loadMode();

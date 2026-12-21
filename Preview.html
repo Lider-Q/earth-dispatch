@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="地球快讯：用地图阅读发生在世界各地的公开事件。可自托管、可核对来源。">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-auTN3QMm3xzCWiQYfsSWdREGwYpdppWcXcK3qMw7N+g='; style-src 'sha256-c1kH4QwSNYRXcnlxAOQd2trzTXynkO1DLFxo+1qM1K8='; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uArwpn9jqAhS4ZHgtJmDLZ+05NMMUo1mFJz9Zg1rlI4='; style-src 'sha256-c1kH4QwSNYRXcnlxAOQd2trzTXynkO1DLFxo+1qM1K8='; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>地球快讯 · Earth Dispatch</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJFYXJ0aCBEaXNwYXRjaCI+CjxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSI0NiIgaGVpZ2h0PSI0NiIgcng9IjEyIiBmaWxsPSIjMTkyYTQ0IiBzdHJva2U9IiMzMzQ0NjAiLz4KPGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMTMuNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOTNiZGYyIiBzdHJva2Utd2lkdGg9IjEuNSIvPgo8ZWxsaXBzZSBjeD0iMjQiIGN5PSIyNCIgcng9IjYuNCIgcnk9IjEzLjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzcyOTdjOSIgc3Ryb2tlLXdpZHRoPSIxLjI1Ii8+CjxwYXRoIGQ9Ik0xMC4zIDI0aDI3LjRNMTMuNiAxOGEyMiAyMiAwIDAgMCAyMC44IDBtLTIwLjggMTJhMjIgMjIgMCAwIDEgMjAuOCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiM3Mjk3YzkiIHN0cm9rZS13aWR0aD0iMS4yIi8+CjxwYXRoIGQ9Ik05IDM0IDQwIDEzIiBzdHJva2U9IiMxMDFhMmMiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGQ9Ik05IDM0IDQwIDEzIiBzdHJva2U9IiNmZmIxN2EiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPGNpcmNsZSBjeD0iMzUiIGN5PSIxNi41IiByPSIyLjciIGZpbGw9IiNmZmIxN2EiIHN0cm9rZT0iIzE5MmE0NCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPC9zdmc+Cg==" type="image/svg+xml">
 <style>:root{
@@ -81,7 +81,7 @@ h1{font-size:clamp(31px,4.2vw,64px);letter-spacing:-.062em;font-weight:820;line-
   <div class="workspace">
     <section class="map-shell panel" aria-labelledby="map-title">
       <header class="panel-head">
-        <div class="panel-title"><span class="panel-dot"></span><div><p class="section-label">01 / LIVE ATLAS</p><h2 id="map-title">全球事件地图</h2></div></div>
+        <div class="panel-title"><span class="panel-dot"></span><div><p class="section-label">01 / WORLD ATLAS</p><h2 id="map-title">全球事件地图</h2></div></div>
         <span id="point-count" class="quiet badge">0 个可定位事件</span>
       </header>
       <div class="map-window">
@@ -344,6 +344,17 @@ class AtlasMap {
   }
 
   reset() { this.apply(1, 0, 0); }
+
+  reveal(event) {
+    if (!event || this.scale <= 1) return;
+    const xy = markerPoint(event);
+    if (!xy) return;
+    const [x, y] = xy;
+    const sx = x * this.scale + this.tx;
+    const sy = y * this.scale + this.ty;
+    if (sx < 65 || sx > 935 || sy < 50 || sy > 450)
+      this.apply(this.scale, 500 - x * this.scale, 250 - y * this.scale, false);
+  }
   setEvents(events, activeId) { this.events = events; this.id = activeId; this.drawPoints(); }
 
   drawPoints() {
@@ -396,9 +407,11 @@ const $ = selector => document.querySelector(selector);
 const FILES = { demo: 'demo.json', sample: 'sample.json', live: 'live.json' };
 const query = new URLSearchParams(location.search);
 const wantedMode = query.get('mode');
+const wantedRange = query.get('range');
+const preferredRange = ['0', '1', '24', '168'].includes(wantedRange) ? Number(wantedRange) : null;
 const state = {
   mode: Object.hasOwn(FILES, wantedMode) && !(globalThis.__EARTH_OFFLINE_BUNDLE__ && wantedMode === 'live') ? wantedMode : 'demo',
-  data: null, dataMode: null, selected: query.get('event'), category: 'all', range: 24,
+  data: null, dataMode: null, selected: query.get('event'), category: 'all', range: preferredRange ?? (wantedMode === 'sample' ? 0 : 24),
   search: '', oldest: false, error: '', seq: 0, pending: false, groups: [], limit: 125, shown: [],
 };
 const atlas = new AtlasMap(id => chooseEvent(id, 'map'), items => {
@@ -464,6 +477,7 @@ function renderCategories() {
 function chooseEvent(id, source) {
   if (!state.shown.some(event => event.id === id)) return;
   state.selected = id;
+  if (source === 'list') atlas.reveal(state.shown.find(event => event.id === id));
   state.groups = []; render();
   if (source === 'map') {
     const active = $('#event-list .current');
@@ -559,6 +573,7 @@ function linkFor(event) {
   address.search = '';
   address.searchParams.set('mode', state.mode);
   address.searchParams.set('event', event.id);
+  address.searchParams.set('range', '0');
   address.hash = '#detail';
   return address.href;
 }
@@ -699,6 +714,10 @@ selectMode.addEventListener('change', () => {
   state.range = state.mode === 'sample' ? 0 : 24;
   $('#period').value = String(state.range);
   state.selected = null; state.groups = []; state.limit = 125;
+  state.category = 'all'; state.search = ''; state.oldest = false;
+  $('#search').value = '';
+  $('#sort-button').setAttribute('aria-pressed', 'false');
+  $('#sort-button').textContent = '最新优先 ↓';
   atlas.reset(); loadMode();
 });
 $('#reload-button').addEventListener('click', loadMode);
@@ -725,7 +744,7 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (!document.hidden && state.mode === 'live' && !state.pending) loadMode();
 }, 60_000);
-if (state.mode === 'sample') { state.range = 0; $('#period').value = '0'; }
+$('#period').value = String(state.range);
 loadMode();
 
 </script>

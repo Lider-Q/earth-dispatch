@@ -142,10 +142,13 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
   form(doc, '#search', '地点待确认');
   assert.equal(doc.querySelectorAll('#map-markers .marker').length, 0);
   assert.equal($('#feed-count').textContent, '1');
-  form(doc, '#search', '');
+  // Source changes must not retain a filter that unintentionally hides another view.
+  form(doc, '#search', '马赛');
+  doc.querySelectorAll('#category-tabs .chip').find(node => node.dataset.cat === 'travel').click();
   form(doc, '#mode-select', 'sample');
   await wait();
   assert.equal($('#feed-count').textContent, '2');
+  assert.equal($('#search').value, '');
   assert.match($('#mode-banner').textContent, /实源静态快照/);
   assert.match($('#detail .detail-links').textContent, /USGS/);
 
@@ -163,10 +166,11 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
 test('single-file offline app starts with no network; narrow-view action and responsive contract (not a rendered width test)', async () => {
   const preview = await fs.readFile(new URL('../Preview.html', import.meta.url), 'utf8');
   const embedded = preview.match(/<script type="module">([\s\S]+)<\/script>/u)[1];
-  const { doc } = boot('file:///tmp/demo/Preview.html', async () => { assert.fail('offline must not contact any source'); }, true);
+  const { doc } = boot('file:///tmp/demo/Preview.html?mode=demo&event=historic-post&range=0', async () => { assert.fail('offline must not contact any source'); }, true);
   new Function(embedded)();
   await wait();
   assert.match(doc.querySelector('#mode-banner').textContent, /演示数据/);
+  assert.match(doc.querySelector('#detail-title').textContent, /第二轮/);
   doc.querySelectorAll('#event-list .event-row')[0].click();
   assert.equal(doc.querySelector('#detail').scrolled, true);
   form(doc, '#mode-select', 'sample');

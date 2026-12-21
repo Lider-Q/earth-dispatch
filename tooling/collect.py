@@ -12,7 +12,7 @@ import sys
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .dispatch import ROOT, SCHEMA, UTC, adapt_usgs, iso, normalize_link, utc
 from .rss import adapt_rss
@@ -134,12 +134,12 @@ def collect(config, old_state, *, now=None, request=fetch):
                 for row in collapse(incoming):
                     existing = saved.get(row["id"])
                     row["first_seen_at"] = (existing or {}).get("first_seen_at") or stamp
+                    if existing and row.get("updated_at") and existing.get("updated_at") and row["updated_at"] < existing["updated_at"]:
+                        continue
                     if not existing:
                         new_count += 1
                     elif row != existing:
                         update_count += 1
-                    if existing and row.get("updated_at") and existing.get("updated_at") and row["updated_at"] < existing["updated_at"]:
-                        continue
                     saved[row["id"]] = row
                 events = list(saved.values())
                 state.update(etag=etag, last_modified=modified, upstream_at=as_of)

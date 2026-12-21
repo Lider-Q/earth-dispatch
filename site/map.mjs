@@ -1,4 +1,4 @@
-import { cluster } from './core.mjs';
+import { cluster, markerPoint } from './core.mjs';
 
 const NS = 'http://www.w3.org/2000/svg';
 const bound = (v, start, end) => Math.min(end, Math.max(start, v));
@@ -95,6 +95,17 @@ export class AtlasMap {
   }
 
   reset() { this.apply(1, 0, 0); }
+
+  reveal(event) {
+    if (!event || this.scale <= 1) return;
+    const xy = markerPoint(event);
+    if (!xy) return;
+    const [x, y] = xy;
+    const sx = x * this.scale + this.tx;
+    const sy = y * this.scale + this.ty;
+    if (sx < 65 || sx > 935 || sy < 50 || sy > 450)
+      this.apply(this.scale, 500 - x * this.scale, 250 - y * this.scale, false);
+  }
   setEvents(events, activeId) { this.events = events; this.id = activeId; this.drawPoints(); }
 
   drawPoints() {

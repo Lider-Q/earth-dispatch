@@ -1,0 +1,40 @@
+# Opt-in template. Rename to pages.yml after reviewing before enabling GitHub Pages.
+name: Publish Earth Dispatch snapshot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: earth-dispatch-pages
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/configure-pages@v5
+      - uses: actions/cache/restore@v4
+        with:
+          path: .state
+          key: earth-state-${{ github.run_id }}
+          restore-keys: earth-state-
+      - run: python -m tooling.collect
+      - uses: actions/cache/save@v4
+        with:
+          path: .state
+          key: earth-state-${{ github.run_id }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment

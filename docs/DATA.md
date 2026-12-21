@@ -13,3 +13,31 @@ unknown 仍在列表，永不添加虚构坐标。标准顺序为经度 lon、�
 文章源 ID 和 URL 指向信息来源，不表明多份独立证据，不拷贝全稿或配图。
 
 数据源、地名和几何不代表国界或政治立场。仅供公开资讯探索，不用于紧急决策。
+
+## 人审定位与事件合并
+
+默认有坐标的 USGS 可以上图。RSS/Atom 保存标题和链接，**不**把文章提到的地名当成事发地，也**不**自动抄摘要或正文。准确坐标、国家以及跨稿件合并只能在证据充分后明示：
+
+```json
+{
+  "reviews": {
+    "https://news.example.org/a": {
+      "group": "sample-event-2026-12-19",
+      "occurred_at": "2026-12-19T11:00:00Z",
+      "summary": "编辑者核对的描述",
+      "location": {"precision": "country", "country": "NZ", "label": "新西兰"}
+    },
+    "https://news.example.org/b": {
+      "group": "sample-event-2026-12-19"
+    }
+  }
+}
+```
+
+reviews 的 key 是规范化 URL；采集时会删 `utm_*`、`gclid`、`fbclid`。地点需人审，`point` 另提供合法 `lon`、`lat`；不同稿件若对同一精度的坐标或国家冲突，聚合时降为「待复核」。默认基础底图**不**画行政边界，国家级记录只在列表显示。分组名称由站点运营者维护，不将转载当作独立确认。
+
+## 数据权属与视图
+
+- 演示事件是合成数据，没有外部新闻链接；海岸线为本项目原创低分辨率示意，不是测绘数据。
+- USGS 来源：[GeoJSON Summary Feed](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php)。`tests/fixtures/usgs-significant-capture.json` 是一次公开官方源响应，`site/data/sample.json` 是其规范化静态样本，两者不参与周期更新。记录卡点击可以查看 USGS 原始数据。
+- RSS/Atom 由部署者选择、确认许可、配置最终 URL。源码不抓页面内容、不下载正文/图片、不囤来源原始馈送。站点默认未启用示例 RSS。

@@ -1,0 +1,33 @@
+# 验证记录 · Earth Dispatch V1.0.0
+
+## 已执行
+
+| 测试 | 结果与边界 |
+| --- | --- |
+| Python 标准库测试 | **21 项通过**：适配、增量合并、相同 ID 修订、旧版本不覆盖、RSS 实体声明拒绝、一次故障保留上次成功结果、原子快照与离线构建。 |
+| Node 测试 | **9 项通过**：地图投影、聚合/筛选、CSV、实际前端模块在 DOM 契约桩中执行，验证切换、搜索、点地图、过期、刷新失败保留与单文件离线启动。DOM 测试不计算实际像素布局。 |
+| 独立 Chrome 桌面观测 | V0.12 同一前端在约 1348 px 视口打开：地图与列表双栏、缩放控件、事件卡可见；科技筛选 2/2 且两个地图点；切换 USGS 静态快照后两条记录可见，北海道点打开对应官方来源，重读仍 2/2。 |
+| 独立 Chrome 移动宽度观测 | V0.12 使用 390×844 iframe，实际内容宽 clientWidth = scrollWidth = 375 px；地图标题在列表标题之前，证实纵向重排。科技 2/2，点击浮标事件的地图点后可见对应详情。**不等同于 iOS / Android 真机验收。** |
+| 冻结实源样本 | 独立云浏览器读 USGS significant_week 官方端点，JSON 含 us7000u7bn、us7000u727 两条记录；把抓取快照经同一适配器转换，核对坐标、发生时间、原始 USGS 链接。Chrome 也打开了这一静态快照。 |
+| 干净目录 | 以交付 ZIP 解压，在独立临时目录运行 Python/Node 测试、重建离线预览、从回环服务器读静态资源并核对两份样本；Git bundle 可以离线克隆。 |
+
+实源保存原件 SHA-256：`009389bfd10e64a50d3ca02fc87a449f8439f17b33abcd74b9dec827663c4717`。来源：[USGS significant_week](https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_week.geojson)。包内起到固定样本作用，不代表当前最新消息。
+
+## 未实测或未完成
+
+- 云机命令行对 USGS 的实际 HTTPS 拉取超时；`python -m tooling.collect --strict` 返回 **2** 并写明来源不可用。本次未验证该云环境直接联网的周期采集，也未观察真实新事件自然进入站点。两批增量、网络失败和留存为**合成测试**；已有官方记录是**真实数据的静态快照**。
+- 独立真实 Chrome 预览用于双栏/窄屏和数据点击，不是公开部署；后续筛选复位和链接修复由 DOM 测试覆盖。
+- 未在目标用户电脑、Safari/iOS 真机或 Android 真机测试。Chromium Playwright 脚本可复用，但执行本地 runner 的云机缺 Chromium 主二进制，未把这条脚本计入已通过测试。
+- RSS/Atom 适配已用合成馈送验证；未部署其他实际新闻源。全球完整新闻收录、AI 自动定位、自动跨语言核同一事件不在本版。
+- 没有创建/公开 GitHub 仓库，也未实际运行 GitHub Actions 发布模板。
+
+## 复测
+
+```sh
+python -m unittest discover -s tests -v
+node --test tests/core.test.mjs tests/app.integration.mjs
+python -m tooling.offline
+python -m tooling.serve
+```
+
+浏览器自动回归见 README 与 `tooling/browser-check.cjs`。实时链路请在能访问 USGS 的设备先跑 `python -m tooling.collect --strict`，接着开 `python -m tooling.serve` 切「采集快照」。未找到新记录时不要宣称增量已自然发生。

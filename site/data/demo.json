@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "mode": "demo",
+  "generated_at": "2026-12-21T12:00:00+00:00",
+  "events": [
+    {
+      "id": "tokyo-sensor",
+      "title": "近海观测点记录到新的地震波",
+      "category": "quake",
+      "summary": "这条合成数据展示有坐标的地质记录如何上图。这里没有发布真实地震警报。",
+      "occurred_at": "2026-12-21T10:42:00+00:00",
+      "published_at": "2026-12-21T11:12:00+00:00",
+      "updated_at": "2026-12-21T11:24:00+00:00",
+      "first_seen_at": "2026-12-21T11:12:00+00:00",
+      "location": {
+        "precision": "point",
+        "label": "日本近海",
+        "country": "JP",
+        "lon": 143.62,
+        "lat": 36.5
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "近海观测点记录到新的地震波",
+          "url": null,
+          "published_at": "2026-12-21T11:12:00+00:00"
+        }
+      ],
+      "magnitude": 5.4
+    },
+    {
+      "id": "pacific-monitor",
+      "title": "海洋研究站完成浮标数据交接",
+      "category": "science",
+      "summary": "演示一个沿海科研事件如何显示地点、发生时间和更新。",
+      "occurred_at": "2026-12-21T10:05:00+00:00",
+      "published_at": "2026-12-21T10:35:00+00:00",
+      "updated_at": "2026-12-21T10:47:00+00:00",
+      "first_seen_at": "2026-12-21T10:35:00+00:00",
+      "location": {
+        "precision": "point",
+        "label": "新西兰南岛东岸",
+        "country": "NZ",
+        "lon": 172.65,
+        "lat": -43.62
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "海洋研究站完成浮标数据交接",
+          "url": null,
+          "published_at": "2026-12-21T10:35:00+00:00"
+        }
+      ]
+    },
+    {
+      "id": "marseille-transit",
+      "title": "港区接驳线路公布周末改线",
+      "category": "travel",
+      "summary": "示例情景：港区换乘路线调整。这不是真实的出行通知。",
+      "occurred_at": "2026-12-21T09:40:00+00:00",
+      "published_at": "2026-12-21T10:10:00+00:00",
+      "updated_at": "2026-12-21T10:22:00+00:00",
+      "first_seen_at": "2026-12-21T10:10:00+00:00",
+      "location": {
+        "precision": "point",
+        "label": "法国 · 马赛",
+        "country": "FR",
+        "lon": 5.37,
+        "lat": 43.3
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "港区接驳线路公布周末改线",
+          "url": null,
+          "published_at": "2026-12-21T10:10:00+00:00"
+        }
+      ]
+    },
+    {
+      "id": "paris-library",
+      "title": "公共数字档案项目开放预约",
+      "category": "civic",
+      "summary": "演示一张事件卡如何收拢来自两个来源的链接，保持地图只出现一个点。",
+      "occurred_at": "2026-12-21T08:50:00+00:00",
+      "published_at": "2026-12-21T09:20:00+00:00",
+      "updated_at": "2026-12-21T09:32:00+00:00",
+      "first_seen_at": "2026-12-21T09:20:00+00:00",
+      "location": {
+        "precision": "point",
+        "label": "法国 · 巴黎",
+        "country": "FR",
+        "lon": 2.35,
+        "lat": 48.85
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "公共数字档案项目开放预约",
+          "url": null,
+          "published_at": "2026-12-21T09:20:00+00:00"
+        },
+        {
+          "source_id": "demo-local",
+          "source": "虚构示例来源 B",
+          "title": "公共数字档案项目开放预约",
+          "url": null,
+          "published_at": "2026-12-21T09:20:00+00:00"
+        }
+      ]
+    },
+    {
+      "id": "singapore-lab",
+      "title": "城市降温试点公布阶段观察",
+      "category": "climate",
+      "summary": "演示一项城市气候议题，报道发布时间与事件时间可分别展开核对。",
+      "occurred_at": "2026-12-21T08:20:00+00:00",
+      "published_at": "2026-12-21T08:50:00+00:00",
+      "updated_at": "2026-12-21T09:02:00+00:00",
+      "first_seen_at": "2026-12-21T08:50:00+00:00",
+      "location": {
+        "precision": "point",
+        "label": "新加坡",
+        "country": "SG",
+        "lon": 103.84,
+        "lat": 1.28
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "城市降温试点公布阶段观察",
+          "url": null,
+          "published_at": "2026-12-21T08:50:00+00:00"
+        }
+      ]
+    },
+    {
+      "id": "nairobi-rail",
+      "title": "通勤试点新增社区接驳站",
+      "category": "travel",
+      "summary": "交通类别的合成条目，用来展示区域筛选和地图列表联动。",
+      "occurred_at": "2026-12-21T07:27:00+00:00",
+      "published_at": "2026-12-21T07:57:00+00:00",
+      "updated_at": "2026-12-21T08:09:00+00:00",
+      "first_seen_at": "2026-12-21T07:57:00+00:00",
+      "location": {
+        "precision": "point",
+        "label": "肯尼亚 · 内罗毕",
+        "country": "KE",
+        "lon": 36.82,
+        "lat": -1.29
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "通勤试点新增社区接驳站",
+          "url": null,
+          "published_at": "2026-12-21T07:57:00+00:00"
+        }
+      ]
+    },
+    {
+      "id": "toronto-open",
+      "title": "社区观测数据推出开放接口",
+      "category": "science",
+      "summary": "此条演示数据用来展示一个北美科研项目如何被记录和回溯。",
+      "occurred_at": "2026-12-21T06:50:00+00:00",
+      "published_at": "2026-12-21T07:20:00+00:00",
+      "updated_at": "2026-12-21T07:32:00+00:00",
+      "first_seen_at": "2026-12-21T07:20:00+00:00",
+      "location": {
+        "precision": "point",
+        "label": "加拿大 · 多伦多",
+        "country": "CA",
+        "lon": -79.38,
+        "lat": 43.65
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "社区观测数据推出开放接口",
+          "url": null,
+          "published_at": "2026-12-21T07:20:00+00:00"
+        }
+      ]
+    },
+    {
+      "id": "santiago-work",
+      "title": "区域备灾演练完成数据评估",
+      "category": "civic",
+      "summary": "演示跨时区事件：在源数据保留 UTC，查看时按浏览器时区呈现。",
+      "occurred_at": "2026-12-21T05:00:00+00:00",
+      "published_at": "2026-12-21T05:30:00+00:00",
+      "updated_at": "2026-12-21T05:42:00+00:00",
+      "first_seen_at": "2026-12-21T05:30:00+00:00",
+      "location": {
+        "precision": "point",
+        "label": "智利 · 圣地亚哥",
+        "country": "CL",
+        "lon": -70.67,
+        "lat": -33.47
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "区域备灾演练完成数据评估",
+          "url": null,
+          "published_at": "2026-12-21T05:30:00+00:00"
+        }
+      ]
+    },
+    {
+      "id": "cape-research",
+      "title": "沿岸观测计划记录第一批样本",
+      "category": "climate",
+      "summary": "气候观察类别示例。这里没有收录现实中的灾害或紧急信息。",
+      "occurred_at": "2026-12-21T02:50:00+00:00",
+      "published_at": "2026-12-21T03:20:00+00:00",
+      "updated_at": "2026-12-21T03:32:00+00:00",
+      "first_seen_at": "2026-12-21T03:20:00+00:00",
+      "location": {
+        "precision": "point",
+        "label": "南非 · 开普敦",
+        "country": "ZA",
+        "lon": 18.42,
+        "lat": -33.93
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "沿岸观测计划记录第一批样本",
+          "url": null,
+          "published_at": "2026-12-21T03:20:00+00:00"
+        }
+      ]
+    },
+    {
+      "id": "national-brief",
+      "title": "城市节能计划发布全国参考建议",
+      "category": "climate",
+      "summary": "报道只确认到国家级。地图不会把该事件擅自放到首都。",
+      "occurred_at": "2026-12-21T01:15:00+00:00",
+      "published_at": "2026-12-21T01:45:00+00:00",
+      "updated_at": "2026-12-21T01:57:00+00:00",
+      "first_seen_at": "2026-12-21T01:45:00+00:00",
+      "location": {
+        "precision": "country",
+        "label": "澳大利亚 · 国家级",
+        "country": "AU"
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "城市节能计划发布全国参考建议",
+          "url": null,
+          "published_at": "2026-12-21T01:45:00+00:00"
+        }
+      ]
+    },
+    {
+      "id": "unplaced-lab",
+      "title": "研究计划公布下一阶段合作安排",
+      "category": "news",
+      "summary": "来源只说明涉及多个地方，尚无足够证据标注一个事发地。",
+      "occurred_at": null,
+      "published_at": "2026-12-21T00:30:00+00:00",
+      "updated_at": "2026-12-21T00:42:00+00:00",
+      "first_seen_at": "2026-12-21T00:30:00+00:00",
+      "location": {
+        "precision": "unknown",
+        "label": "地点待确认"
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "研究计划公布下一阶段合作安排",
+          "url": null,
+          "published_at": "2026-12-21T00:30:00+00:00"
+        }
+      ]
+    },
+    {
+      "id": "historic-post",
+      "title": "交通观测结果公布第二轮记录",
+      "category": "travel",
+      "summary": "较早的合成记录，用来体验切换到七天范围。",
+      "occurred_at": "2026-12-19T15:50:00+00:00",
+      "published_at": "2026-12-19T16:20:00+00:00",
+      "updated_at": "2026-12-19T16:32:00+00:00",
+      "first_seen_at": "2026-12-19T16:20:00+00:00",
+      "location": {
+        "precision": "point",
+        "label": "巴西 · 里约热内卢",
+        "country": "BR",
+        "lon": -43.2,
+        "lat": -22.91
+      },
+      "reports": [
+        {
+          "source_id": "demo-desk",
+          "source": "虚构示例来源",
+          "title": "交通观测结果公布第二轮记录",
+          "url": null,
+          "published_at": "2026-12-19T16:20:00+00:00"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "demo-desk",
+      "label": "模拟编辑台",
+      "status": "ok",
+      "last_checked_at": "2026-12-21T12:00:00+00:00",
+      "last_success_at": "2026-12-21T12:00:00+00:00",
+      "stale_after_minutes": 75,
+      "retained": 12
+    }
+  ]
+}

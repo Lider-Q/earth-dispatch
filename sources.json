@@ -1,0 +1,16 @@
+{
+  "retention_days": 7,
+  "sources": [
+    {
+      "id": "usgs", "label": "USGS 地震目录", "kind": "usgs",
+      "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson",
+      "stale_after_minutes": 75
+    },
+    {
+      "id": "my-rss", "label": "你自己的 RSS / Atom", "kind": "rss",
+      "url": "https://example.com/news/feed.xml", "enabled": false,
+      "category": "news", "stale_after_minutes": 120
+    }
+  ],
+  "reviews": {}
+}

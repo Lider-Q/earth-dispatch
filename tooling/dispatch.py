@@ -2,16 +2,11 @@
 
 from __future__ import annotations
 
-import argparse
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 import math
-import os
 from pathlib import Path
-import re
-import sys
-from tempfile import NamedTemporaryFile
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 UTC = timezone.utc
@@ -130,10 +125,3 @@ def adapt_usgs(raw, source):
     return events, bad, iso(items.get("metadata", {}).get("generated"))
 
 
-def main(argv=None):
-    print("Earth Dispatch collector schema", SCHEMA)
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Earth Dispatch">
+<rect x="1" y="1" width="46" height="46" rx="12" fill="#192a44" stroke="#334460"/>
+<circle cx="24" cy="24" r="13.7" fill="none" stroke="#93bdf2" stroke-width="1.5"/>
+<ellipse cx="24" cy="24" rx="6.4" ry="13.7" fill="none" stroke="#7297c9" stroke-width="1.25"/>
+<path d="M10.3 24h27.4M13.6 18a22 22 0 0 0 20.8 0m-20.8 12a22 22 0 0 1 20.8 0" fill="none" stroke="#7297c9" stroke-width="1.2"/>
+<path d="M9 34 40 13" stroke="#101a2c" stroke-width="4" stroke-linecap="round"/>
+<path d="M9 34 40 13" stroke="#ffb17a" stroke-width="1.8" stroke-linecap="round"/>
+<circle cx="35" cy="16.5" r="2.7" fill="#ffb17a" stroke="#192a44" stroke-width="1.2"/>
+</svg>

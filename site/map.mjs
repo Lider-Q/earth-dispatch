@@ -39,9 +39,12 @@ export class AtlasMap {
   }
 
   async renderLand() {
-    const res = await fetch('./assets/land.json', { credentials: 'omit' });
-    if (!res.ok) throw new Error('无法读取底图');
-    const paths = await res.json();
+    let paths = globalThis.__EARTH_OFFLINE_BUNDLE__?.land;
+    if (!paths) {
+      const res = await fetch('./assets/land.json', { credentials: 'omit' });
+      if (!res.ok) throw new Error('无法读取底图');
+      paths = await res.json();
+    }
     for (const [name, path] of Object.entries(paths)) {
       if (!/^[MLZ\d.,\- ]+$/u.test(path)) continue;
       this.land.append(svgNode('path', { d: path, class: 'land', 'data-region': name }));

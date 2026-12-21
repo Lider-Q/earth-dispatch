@@ -2,7 +2,7 @@
 
 ## 不联网看样例
 
-ZIP 解压后，Windows 双击 `Start-Earth.cmd`，或任意系统用 Python 3.10+ 在项目根目录运行：
+ZIP 解压后直接打开 `Preview.html`即可使用离线版。需要采集模式时，Windows 双击 `Start-Earth.cmd`，或任意系统用 Python 3.10+ 在项目根目录运行：
 
 ```sh
 python -m tooling.serve

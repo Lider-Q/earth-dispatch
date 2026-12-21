@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="地球快讯：用地图阅读发生在世界各地的公开事件。可自托管、可核对来源。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-auTN3QMm3xzCWiQYfsSWdREGwYpdppWcXcK3qMw7N+g='; style-src 'sha256-c1kH4QwSNYRXcnlxAOQd2trzTXynkO1DLFxo+1qM1K8='; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>地球快讯 · Earth Dispatch</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJFYXJ0aCBEaXNwYXRjaCI+CjxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSI0NiIgaGVpZ2h0PSI0NiIgcng9IjEyIiBmaWxsPSIjMTkyYTQ0IiBzdHJva2U9IiMzMzQ0NjAiLz4KPGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMTMuNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOTNiZGYyIiBzdHJva2Utd2lkdGg9IjEuNSIvPgo8ZWxsaXBzZSBjeD0iMjQiIGN5PSIyNCIgcng9IjYuNCIgcnk9IjEzLjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzcyOTdjOSIgc3Ryb2tlLXdpZHRoPSIxLjI1Ii8+CjxwYXRoIGQ9Ik0xMC4zIDI0aDI3LjRNMTMuNiAxOGEyMiAyMiAwIDAgMCAyMC44IDBtLTIwLjggMTJhMjIgMjIgMCAwIDEgMjAuOCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiM3Mjk3YzkiIHN0cm9rZS13aWR0aD0iMS4yIi8+CjxwYXRoIGQ9Ik05IDM0IDQwIDEzIiBzdHJva2U9IiMxMDFhMmMiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGQ9Ik05IDM0IDQwIDEzIiBzdHJva2U9IiNmZmIxN2EiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPGNpcmNsZSBjeD0iMzUiIGN5PSIxNi41IiByPSIyLjciIGZpbGw9IiNmZmIxN2EiIHN0cm9rZT0iIzE5MmE0NCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPC9zdmc+Cg==" type="image/svg+xml">
+<style>:root{
+  color-scheme:dark;--bg:#101724;--surface:#161e2d;--surface2:#1b2639;
+  --edge:#28354a;--text:#ecf1f7;--body:#c4cddd;--quiet:#a7b4c9;--faint:#7f90aa;
+  --accent:#ffb483;--ice:#a6cfff;--teal:#76dec1;--dummy:#b7bee9;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  font-family:Inter,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse 70% 30% at 42% 0,#1b2941 0,transparent 72%),var(--bg);color:var(--text);font-size:14px;line-height:1.55}
+a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button[disabled]{cursor:not-allowed;opacity:.47}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #9dc5fa;outline-offset:3px}
+.wrap{width:min(1390px,calc(100% - 80px));margin-inline:auto}.masthead{border-bottom:1px solid #2b3b54;background:#101827bb}
+.masthead-inner{display:flex;align-items:center;gap:38px;min-height:71px}
+.wordmark{display:flex;align-items:center;gap:11px;white-space:nowrap}.wordmark img{width:41px;height:41px}.wordmark strong{display:block;font-size:17px;font-weight:780;letter-spacing:.03em;line-height:1.25}.wordmark small{font:700 9px var(--mono);letter-spacing:.12em;color:#91a9cb}.top-links{display:flex;gap:21px;color:var(--body);font-size:12px}.top-links a:hover{color:var(--ice)}.mast-right{margin-left:auto;display:flex;align-items:center;gap:9px;color:var(--quiet);font-size:12px;white-space:nowrap}.version{letter-spacing:.08em;font:10px var(--mono);color:var(--faint);margin-right:6px}.health-dot{width:7px;height:7px;border-radius:50%;background:#b8a4ea;box-shadow:0 0 0 3px #b8a4ea19}.health-dot.live{background:var(--teal);box-shadow:0 0 0 3px #76dec119}.health-dot.stale{background:var(--accent);box-shadow:0 0 0 3px #ffb48322}
+.intro{display:flex;align-items:end;justify-content:space-between;gap:24px;margin:37px 0 23px}.kicker{font:700 11px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:#a9bbd6;display:flex;gap:9px;align-items:center}.index-line{height:1px;width:25px;background:#e5a885}.kicker-number{color:#8292ac;margin-left:3px}
+h1{font-size:clamp(31px,4.2vw,64px);letter-spacing:-.062em;font-weight:820;line-height:1.07;margin:11px 0 9px}h1 span{color:var(--accent)}.narrow{display:none}.intro p{color:var(--quiet);margin:0;line-height:1.6;font-size:14px}
+.intro-state{display:grid;grid-template-columns:minmax(115px,1fr) auto;gap:4px 7px;align-items:center}.intro-state select,.period select{border:1px solid var(--edge);background:#1b283d;border-radius:7px;padding:8px 10px;font-size:12px}.intro-state select{min-width:132px}.intro-state span{grid-column:1/-1;color:var(--quiet);text-align:right;font:11px var(--mono);margin-top:3px;max-width:280px}.icon-button{width:35px;height:35px;border:1px solid var(--edge);background:#1c2a41;border-radius:7px;font-size:18px;color:var(--ice)}.icon-button:hover{background:#284266}
+.mode-strip{display:flex;align-items:start;gap:14px;margin-bottom:16px;padding:8px 12px;background:#233049bb;border:1px solid #334561;border-radius:8px;font-size:12px;color:var(--body)}.mode-strip strong{color:#b5c7ff;white-space:nowrap}.mode-strip.live strong{color:var(--teal)}.mode-strip.warning{background:#412f246e;border-color:#5f4938}.mode-strip.warning strong{color:var(--accent)}
+.filters{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;scroll-margin-top:14px}.chips,.filter-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.chip{border-radius:5px;padding:6px 9px;background:transparent;border:1px solid var(--edge);color:var(--quiet);font-size:12px;white-space:nowrap}.chip:hover{color:var(--text);background:#263854}.chip.is-current{border-color:#5274a0;color:#e3f0ff;background:#293e5b}.chip .chip-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px}.filter-controls{margin-left:auto;flex-wrap:nowrap}.search{display:flex;align-items:center;gap:7px;padding:6px 9px;background:#192539;border:1px solid var(--edge);border-radius:6px;color:var(--quiet);min-width:0}.search svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;flex:0 0 14px}.search input{width:min(17vw,175px);min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:12px}.search:focus-within{border-color:#78a7e3}.search input:focus-visible{outline:0}.search input::placeholder{color:var(--faint)}.period select{padding:6px 7px}
+.workspace{display:grid;grid-template-columns:minmax(0,2.28fr) minmax(280px,1fr);gap:12px;align-items:stretch}.panel{background:var(--surface);border:1px solid var(--edge);border-radius:11px;overflow:hidden}.panel-head,.map-footer,.feed-footer{display:flex;align-items:center;justify-content:space-between;gap:11px;padding:13px 14px}.panel-head{min-height:65px}.panel-title{display:flex;align-items:center;gap:9px}.panel-dot{width:6px;height:22px;border-radius:2px;background:#8cbcff}.panel-dot.amber{background:var(--accent)}.section-label{font:700 9px var(--mono);letter-spacing:.105em;color:var(--faint);margin:0 0 2px}.panel h2{font-size:16px;margin:0;font-weight:740;line-height:1.32;letter-spacing:.015em}.panel h2 small{font:11px var(--mono);margin-left:6px;color:#b5c6de}.quiet{color:var(--quiet)}.badge{white-space:nowrap;font-size:11px;border:1px solid var(--edge);border-radius:5px;padding:3px 7px}
+.map-shell{display:flex;flex-direction:column}.map-window{position:relative;background-color:#15243b;isolation:isolate;flex:1;min-height:320px;display:flex;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);overflow:hidden}.map-window svg{display:block;width:100%;height:auto;min-height:320px;overflow:hidden;cursor:grab;touch-action:pan-y}.map-window svg.dragging{cursor:grabbing;touch-action:none}.map-window svg.zoomed{touch-action:none}.water{fill:#142840}.land{fill:#35516c;stroke:#6d91ae;stroke-width:.85;stroke-linejoin:round;vector-effect:non-scaling-stroke}.land.country-on{fill:#6784b3;stroke:#b9cffa;stroke-width:1.1}.land-detail{fill:url(#dots);pointer-events:none;opacity:.7}.map-window pattern#grid path{fill:none;stroke:#416281;stroke-width:.65;opacity:.68}.map-window pattern#dots circle{fill:#83a3bf}.map-window #map-oceans{fill:#91adca;font:8px var(--mono);letter-spacing:3px;opacity:.67}.map-window #map-lines{fill:none;stroke:#7594b0;stroke-dasharray:3 3;stroke-width:.65;opacity:.43;pointer-events:none}.map-window [role=button]{cursor:pointer;outline-offset:2px}.marker-dot{fill:var(--cat,#ffb483);stroke:#172339;stroke-width:1.2}.marker-halo{fill:var(--cat,#ffb483);opacity:.2}.marker-ring{fill:none;stroke:#fff;border:0;stroke-width:1.4}.cluster-ring{fill:#1c3960;stroke:#a6cfff;stroke-width:1.2}.cluster-text{fill:#f3f7ff;font:700 9px var(--mono);text-anchor:middle;dominant-baseline:central;pointer-events:none}.marker:focus .marker-halo,.marker:hover .marker-halo{opacity:.6}.marker:focus .cluster-ring,.marker:hover .cluster-ring{stroke:#fff}
+.compass{position:absolute;top:13px;left:14px;color:#8eadce;text-align:center;font:10px var(--mono);pointer-events:none}.compass i{display:block;width:1px;height:15px;background:#779ebc;margin:2px auto;transform:rotate(-15deg)}.compass small{display:block;font-size:8px}.zoom{position:absolute;right:11px;bottom:12px;display:grid;gap:1px;overflow:hidden;border:1px solid #54708e;border-radius:6px}.zoom button{width:31px;height:29px;border:0;background:#1b324c;color:#d2e2f3;font-size:16px}.zoom button:hover{background:#305275}.map-scale{position:absolute;left:14px;bottom:12px;color:#a8bfe0;font:10px var(--mono);letter-spacing:.07em;pointer-events:none}.map-scale span{color:var(--accent)}.map-footer{font-size:11px;min-height:43px;padding:9px 12px;color:var(--body)}
+.feed{display:flex;flex-direction:column;min-width:0}.sort-btn{color:var(--quiet);background:none;border:1px solid var(--edge);border-radius:5px;padding:4px 7px;font-size:11px;white-space:nowrap}.sort-btn:hover{border-color:#6184b4}.sort-btn span{color:var(--accent)}.event-list{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#435774 #192435;min-height:288px;max-height:372px;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);flex:1}
+.event-row{display:block;width:100%;border:0;border-left:3px solid transparent;border-bottom:1px solid #273548;background:none;text-align:left;padding:9px 12px 10px;color:var(--text)}.event-row:last-child{border-bottom:0}.event-row:hover{background:#233249}.event-row.current{background:#213046;border-left-color:var(--accent)}.row-micro{display:flex;justify-content:space-between;gap:5px;color:var(--quiet);font-size:10px;align-items:center;min-width:0}.row-micro time{font:10px var(--mono);white-space:nowrap}.event-row strong{display:block;margin:3px 0 3px;font-size:13px;font-weight:720;line-height:1.4;overflow-wrap:anywhere}.row-place{font-size:11px;color:var(--quiet);display:block;overflow-wrap:anywhere}.row-cat{color:#b3cae9}.row-cat::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px}.row-cat.quake,.chip.quake{color:#ffbc94}.row-cat.science,.chip.science{color:#a7ceff}.row-cat.climate,.chip.climate{color:#87ddc6}.row-cat.travel,.chip.travel{color:#bdaefd}.row-cat.civic,.chip.civic{color:#f0cd83}.row-cat.news,.chip.news{color:#b6c5df}.feed-footer{font-size:11px;color:var(--quiet);min-height:43px;padding:8px 12px}.text-button{border:0;background:transparent;color:#bdd8ff;padding:2px;font-size:11px}.text-button:hover{text-decoration:underline}.text-button span{color:var(--accent)}.empty{padding:26px 16px;color:var(--quiet);font-size:13px}.empty strong{display:block;color:var(--text);margin-bottom:4px}
+.detail{margin-top:12px;padding:17px 18px}.detail-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}.detail h2{font-size:19px;margin:6px 0}.detail p,.detail li{font-size:13px;color:var(--body);overflow-wrap:anywhere}.detail p{margin:6px 0 8px}.detail-meta{margin:11px 0 0;display:flex;gap:14px;flex-wrap:wrap}.detail-meta>div{display:grid;gap:3px}.detail-meta dt{font-size:10px;color:var(--faint)}.detail-meta dd{font-size:12px;color:var(--text);margin:0}.detail-links{border-left:1px solid var(--edge);padding-left:16px}.detail-links ul{list-style:none;padding:0;margin:7px 0 4px;display:grid;gap:6px}.detail-links a{display:inline-block;color:#adcfff;overflow-wrap:anywhere}.detail-links a:hover{text-decoration:underline}.detail-links .report-subtitle{display:block;color:var(--quiet);font-size:11px}.detail-actions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.source-panel{margin-top:12px}.source-panel summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;font-size:12px;color:var(--body)}.source-panel summary::-webkit-details-marker{display:none}.source-panel summary::after{content:"+";font-size:16px;color:var(--ice)}.source-panel[open] summary::after{content:"−"}.source-panel summary strong,.source-panel summary .section-label{display:block}.source-panel summary>.quiet{margin-left:auto;font-size:11px}.source-panel summary:hover{background:#22324b99}.source-card{margin:0 13px 7px;padding:9px 11px;border:1px solid var(--edge);border-radius:6px;color:var(--body);font-size:12px;display:grid;gap:3px;grid-template-columns:1fr auto}.source-card a{color:var(--ice)}.source-card .source-details{grid-column:1/-1;color:var(--quiet);overflow-wrap:anywhere}.source-card .source-health{font-size:11px;color:var(--teal)}.source-card .source-health.bad{color:var(--accent)}.source-note{padding:0 14px;margin:9px 0 14px;font-size:11px;color:var(--quiet)}.credits{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:16px 1px 24px;color:var(--quiet);font-size:11px}.credits b{color:var(--accent);margin-inline:4px}
+.no-script{padding:15px;background:#412f24}.sr,.skip:not(:focus){position:absolute;clip:rect(0 0 0 0);overflow:hidden;width:1px;height:1px;white-space:nowrap}.skip:focus{position:absolute;z-index:10;padding:6px;background:#263854}
+@media (max-width:1100px){.wrap{width:calc(100% - 42px)}.workspace{grid-template-columns:minmax(0,1.9fr) minmax(270px,1fr)}.map-window,.map-window svg{min-height:300px}}
+@media (max-width:860px){.filters{flex-wrap:wrap}.filter-controls{margin:0}.workspace{grid-template-columns:minmax(0,1.65fr) minmax(235px,1fr)}.map-footer{display:block}.map-footer .quiet{margin-left:5px}.row-micro time{font-size:9px}.event-list{max-height:330px}}
+@media (max-width:670px){.wrap{width:calc(100% - 24px)}.masthead-inner{min-height:61px;gap:12px}.wordmark img{width:34px;height:34px}.wordmark strong{font-size:15px}.wordmark small{font-size:8px}.top-links,.version{display:none}.mast-right{font-size:11px}.intro{align-items:start;gap:9px;margin:24px 0 15px;flex-direction:column}.intro-state{grid-template-columns:auto auto minmax(0,1fr);width:100%;align-items:center;gap:7px}.intro-state span{grid-column:auto;white-space:normal;justify-self:end;margin:0;text-align:right}.intro p{font-size:12px}.mode-strip{font-size:11px;gap:7px;padding:7px 8px}.filters{gap:7px}.chips{gap:4px}.chip{padding:4px 6px;font-size:10px}.filter-controls{width:100%}.search{flex:1}.search input{width:100%}.workspace{display:flex;flex-direction:column;gap:8px}.map-window,.map-window svg{min-height:225px}.panel-head{min-height:53px;padding:9px}.map-footer,.feed-footer{padding:8px 9px}.map-scale{font-size:8px}.map-footer{min-height:35px;font-size:10px}.event-list{min-height:215px;max-height:336px}.detail{padding:13px;margin-top:8px}.detail-grid{grid-template-columns:1fr;gap:10px}.detail-links{border-left:0;border-top:1px solid var(--edge);padding:10px 0 0}.source-panel{margin-top:8px}.credits{padding:11px 0 20px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition:none!important}}
+.marker.science {--cat:#a7ceff}.marker.climate {--cat:#87ddc6}.marker.travel {--cat:#bdaefd}.marker.civic {--cat:#f0cd83}.marker.news {--cat:#b6c5df}.marker.multi {--cat:#a6cfff}
+.event-list {position:relative}
+.cluster-menu {position:absolute;left:14px;bottom:32px;width:min(280px,calc(100% - 67px));padding:9px 11px;z-index:2;background:#192943f2;border:1px solid #4b6b96;border-radius:7px;box-shadow:0 4px 18px #0004}
+.cluster-menu-head {display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.cluster-menu ul {max-height:130px;overflow:auto;list-style:none;margin:4px 0 0;padding:0;font-size:11px}
+.cluster-menu li button {text-align:left;white-space:normal}
+.chip[data-empty=true]:not(.is-current) .chip-dot{opacity:.45}
+@media (prefers-contrast:more){:root{--edge:#8894a9;--faint:#b5c2d7}.water{fill:#132237}.land{stroke:#c3daff}}
+</style>
+</head>
+<body>
+<a class="skip" href="#event-list">跳到事件列表</a>
+<header class="masthead">
+  <div class="wrap masthead-inner">
+    <a class="wordmark" href="#main" aria-label="地球快讯首页"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJFYXJ0aCBEaXNwYXRjaCI+CjxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSI0NiIgaGVpZ2h0PSI0NiIgcng9IjEyIiBmaWxsPSIjMTkyYTQ0IiBzdHJva2U9IiMzMzQ0NjAiLz4KPGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMTMuNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOTNiZGYyIiBzdHJva2Utd2lkdGg9IjEuNSIvPgo8ZWxsaXBzZSBjeD0iMjQiIGN5PSIyNCIgcng9IjYuNCIgcnk9IjEzLjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzcyOTdjOSIgc3Ryb2tlLXdpZHRoPSIxLjI1Ii8+CjxwYXRoIGQ9Ik0xMC4zIDI0aDI3LjRNMTMuNiAxOGEyMiAyMiAwIDAgMCAyMC44IDBtLTIwLjggMTJhMjIgMjIgMCAwIDEgMjAuOCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiM3Mjk3YzkiIHN0cm9rZS13aWR0aD0iMS4yIi8+CjxwYXRoIGQ9Ik05IDM0IDQwIDEzIiBzdHJva2U9IiMxMDFhMmMiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGQ9Ik05IDM0IDQwIDEzIiBzdHJva2U9IiNmZmIxN2EiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPGNpcmNsZSBjeD0iMzUiIGN5PSIxNi41IiByPSIyLjciIGZpbGw9IiNmZmIxN2EiIHN0cm9rZT0iIzE5MmE0NCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPC9zdmc+Cg==" alt=""><span><strong>地球快讯</strong><small>EARTH DISPATCH</small></span></a>
+    <nav class="top-links" aria-label="页面导航"><a href="#atlas">世界地图</a><a href="#source-panel">数据说明</a></nav>
+    <div class="mast-right"><span class="version">V1.0</span><span id="health-dot" class="health-dot" aria-hidden="true"></span><span id="health-text">载入数据中</span></div>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <section class="intro" aria-labelledby="headline">
+    <div>
+      <div class="kicker"><span class="index-line"></span>事件地图 <span class="kicker-number">001</span></div>
+      <h1 id="headline">世界此刻，<br class="narrow">发生了什么<span>。</span></h1>
+      <p>按发生地看世界。一件事，一个位置；每条记录都能追到来源。</p>
+    </div>
+    <div class="intro-state">
+      <label class="sr" for="mode-select">数据视图</label>
+      <select id="mode-select" aria-label="数据视图"><option value="demo">演示地图</option><option value="sample">USGS 实源快照</option></select>
+      <button type="button" class="icon-button refresh" id="reload-button" aria-label="重新读取数据" title="重新读取数据">↻</button>
+      <span id="stamp">尚未读取</span>
+    </div>
+  </section>
+  <section class="mode-strip" id="mode-banner" aria-live="polite"><strong>正在初始化</strong><span>等待读取本地快照。</span></section>
+  <section class="filters" id="atlas" aria-label="筛选事件">
+    <div id="category-tabs" class="chips" role="group" aria-label="按主题筛选"></div>
+    <div class="filter-controls">
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"></circle><path d="m15 15 4 4"></path></svg><span class="sr">搜索事件、地点或来源</span><input type="search" id="search" placeholder="搜索地点或事件" autocomplete="off" maxlength="120"></label>
+      <label class="period"><span class="sr">时间范围</span><select id="period"><option value="24">最近 24 小时</option><option value="168">最近 7 天</option><option value="1">最近 1 小时</option><option value="0">全部记录</option></select></label>
+    </div>
+  </section>
+  <div class="workspace">
+    <section class="map-shell panel" aria-labelledby="map-title">
+      <header class="panel-head">
+        <div class="panel-title"><span class="panel-dot"></span><div><p class="section-label">01 / LIVE ATLAS</p><h2 id="map-title">全球事件地图</h2></div></div>
+        <span id="point-count" class="quiet badge">0 个可定位事件</span>
+      </header>
+      <div class="map-window">
+        <svg id="world-map" viewBox="0 0 1000 500" role="group" aria-label="交互式世界地图" aria-describedby="map-hint">
+          <defs>
+            <pattern id="grid" width="83.3333" height="83.3333" patternUnits="userSpaceOnUse"><path d="M83.3333 0H0V83.3333"/></pattern>
+            <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65"/></pattern>
+          </defs>
+          <rect class="water" x="0" y="0" width="1000" height="500"/>
+          <g id="map-camera">
+            <rect fill="url(#grid)" x="0" y="0" width="1000" height="500"/>
+            <g id="map-land" aria-hidden="true"></g>
+            <g id="map-lines" aria-hidden="true"><path d="M0 250H1000"/><path d="M500 0V500"/></g>
+            <g id="map-oceans" aria-hidden="true">
+              <text x="252" y="320">PACIFIC</text><text x="382" y="229">ATLANTIC</text><text x="704" y="343">INDIAN</text>
+            </g>
+            <g id="map-markers"></g>
+          </g>
+        </svg>
+        <div class="compass" aria-hidden="true"><b>N</b><i></i><small>W</small></div>
+        <div class="zoom" role="group" aria-label="地图缩放"><button id="zoom-in" aria-label="放大地图" title="放大">+</button><button id="zoom-out" aria-label="缩小地图" title="缩小">−</button><button id="zoom-reset" aria-label="复位地图" title="复位">⌖</button></div>
+        <div class="map-scale" aria-hidden="true">WORLD VIEW <span>·</span> WGS 84</div>
+      </div>
+      <footer class="map-footer"><span id="map-hint">点击圆点选事件；放大后可拖动。简化海岸线仅供定位。</span><span id="precision-note" class="quiet"></span></footer>
+    </section>
+    <section class="feed panel" aria-labelledby="feed-title">
+      <header class="panel-head">
+        <div class="panel-title"><span class="panel-dot amber"></span><div><p class="section-label">02 / EVENT FEED</p><h2 id="feed-title">事件列表 <small id="feed-count">0</small></h2></div></div>
+        <button class="sort-btn" id="sort-button" type="button" aria-pressed="false">最新优先 <span>↓</span></button>
+      </header>
+      <div id="event-list" class="event-list" tabindex="-1" aria-label="符合筛选的事件"></div>
+      <footer class="feed-footer"><span id="list-meta">准备中</span><button class="text-button" id="export-button" type="button" disabled>导出当前列表 <span>↓</span></button></footer>
+    </section>
+  </div>
+  <section class="detail panel" aria-labelledby="detail-title" id="detail">
+    <div id="detail-content"></div>
+  </section>
+  <details class="source-panel panel" id="source-panel">
+    <summary><span><span class="section-label">03 / PROVENANCE</span><strong>数据来源和更新状态</strong></span><span class="quiet" id="source-count">查看说明</span></summary>
+    <div id="source-list"></div>
+    <p class="source-note">地图只显示有坐标依据的数据。国家级及地点不明的记录留在列表，不拿首都代替。无后台服务时，「刷新」只重读生成好的文件，不等于重新采集。</p>
+  </details>
+  <footer class="credits"><span>地球快讯 <b>·</b> 可自托管的公开事件地图</span><span>非实时预警服务 <b>·</b> 底图仅供示意</span></footer>
+</main>
+<noscript><div class="wrap no-script">这张交互地图需要启用 JavaScript。没有远程脚本或登录。</div></noscript>
+<script type="module">globalThis.__EARTH_OFFLINE_BUNDLE__ = {"demo":{"schema_version":1,"mode":"demo","generated_at":"2026-12-21T12:00:00+00:00","events":[{"id":"tokyo-sensor","title":"\u8fd1\u6d77\u89c2\u6d4b\u70b9\u8bb0\u5f55\u5230\u65b0\u7684\u5730\u9707\u6ce2","category":"quake","summary":"\u8fd9\u6761\u5408\u6210\u6570\u636e\u5c55\u793a\u6709\u5750\u6807\u7684\u5730\u8d28\u8bb0\u5f55\u5982\u4f55\u4e0a\u56fe\u3002\u8fd9\u91cc\u6ca1\u6709\u53d1\u5e03\u771f\u5b9e\u5730\u9707\u8b66\u62a5\u3002","occurred_at":"2026-12-21T10:42:00+00:00","published_at":"2026-12-21T11:12:00+00:00","updated_at":"2026-12-21T11:24:00+00:00","first_seen_at":"2026-12-21T11:12:00+00:00","location":{"precision":"point","label":"\u65e5\u672c\u8fd1\u6d77","country":"JP","lon":143.62,"lat":36.5},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u8fd1\u6d77\u89c2\u6d4b\u70b9\u8bb0\u5f55\u5230\u65b0\u7684\u5730\u9707\u6ce2","url":null,"published_at":"2026-12-21T11:12:00+00:00"}],"magnitude":5.4},{"id":"pacific-monitor","title":"\u6d77\u6d0b\u7814\u7a76\u7ad9\u5b8c\u6210\u6d6e\u6807\u6570\u636e\u4ea4\u63a5","category":"science","summary":"\u6f14\u793a\u4e00\u4e2a\u6cbf\u6d77\u79d1\u7814\u4e8b\u4ef6\u5982\u4f55\u663e\u793a\u5730\u70b9\u3001\u53d1\u751f\u65f6\u95f4\u548c\u66f4\u65b0\u3002","occurred_at":"2026-12-21T10:05:00+00:00","published_at":"2026-12-21T10:35:00+00:00","updated_at":"2026-12-21T10:47:00+00:00","first_seen_at":"2026-12-21T10:35:00+00:00","location":{"precision":"point","label":"\u65b0\u897f\u5170\u5357\u5c9b\u4e1c\u5cb8","country":"NZ","lon":172.65,"lat":-43.62},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u6d77\u6d0b\u7814\u7a76\u7ad9\u5b8c\u6210\u6d6e\u6807\u6570\u636e\u4ea4\u63a5","url":null,"published_at":"2026-12-21T10:35:00+00:00"}]},{"id":"marseille-transit","title":"\u6e2f\u533a\u63a5\u9a73\u7ebf\u8def\u516c\u5e03\u5468\u672b\u6539\u7ebf","category":"travel","summary":"\u793a\u4f8b\u60c5\u666f\uff1a\u6e2f\u533a\u6362\u4e58\u8def\u7ebf\u8c03\u6574\u3002\u8fd9\u4e0d\u662f\u771f\u5b9e\u7684\u51fa\u884c\u901a\u77e5\u3002","occurred_at":"2026-12-21T09:40:00+00:00","published_at":"2026-12-21T10:10:00+00:00","updated_at":"2026-12-21T10:22:00+00:00","first_seen_at":"2026-12-21T10:10:00+00:00","location":{"precision":"point","label":"\u6cd5\u56fd \u00b7 \u9a6c\u8d5b","country":"FR","lon":5.37,"lat":43.3},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u6e2f\u533a\u63a5\u9a73\u7ebf\u8def\u516c\u5e03\u5468\u672b\u6539\u7ebf","url":null,"published_at":"2026-12-21T10:10:00+00:00"}]},{"id":"paris-library","title":"\u516c\u5171\u6570\u5b57\u6863\u6848\u9879\u76ee\u5f00\u653e\u9884\u7ea6","category":"civic","summary":"\u6f14\u793a\u4e00\u5f20\u4e8b\u4ef6\u5361\u5982\u4f55\u6536\u62e2\u6765\u81ea\u4e24\u4e2a\u6765\u6e90\u7684\u94fe\u63a5\uff0c\u4fdd\u6301\u5730\u56fe\u53ea\u51fa\u73b0\u4e00\u4e2a\u70b9\u3002","occurred_at":"2026-12-21T08:50:00+00:00","published_at":"2026-12-21T09:20:00+00:00","updated_at":"2026-12-21T09:32:00+00:00","first_seen_at":"2026-12-21T09:20:00+00:00","location":{"precision":"point","label":"\u6cd5\u56fd \u00b7 \u5df4\u9ece","country":"FR","lon":2.35,"lat":48.85},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u516c\u5171\u6570\u5b57\u6863\u6848\u9879\u76ee\u5f00\u653e\u9884\u7ea6","url":null,"published_at":"2026-12-21T09:20:00+00:00"},{"source_id":"demo-local","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90 B","title":"\u516c\u5171\u6570\u5b57\u6863\u6848\u9879\u76ee\u5f00\u653e\u9884\u7ea6","url":null,"published_at":"2026-12-21T09:20:00+00:00"}]},{"id":"singapore-lab","title":"\u57ce\u5e02\u964d\u6e29\u8bd5\u70b9\u516c\u5e03\u9636\u6bb5\u89c2\u5bdf","category":"climate","summary":"\u6f14\u793a\u4e00\u9879\u57ce\u5e02\u6c14\u5019\u8bae\u9898\uff0c\u62a5\u9053\u53d1\u5e03\u65f6\u95f4\u4e0e\u4e8b\u4ef6\u65f6\u95f4\u53ef\u5206\u522b\u5c55\u5f00\u6838\u5bf9\u3002","occurred_at":"2026-12-21T08:20:00+00:00","published_at":"2026-12-21T08:50:00+00:00","updated_at":"2026-12-21T09:02:00+00:00","first_seen_at":"2026-12-21T08:50:00+00:00","location":{"precision":"point","label":"\u65b0\u52a0\u5761","country":"SG","lon":103.84,"lat":1.28},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u57ce\u5e02\u964d\u6e29\u8bd5\u70b9\u516c\u5e03\u9636\u6bb5\u89c2\u5bdf","url":null,"published_at":"2026-12-21T08:50:00+00:00"}]},{"id":"nairobi-rail","title":"\u901a\u52e4\u8bd5\u70b9\u65b0\u589e\u793e\u533a\u63a5\u9a73\u7ad9","category":"travel","summary":"\u4ea4\u901a\u7c7b\u522b\u7684\u5408\u6210\u6761\u76ee\uff0c\u7528\u6765\u5c55\u793a\u533a\u57df\u7b5b\u9009\u548c\u5730\u56fe\u5217\u8868\u8054\u52a8\u3002","occurred_at":"2026-12-21T07:27:00+00:00","published_at":"2026-12-21T07:57:00+00:00","updated_at":"2026-12-21T08:09:00+00:00","first_seen_at":"2026-12-21T07:57:00+00:00","location":{"precision":"point","label":"\u80af\u5c3c\u4e9a \u00b7 \u5185\u7f57\u6bd5","country":"KE","lon":36.82,"lat":-1.29},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u901a\u52e4\u8bd5\u70b9\u65b0\u589e\u793e\u533a\u63a5\u9a73\u7ad9","url":null,"published_at":"2026-12-21T07:57:00+00:00"}]},{"id":"toronto-open","title":"\u793e\u533a\u89c2\u6d4b\u6570\u636e\u63a8\u51fa\u5f00\u653e\u63a5\u53e3","category":"science","summary":"\u6b64\u6761\u6f14\u793a\u6570\u636e\u7528\u6765\u5c55\u793a\u4e00\u4e2a\u5317\u7f8e\u79d1\u7814\u9879\u76ee\u5982\u4f55\u88ab\u8bb0\u5f55\u548c\u56de\u6eaf\u3002","occurred_at":"2026-12-21T06:50:00+00:00","published_at":"2026-12-21T07:20:00+00:00","updated_at":"2026-12-21T07:32:00+00:00","first_seen_at":"2026-12-21T07:20:00+00:00","location":{"precision":"point","label":"\u52a0\u62ff\u5927 \u00b7 \u591a\u4f26\u591a","country":"CA","lon":-79.38,"lat":43.65},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u793e\u533a\u89c2\u6d4b\u6570\u636e\u63a8\u51fa\u5f00\u653e\u63a5\u53e3","url":null,"published_at":"2026-12-21T07:20:00+00:00"}]},{"id":"santiago-work","title":"\u533a\u57df\u5907\u707e\u6f14\u7ec3\u5b8c\u6210\u6570\u636e\u8bc4\u4f30","category":"civic","summary":"\u6f14\u793a\u8de8\u65f6\u533a\u4e8b\u4ef6\uff1a\u5728\u6e90\u6570\u636e\u4fdd\u7559 UTC\uff0c\u67e5\u770b\u65f6\u6309\u6d4f\u89c8\u5668\u65f6\u533a\u5448\u73b0\u3002","occurred_at":"2026-12-21T05:00:00+00:00","published_at":"2026-12-21T05:30:00+00:00","updated_at":"2026-12-21T05:42:00+00:00","first_seen_at":"2026-12-21T05:30:00+00:00","location":{"precision":"point","label":"\u667a\u5229 \u00b7 \u5723\u5730\u4e9a\u54e5","country":"CL","lon":-70.67,"lat":-33.47},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u533a\u57df\u5907\u707e\u6f14\u7ec3\u5b8c\u6210\u6570\u636e\u8bc4\u4f30","url":null,"published_at":"2026-12-21T05:30:00+00:00"}]},{"id":"cape-research","title":"\u6cbf\u5cb8\u89c2\u6d4b\u8ba1\u5212\u8bb0\u5f55\u7b2c\u4e00\u6279\u6837\u672c","category":"climate","summary":"\u6c14\u5019\u89c2\u5bdf\u7c7b\u522b\u793a\u4f8b\u3002\u8fd9\u91cc\u6ca1\u6709\u6536\u5f55\u73b0\u5b9e\u4e2d\u7684\u707e\u5bb3\u6216\u7d27\u6025\u4fe1\u606f\u3002","occurred_at":"2026-12-21T02:50:00+00:00","published_at":"2026-12-21T03:20:00+00:00","updated_at":"2026-12-21T03:32:00+00:00","first_seen_at":"2026-12-21T03:20:00+00:00","location":{"precision":"point","label":"\u5357\u975e \u00b7 \u5f00\u666e\u6566","country":"ZA","lon":18.42,"lat":-33.93},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u6cbf\u5cb8\u89c2\u6d4b\u8ba1\u5212\u8bb0\u5f55\u7b2c\u4e00\u6279\u6837\u672c","url":null,"published_at":"2026-12-21T03:20:00+00:00"}]},{"id":"national-brief","title":"\u57ce\u5e02\u8282\u80fd\u8ba1\u5212\u53d1\u5e03\u5168\u56fd\u53c2\u8003\u5efa\u8bae","category":"climate","summary":"\u62a5\u9053\u53ea\u786e\u8ba4\u5230\u56fd\u5bb6\u7ea7\u3002\u5730\u56fe\u4e0d\u4f1a\u628a\u8be5\u4e8b\u4ef6\u64c5\u81ea\u653e\u5230\u9996\u90fd\u3002","occurred_at":"2026-12-21T01:15:00+00:00","published_at":"2026-12-21T01:45:00+00:00","updated_at":"2026-12-21T01:57:00+00:00","first_seen_at":"2026-12-21T01:45:00+00:00","location":{"precision":"country","label":"\u6fb3\u5927\u5229\u4e9a \u00b7 \u56fd\u5bb6\u7ea7","country":"AU"},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u57ce\u5e02\u8282\u80fd\u8ba1\u5212\u53d1\u5e03\u5168\u56fd\u53c2\u8003\u5efa\u8bae","url":null,"published_at":"2026-12-21T01:45:00+00:00"}]},{"id":"unplaced-lab","title":"\u7814\u7a76\u8ba1\u5212\u516c\u5e03\u4e0b\u4e00\u9636\u6bb5\u5408\u4f5c\u5b89\u6392","category":"news","summary":"\u6765\u6e90\u53ea\u8bf4\u660e\u6d89\u53ca\u591a\u4e2a\u5730\u65b9\uff0c\u5c1a\u65e0\u8db3\u591f\u8bc1\u636e\u6807\u6ce8\u4e00\u4e2a\u4e8b\u53d1\u5730\u3002","occurred_at":null,"published_at":"2026-12-21T00:30:00+00:00","updated_at":"2026-12-21T00:42:00+00:00","first_seen_at":"2026-12-21T00:30:00+00:00","location":{"precision":"unknown","label":"\u5730\u70b9\u5f85\u786e\u8ba4"},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u7814\u7a76\u8ba1\u5212\u516c\u5e03\u4e0b\u4e00\u9636\u6bb5\u5408\u4f5c\u5b89\u6392","url":null,"published_at":"2026-12-21T00:30:00+00:00"}]},{"id":"historic-post","title":"\u4ea4\u901a\u89c2\u6d4b\u7ed3\u679c\u516c\u5e03\u7b2c\u4e8c\u8f6e\u8bb0\u5f55","category":"travel","summary":"\u8f83\u65e9\u7684\u5408\u6210\u8bb0\u5f55\uff0c\u7528\u6765\u4f53\u9a8c\u5207\u6362\u5230\u4e03\u5929\u8303\u56f4\u3002","occurred_at":"2026-12-19T15:50:00+00:00","published_at":"2026-12-19T16:20:00+00:00","updated_at":"2026-12-19T16:32:00+00:00","first_seen_at":"2026-12-19T16:20:00+00:00","location":{"precision":"point","label":"\u5df4\u897f \u00b7 \u91cc\u7ea6\u70ed\u5185\u5362","country":"BR","lon":-43.2,"lat":-22.91},"reports":[{"source_id":"demo-desk","source":"\u865a\u6784\u793a\u4f8b\u6765\u6e90","title":"\u4ea4\u901a\u89c2\u6d4b\u7ed3\u679c\u516c\u5e03\u7b2c\u4e8c\u8f6e\u8bb0\u5f55","url":null,"published_at":"2026-12-19T16:20:00+00:00"}]}],"sources":[{"id":"demo-desk","label":"\u6a21\u62df\u7f16\u8f91\u53f0","status":"ok","last_checked_at":"2026-12-21T12:00:00+00:00","last_success_at":"2026-12-21T12:00:00+00:00","stale_after_minutes":75,"retained":12}]},"sample":{"schema_version":1,"mode":"sample","generated_at":"2026-12-21T18:02:30Z","capture_note":"Previously captured official source response, not a live poll.","sources":[{"id":"usgs-recorded","label":"USGS \u00b7 Significant Earthquakes","url":"https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_week.geojson","status":"ok","retained":2,"discarded":0,"last_checked_at":"2026-12-21T18:02:30Z","last_success_at":"2026-12-21T18:02:30Z","upstream_at":"2026-12-21T17:42:31Z","stale_after_minutes":75}],"events":[{"id":"usgs-us7000u7bn","title":"34 km ESE of Erci\u015f, Turkey","summary":"USGS \u5730\u9707\u76ee\u5f55\u8bb0\u5f55\u3002\u9707\u7ea7\u548c\u53c2\u6570\u53ef\u80fd\u968f\u590d\u6838\u66f4\u65b0\u3002","category":"quake","location":{"precision":"point","label":"34 km ESE of Erci\u015f, Turkey","lat":38.91,"lon":43.7259},"reports":[{"source_id":"usgs-recorded","source":"USGS \u00b7 Significant Earthquakes","url":"https://earthquake.usgs.gov/earthquakes/eventpage/us7000u7bn","title":"M 5.8 - 34 km ESE of Erci\u015f, Turkey","published_at":null}],"occurred_at":"2026-12-19T21:36:22Z","published_at":null,"updated_at":"2026-12-21T13:31:02Z","first_seen_at":"2026-12-21T18:02:30Z","magnitude":5.8},{"id":"usgs-us7000u727","title":"East of Hokkaido, Japan","summary":"USGS \u5730\u9707\u76ee\u5f55\u8bb0\u5f55\u3002\u9707\u7ea7\u548c\u53c2\u6570\u53ef\u80fd\u968f\u590d\u6838\u66f4\u65b0\u3002","category":"quake","location":{"precision":"point","label":"East of Hokkaido, Japan","lat":44.0264,"lon":147.6085},"reports":[{"source_id":"usgs-recorded","source":"USGS \u00b7 Significant Earthquakes","url":"https://earthquake.usgs.gov/earthquakes/eventpage/us7000u727","title":"M 7.1 - East of Hokkaido, Japan","published_at":null}],"occurred_at":"2026-12-18T12:54:45Z","published_at":null,"updated_at":"2026-12-21T01:44:07Z","first_seen_at":"2026-12-21T18:02:30Z","magnitude":7.1}]},"land":{"north-america":"M30.6,66.7L38.9,72.2L50,77.8L44.4,86.1L63.9,91.7L83.3,86.1L102.8,83.3L119.4,88.9L136.1,100L141.7,108.3L150,116.7L155.6,130.6L155.6,138.9L161.1,150L172.2,158.3L183.3,163.9L186.1,172.2L191.7,180.6L200,186.1L205.6,186.1L211.1,194.4L216.7,197.2L230.6,205.6L241.7,205.6L250,208.3L255.6,205.6L261.1,211.1L266.7,222.2L275,227.8L280.6,225L272.2,219.4L266.7,208.3L258.3,200L258.3,191.7L250,191.7L247.2,200L236.1,200L230.6,188.9L230.6,177.8L233.3,172.2L241.7,169.4L252.8,166.7L263.9,166.7L269.4,169.4L275,180.6L277.8,177.8L275,163.9L280.6,158.3L286.1,155.6L288.9,147.2L294.4,138.9L302.8,133.3L308.3,127.8L313.9,125L325,125L333.3,119.4L319.4,113.9L322.2,108.3L333.3,105.6L338.9,97.2L325,88.9L313.9,83.3L302.8,88.9L288.9,94.4L283.3,100L280.6,108.3L272.2,108.3L272.2,97.2L258.3,97.2L247.2,88.9L238.9,80.6L241.7,72.2L255.6,66.7L263.9,58.3L252.8,50L238.9,50L233.3,58.3L216.7,58.3L208.3,61.1L194.4,58.3L177.8,55.6L158.3,55.6L141.7,58.3L119.4,55.6L97.2,55.6L75,52.8L58.3,55.6L47.2,61.1L38.9,63.9Z","arctic-north":"M169.4,41.7L177.8,52.8L197.2,52.8L211.1,50L211.1,41.7L186.1,38.9Z","arctic-centre":"M211.1,33.3L211.1,41.7L225,44.4L236.1,41.7L238.9,33.3L225,30.6Z","arctic-east":"M247.2,25L255.6,33.3L261.1,44.4L277.8,44.4L283.3,50L300,50L308.3,44.4L300,36.1L311.1,30.6L325,22.2L311.1,19.4L288.9,25L269.4,19.4Z","baffin":"M280.6,47.2L283.3,55.6L294.4,61.1L302.8,66.7L311.1,75L322.2,69.4L313.9,63.9L316.7,55.6L305.6,50L294.4,44.4Z","greenland":"M300,38.9L319.4,33.3L319.4,25L338.9,19.4L369.4,19.4L397.2,19.4L427.8,22.2L444.4,25L444.4,36.1L447.2,47.2L438.9,58.3L425,66.7L408.3,69.4L394.4,77.8L380.6,83.3L366.7,80.6L358.3,69.4L355.6,58.3L347.2,50L338.9,44.4L319.4,44.4Z","cuba":"M263.9,188.9L272.2,186.1L277.8,188.9L286.1,191.7L291.7,194.4L286.1,194.4L277.8,191.7L269.4,191.7Z","hispaniola":"M294.4,194.4L305.6,194.4L311.1,197.2L308.3,200L297.2,200L294.4,197.2Z","south-america":"M275,225L280.6,227.8L283.3,236.1L286.1,241.7L277.8,247.2L275,258.3L280.6,263.9L283.3,272.2L291.7,280.6L297.2,288.9L305.6,300L305.6,311.1L302.8,325L300,341.7L294.4,361.1L291.7,375L291.7,391.7L300,400L313.9,402.8L322.2,394.4L311.1,388.9L313.9,380.6L322.2,377.8L325,366.7L325,361.1L333.3,355.6L341.7,352.8L338.9,347.2L347.2,344.4L352.8,341.7L358.3,336.1L361.1,330.6L366.7,325L369.4,316.7L380.6,313.9L391.7,311.1L391.7,297.2L394.4,286.1L402.8,277.8L402.8,269.4L397.2,263.9L386.1,258.3L375,252.8L366.7,252.8L358.3,247.2L352.8,238.9L341.7,233.3L327.8,225L322.2,222.2L313.9,222.2L305.6,216.7L300,216.7L294.4,219.4L286.1,225L280.6,225Z","eurasia-west":"M472.2,150L475,138.9L475,130.6L486.1,127.8L494.4,127.8L497.2,119.4L488.9,113.9L502.8,111.1L513.9,105.6L522.2,100L525,88.9L519.4,88.9L513.9,83.3L516.7,77.8L527.8,72.2L538.9,61.1L558.3,55.6L569.4,52.8L586.1,52.8L588.9,61.1L602.8,61.1L613.9,66.7L613.9,72.2L622.2,69.4L627.8,63.9L638.9,58.3L661.1,58.3L675,55.6L680.6,50L694.4,47.2L705.6,50L708.3,58.3L719.4,55.6L727.8,50L738.9,47.2L752.8,44.4L769.4,38.9L794.4,38.9L816.7,44.4L836.1,47.2L850,47.2L861.1,52.8L875,50L888.9,50L902.8,50L916.7,52.8L936.1,52.8L950,55.6L972.2,58.3L991.7,58.3L1000,63.9L1000,69.4L977.8,72.2L980.6,80.6L975,83.3L955.6,80.6L950,86.1L944.4,94.4L938.9,102.8L933.3,108.3L927.8,108.3L933.3,97.2L933.3,86.1L919.4,86.1L902.8,86.1L894.4,91.7L888.9,97.2L894.4,102.8L891.7,111.1L883.3,116.7L875,127.8L866.7,130.6L861.1,133.3L861.1,141.7L858.3,150L852.8,152.8L850,150L847.2,138.9L838.9,138.9L836.1,144.4L830.6,147.2L836.1,150L838.9,158.3L838.9,166.7L830.6,177.8L825,183.3L813.9,188.9L805.6,191.7L802.8,197.2L797.2,194.4L800,202.8L802.8,211.1L802.8,219.4L791.7,222.2L788.9,216.7L783.3,216.7L777.8,213.9L777.8,222.2L775,227.8L780.6,236.1L788.9,244.4L786.1,247.2L780.6,244.4L777.8,236.1L772.2,227.8L769.4,219.4L769.4,208.3L763.9,205.6L758.3,200L752.8,191.7L747.2,188.9L738.9,194.4L730.6,200L725,202.8L725,213.9L716.7,225L713.9,227.8L708.3,219.4L705.6,208.3L700,197.2L700,191.7L691.7,188.9L688.9,183.3L683.3,180.6L672.2,180.6L658.3,177.8L655.6,175L650,177.8L641.7,175L633.3,169.4L633.3,163.9L625,166.7L622.2,161.1L613.9,158.3L602.8,155.6L600,152.8L594.4,150L586.1,150L580.6,147.2L575,147.2L572.2,141.7L575,136.1L580.6,136.1L583.3,133.3L594.4,127.8L605.6,127.8L613.9,133.3L611.1,127.8L602.8,122.2L597.2,122.2L591.7,125L586.1,122.2L580.6,125L577.8,130.6L577.8,133.3L572.2,136.1L569.4,138.9L566.7,138.9L566.7,144.4L563.9,147.2L561.1,147.2L555.6,141.7L552.8,136.1L547.2,130.6L538.9,125L536.1,125L536.1,130.6L544.4,136.1L547.2,138.9L544.4,141.7L541.7,138.9L536.1,133.3L530.6,127.8L527.8,127.8L525,130.6L519.4,127.8L513.9,130.6L508.3,130.6L502.8,136.1L497.2,141.7L494.4,147.2L486.1,150Z","arctic-russia-west":"M644.4,38.9L655.6,38.9L672.2,41.7L683.3,44.4L680.6,50L666.7,50L658.3,44.4L647.2,44.4Z","siberia-cross":"M0,58.3L8.3,58.3L19.4,61.1L25,66.7L19.4,69.4L5.6,69.4L0,66.7Z","britain":"M483.3,111.1L491.7,108.3L486.1,105.6L488.9,100L483.3,97.2L486.1,88.9L491.7,86.1L494.4,88.9L491.7,91.7L497.2,97.2L500,102.8L505.6,102.8L502.8,108.3L497.2,111.1Z","ireland":"M472.2,105.6L475,100L477.8,97.2L483.3,97.2L483.3,102.8L477.8,105.6Z","iceland":"M433.3,72.2L436.1,66.7L450,66.7L461.1,69.4L461.1,72.2L452.8,75L441.7,75Z","corsica-sardinia":"M522.2,133.3L525,130.6L527.8,136.1L527.8,141.7L522.2,141.7Z","sicily":"M533.3,144.4L544.4,144.4L541.7,147.2L536.1,147.2Z","crete":"M563.9,152.8L575,152.8L572.2,150L566.7,150Z","africa":"M452.8,191.7L458.3,180.6L463.9,172.2L475,163.9L480.6,155.6L486.1,150L494.4,152.8L511.1,150L527.8,147.2L533.3,155.6L527.8,158.3L536.1,161.1L550,163.9L558.3,161.1L566.7,163.9L580.6,163.9L588.9,163.9L591.7,166.7L591.7,175L597.2,183.3L602.8,194.4L605.6,200L611.1,208.3L616.7,216.7L622.2,219.4L630.6,216.7L641.7,216.7L638.9,225L633.3,233.3L625,241.7L616.7,250L613.9,258.3L611.1,263.9L608.3,272.2L611.1,280.6L611.1,291.7L602.8,300L597.2,305.6L597.2,316.7L591.7,322.2L586.1,330.6L580.6,338.9L572.2,344.4L558.3,347.2L550,344.4L547.2,336.1L541.7,327.8L538.9,319.4L536.1,308.3L533.3,297.2L533.3,286.1L536.1,275L536.1,266.7L527.8,261.1L525,250L527.8,241.7L525,238.9L516.7,238.9L508.3,233.3L500,236.1L491.7,236.1L477.8,238.9L469.4,233.3L463.9,225L458.3,219.4L455.6,213.9L452.8,208.3Z","arabia":"M597.2,166.7L605.6,163.9L619.4,161.1L630.6,166.7L633.3,172.2L638.9,177.8L641.7,180.6L650,183.3L655.6,177.8L663.9,186.1L661.1,191.7L655.6,200L644.4,202.8L633.3,208.3L622.2,213.9L619.4,213.9L616.7,205.6L611.1,197.2L608.3,188.9L600,177.8Z","madagascar":"M636.1,283.3L638.9,291.7L636.1,300L633.3,311.1L627.8,322.2L622.2,319.4L619.4,313.9L622.2,305.6L622.2,297.2L627.8,291.7L630.6,286.1Z","japan":"M894.4,125L902.8,127.8L900,133.3L894.4,136.1L891.7,141.7L891.7,150L886.1,155.6L880.6,155.6L875,158.3L863.9,163.9L861.1,161.1L863.9,155.6L872.2,152.8L880.6,150L886.1,144.4L888.9,138.9L886.1,133.3L891.7,130.6Z","taipei-island":"M836.1,180.6L838.9,183.3L836.1,188.9L833.3,188.9L833.3,186.1Z","sakhalin":"M894.4,100L900,105.6L897.2,116.7L897.2,122.2L891.7,113.9L891.7,102.8Z","philippines-north":"M833.3,197.2L838.9,200L838.9,205.6L838.9,211.1L844.4,213.9L844.4,216.7L836.1,213.9L833.3,208.3L833.3,202.8Z","philippines-south":"M844.4,222.2L850,225L850,230.6L847.2,233.3L838.9,230.6L838.9,227.8Z","sumatra":"M763.9,236.1L772.2,238.9L777.8,244.4L783.3,247.2L791.7,258.3L794.4,263.9L788.9,266.7L783.3,258.3L777.8,255.6L772.2,247.2L766.7,241.7Z","java":"M791.7,266.7L802.8,269.4L816.7,269.4L816.7,275L805.6,272.2L794.4,269.4Z","borneo":"M802.8,247.2L802.8,241.7L813.9,238.9L825,230.6L830.6,236.1L827.8,244.4L825,250L822.2,258.3L816.7,261.1L808.3,258.3L802.8,252.8Z","sulawesi":"M830.6,244.4L838.9,247.2L847.2,244.4L844.4,250L838.9,252.8L841.7,261.1L836.1,258.3L833.3,263.9L830.6,261.1L833.3,252.8Z","new-guinea":"M861.1,252.8L869.4,255.6L877.8,255.6L880.6,252.8L891.7,255.6L900,261.1L911.1,266.7L916.7,275L913.9,280.6L905.6,275L897.2,272.2L891.7,275L883.3,272.2L877.8,263.9L869.4,263.9L866.7,258.3Z","sri-lanka":"M722.2,222.2L727.8,227.8L727.8,233.3L722.2,233.3L719.4,227.8Z","australia":"M813.9,313.9L816.7,325L819.4,336.1L819.4,344.4L827.8,347.2L838.9,344.4L847.2,341.7L855.6,338.9L866.7,338.9L875,341.7L880.6,347.2L888.9,352.8L897.2,358.3L908.3,358.3L913.9,352.8L919.4,344.4L925,327.8L925,322.2L919.4,313.9L913.9,308.3L905.6,300L902.8,294.4L897.2,283.3L894.4,277.8L891.7,280.6L891.7,291.7L883.3,297.2L877.8,294.4L877.8,286.1L872.2,283.3L866.7,283.3L861.1,286.1L858.3,291.7L852.8,288.9L847.2,288.9L841.7,294.4L838.9,300L830.6,305.6L822.2,305.6Z","tasmania":"M902.8,361.1L911.1,363.9L908.3,369.4L905.6,372.2L900,366.7Z","south-island-nz":"M963.9,377.8L969.4,380.6L975,375L980.6,369.4L986.1,363.9L983.3,361.1L977.8,366.7L969.4,372.2Z","north-island-nz":"M980.6,347.2L986.1,350L988.9,355.6L994.4,352.8L994.4,358.3L988.9,363.9L983.3,363.9L986.1,358.3L983.3,355.6Z","antarctica":"M0,452.8L44.4,458.3L94.4,458.3L122.2,455.6L166.7,455.6L191.7,452.8L211.1,450L244.4,450L269.4,444.4L297.2,444.4L311.1,436.1L322.2,427.8L330.6,430.6L330.6,441.7L336.1,450L366.7,461.1L405.6,463.9L436.1,458.3L461.1,450L500,447.2L536.1,444.4L572.2,444.4L613.9,438.9L652.8,436.1L688.9,441.7L719.4,441.7L747.2,433.3L780.6,433.3L816.7,433.3L852.8,436.1L897.2,438.9L930.6,444.4L958.3,450L986.1,455.6L1000,455.6L1000,500L0,500Z"}};
+const categories = {
+  all: "全部主题", quake: "地震", science: "科技", climate: "气候",
+  travel: "交通", civic: "公共事务", news: "其他新闻",
+};
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function safeLink(value) {
+  try {
+    const url = new URL(value);
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return null;
+    return url.href;
+  } catch { return null; }
+}
+
+function project(lon, lat) {
+  if (typeof lon !== 'number' || typeof lat !== 'number' || !Number.isFinite(lon) ||
+      !Number.isFinite(lat) || lon < -180 || lon > 180 || lat < -90 || lat > 90) return null;
+  return [(lon + 180) / .36, (90 - lat) / .36];
+}
+
+function markerPoint(event) {
+  const loc = event.location;
+  return loc?.precision === 'point' ? project(loc.lon, loc.lat) : null;
+}
+
+const time = value => (typeof value === 'string' ? Date.parse(value) : NaN);
+function dateBasis(event) {
+  for (const [key, label] of [['occurred_at', '发生'], ['published_at', '发布'], ['first_seen_at', '首次收录']]) {
+    if (Number.isFinite(time(event[key]))) return { value: event[key], label, ms: time(event[key]) };
+  }
+  return { value: null, label: '时间未核', ms: null };
+}
+
+function displayTime(value, full = false) {
+  if (!Number.isFinite(time(value))) return '未提供';
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    ...(full ? { year: 'numeric', timeZoneName: 'short' } : {}),
+  }).format(new Date(value));
+}
+
+function filterEvents(events, opts) {
+  const { category = 'all', hours = 24, search = '', oldest = false, reference = Date.now() } = opts;
+  const terms = search.trim().normalize('NFKC').toLowerCase().slice(0, 120).split(/\s+/).filter(Boolean);
+  return events.filter(event => {
+    if (category !== 'all' && event.category !== category) return false;
+    const record = dateBasis(event);
+    if (hours && (record.ms === null || record.ms < reference - hours * 3600000 || record.ms > reference + 600000)) return false;
+    const bag = [event.title, event.summary, event.location?.label, event.location?.country,
+                 ...(event.reports ?? []).map(report => report.source)].join(' ').normalize('NFKC').toLowerCase();
+    return terms.every(term => bag.includes(term));
+  }).sort((a, b) => {
+    const x = dateBasis(a).ms;
+    const y = dateBasis(b).ms;
+    if (x === null && y !== null) return 1;
+    if (y === null && x !== null) return -1;
+    return ((x ?? 0) - (y ?? 0)) * (oldest ? 1 : -1) || a.id.localeCompare(b.id);
+  });
+}
+
+function sourceHealth(record, reference = Date.now()) {
+  const watched = time(record.last_success_at);
+  if (record.status === 'error') return { label: Number.isFinite(watched) ? '连接异常 · 保留旧数据' : '未成功连接', bad: true };
+  if (!Number.isFinite(watched)) return { label: '没有成功记录', bad: true };
+  const overdue = reference - watched > (Number(record.stale_after_minutes) || 75) * 60000;
+  return overdue ? { label: '数据已过期', bad: true } : { label: '最近读取正常', bad: false };
+}
+
+function cluster(events, scale = 1) {
+  const buckets = new Map();
+  const cell = 34 / clamp(scale, 1, 10);
+  for (const event of events) {
+    const location = markerPoint(event);
+    if (!location) continue;
+    const [x, y] = location;
+    const key = Math.floor(x / cell) + ':' + Math.floor(y / cell);
+    const bucket = buckets.get(key) || { count: 0, totalX: 0, totalY: 0, items: [] };
+    bucket.count += 1; bucket.totalX += x; bucket.totalY += y;
+    bucket.items.push(event);
+    buckets.set(key, bucket);
+  }
+  return Array.from(buckets.values(), ({ totalX, totalY, items, count }) => ({ x: totalX / count, y: totalY / count, items }));
+}
+
+function sanitizeSnapshot(raw) {
+  if (raw === null || typeof raw !== 'object' || raw.schema_version !== 1 ||
+      !Array.isArray(raw.events) || !Array.isArray(raw.sources) || !Number.isFinite(time(raw.generated_at))) {
+    throw new Error('快照格式或版本不受支持');
+  }
+  const ids = new Set();
+  const events = [];
+  for (const item of raw.events.slice(0, 5000)) {
+    if (!item || typeof item.id !== 'string' || !item.id || typeof item.title !== 'string' || ids.has(item.id)) continue;
+    const reports = Array.isArray(item.reports) ? item.reports.filter(x => x && typeof x.source === 'string').slice(0, 20) : [];
+    const original = item.location;
+    const precision = original && ['point', 'country', 'unknown'].includes(original.precision) &&
+      (original.precision !== 'point' || markerPoint(item)) ? original : { precision: 'unknown', label: '地点待确认' };
+    events.push({ ...item, reports, location: precision, category: Object.hasOwn(categories, item.category) && item.category !== 'all' ? item.category : 'news' });
+    ids.add(item.id);
+  }
+  return { ...raw, events, sources: raw.sources.filter(s => s && typeof s.label === 'string').slice(0, 100) };
+}
+
+function csvText(rows) {
+  // Protect spreadsheet users from formula interpretation in source-provided strings.
+  function field(value) {
+    const s = String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+    const guarded = /^[\s\uFEFF]*[=+\-@]/u.test(s) ? "'" + s : s;
+    return '"' + guarded.replace(/"/g, '""') + '"';
+  }
+  return '\uFEFF' + [
+    ['事件', '类别', '地点', '定位精度', '发生时间', '发布时间', '首次收录', '来源', '原文'],
+    ...rows.map(e => [e.title, categories[e.category], e.location?.label, e.location?.precision,
+                       e.occurred_at, e.published_at, e.first_seen_at,
+                       e.reports.map(r => r.source).join(' / '),
+                       e.reports.map(r => safeLink(r.url)).filter(Boolean).join(' / ')]),
+  ].map(r => r.map(field).join(',')).join('\r\n') + '\r\n';
+}
+
+
+const NS = 'http://www.w3.org/2000/svg';
+const bound = (v, start, end) => Math.min(end, Math.max(start, v));
+
+function svgNode(tag, props, text = null) {
+  const node = document.createElementNS(NS, tag);
+  for (const [name, value] of Object.entries(props)) node.setAttribute(name, value);
+  if (text !== null) node.textContent = text;
+  return node;
+}
+
+class AtlasMap {
+  constructor(onPoint, onGroup) {
+    this.svg = document.querySelector('#world-map');
+    this.camera = document.querySelector('#map-camera');
+    this.layer = document.querySelector('#map-markers');
+    this.land = document.querySelector('#map-land');
+    this.scale = 1; this.tx = 0; this.ty = 0; this.events = []; this.id = null; this.pointer = null;
+    this.onPoint = onPoint; this.onGroup = onGroup;
+    document.querySelector('#zoom-in').addEventListener('click', () => this.zoom(this.scale * 1.45));
+    document.querySelector('#zoom-out').addEventListener('click', () => this.zoom(this.scale / 1.45));
+    document.querySelector('#zoom-reset').addEventListener('click', () => this.reset());
+    this.svg.addEventListener('pointerdown', e => this.start(e));
+    this.svg.addEventListener('pointermove', e => this.move(e));
+    this.svg.addEventListener('pointerup', e => this.stop(e));
+    this.svg.addEventListener('pointercancel', e => this.stop(e));
+    this.svg.addEventListener('keydown', e => {
+      if (e.target !== this.svg) return;
+      const deltas = { ArrowLeft: [45, 0], ArrowRight: [-45, 0], ArrowUp: [0, 45], ArrowDown: [0, -45] };
+      if (Object.hasOwn(deltas,e.key)) {
+        e.preventDefault();
+        this.apply(this.scale, this.tx + deltas[e.key][0], this.ty + deltas[e.key][1], false);
+      } else if (e.key === '+' || e.key === '-') {
+        e.preventDefault(); this.zoom(e.key === '+' ? this.scale * 1.45 : this.scale / 1.45);
+      }
+    });
+    this.svg.setAttribute('tabindex', '0');
+  }
+
+  async renderLand() {
+    let paths = globalThis.__EARTH_OFFLINE_BUNDLE__?.land;
+    if (!paths) {
+      const res = await fetch('./assets/land.json', { credentials: 'omit' });
+      if (!res.ok) throw new Error('无法读取底图');
+      paths = await res.json();
+    }
+    for (const [name, path] of Object.entries(paths)) {
+      if (!/^[MLZ\d.,\- ]+$/u.test(path)) continue;
+      this.land.append(svgNode('path', { d: path, class: 'land', 'data-region': name }));
+      this.land.append(svgNode('path', { d: path, class: 'land-detail' }));
+    }
+  }
+
+  toMap(clientX, clientY) {
+    const screen = this.svg.getScreenCTM();
+    if (!screen) return new DOMPoint(0, 0);
+    return new DOMPoint(clientX, clientY).matrixTransform(screen.inverse());
+  }
+
+  start(e) {
+    if (this.scale === 1 || e.button !== 0 || e.target.closest?.('.marker')) return;
+    this.pointer = { at: this.toMap(e.clientX, e.clientY), id: e.pointerId, tx: this.tx, ty: this.ty };
+    this.svg.setPointerCapture(e.pointerId);
+    this.svg.classList.add('dragging');
+  }
+
+  move(e) {
+    if (this.pointer?.id !== e.pointerId) return;
+    const here = this.toMap(e.clientX, e.clientY);
+    const { at, tx, ty } = this.pointer;
+    this.apply(this.scale, tx + here.x - at.x, ty + here.y - at.y, false);
+  }
+
+  stop(e) {
+    if (this.pointer?.id !== e.pointerId) return;
+    this.pointer = null;
+    this.svg.classList.remove('dragging');
+  }
+
+  apply(scale, tx, ty, redraw = true) {
+    this.scale = bound(scale, 1, 8);
+    this.tx = bound(tx, 1000 - this.scale * 1000, 0);
+    this.ty = bound(ty, 500 - this.scale * 500, 0);
+    this.camera.setAttribute('transform', 'translate(' + this.tx + ' ' + this.ty + ') scale(' + this.scale + ')');
+    this.svg.classList.toggle('zoomed', this.scale > 1);
+    if (redraw) this.drawPoints();
+  }
+
+  zoom(scale, x = 500, y = 250) {
+    scale = bound(scale, 1, 8);
+    const gx = (x - this.tx) / this.scale;
+    const gy = (y - this.ty) / this.scale;
+    this.apply(scale, x - gx * scale, y - gy * scale);
+  }
+
+  reset() { this.apply(1, 0, 0); }
+  setEvents(events, activeId) { this.events = events; this.id = activeId; this.drawPoints(); }
+
+  drawPoints() {
+    const focus = this.layer.contains(document.activeElement) ? document.activeElement?.getAttribute('data-focus-id') : null;
+    const groups = cluster(this.events, this.scale);
+    const fragment = document.createDocumentFragment();
+    for (const group of groups) {
+      const multi = group.items.length > 1;
+      const single = group.items[0];
+      const active = group.items.some(item => item.id === this.id);
+      const focusId = multi ? 'group-' + single.id : single.id;
+      const marker = svgNode('g', {
+        class: 'marker ' + (multi ? 'multi' : single.category),
+        tabindex: 0, role: 'button', 'data-focus-id': focusId,
+        'aria-label': multi ? group.items.length + ' 个事件，展开' : single.title,
+        transform: 'translate(' + group.x + ' ' + group.y + ') scale(' + (1 / this.scale) + ')',
+      });
+      marker.append(svgNode('title', {}, multi ? group.items.map(e => e.title).slice(0, 4).join(' / ') : single.title));
+      marker.append(svgNode('circle', { r: 14, fill: 'transparent' }));
+      marker.append(svgNode('circle', { r: active ? 12 : 9, class: 'marker-halo' }));
+      if (multi) {
+        marker.append(svgNode('circle', { r: 10, class: 'cluster-ring' }));
+        marker.append(svgNode('text', { x: 0, y: 0, class: 'cluster-text' }, String(group.items.length)));
+      } else {
+        marker.append(svgNode('circle', { r: active ? 5.8 : 5, class: 'marker-dot' }));
+      }
+      if (active) marker.append(svgNode('circle', { r: 11.7, class: 'marker-ring' }));
+      const activate = () => {
+        if (multi) {
+          if (this.scale < 7.9) this.zoom(this.scale * 1.7, group.x * this.scale + this.tx, group.y * this.scale + this.ty);
+          this.onGroup(group.items);
+        } else this.onPoint(single.id);
+      };
+      marker.addEventListener('click', activate);
+      marker.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
+      });
+      fragment.append(marker);
+    }
+    this.layer.replaceChildren(fragment);
+    if (focus) {
+      const replacement = Array.from(this.layer.children).find(node => node.getAttribute('data-focus-id') === focus);
+      if (replacement) replacement.focus({ preventScroll: true });
+    }
+  }
+}
+
+
+const $ = selector => document.querySelector(selector);
+const FILES = { demo: 'demo.json', sample: 'sample.json', live: 'live.json' };
+const query = new URLSearchParams(location.search);
+const wantedMode = query.get('mode');
+const state = {
+  mode: Object.hasOwn(FILES, wantedMode) && !(globalThis.__EARTH_OFFLINE_BUNDLE__ && wantedMode === 'live') ? wantedMode : 'demo',
+  data: null, dataMode: null, selected: query.get('event'), category: 'all', range: 24,
+  search: '', oldest: false, error: '', seq: 0, pending: false, groups: [], limit: 125, shown: [],
+};
+const atlas = new AtlasMap(id => chooseEvent(id, 'map'), items => {
+  state.groups = items;
+  selectionOverlay();
+});
+const selectMode = $('#mode-select');
+selectMode.value = state.mode;
+atlas.renderLand().catch(() => { $('#map-hint').textContent = '底图读取失败；仍可用事件列表。'; });
+
+function elem(tag, cls = '', content) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function plural(recordCount) { return String(recordCount); }
+
+function sourceLink(url, text) {
+  const allowed = safeLink(url);
+  if (!allowed) return elem('span', '', text);
+  const anchor = elem('a', '', text);
+  anchor.href = allowed; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
+  return anchor;
+}
+
+function reference() {
+  return state.mode === 'live' ? Date.now() : Date.parse(state.data?.generated_at ?? '') || Date.now();
+}
+
+function counter() {
+  const result = filterEvents(state.data?.events ?? [], {
+    hours: state.range, search: state.search, oldest: state.oldest, reference: reference(),
+  });
+  const counts = new Map();
+  for (const row of result) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
+  return counts;
+}
+
+function renderCategories() {
+  const parent = $('#category-tabs');
+  const counts = counter();
+  const cats = Object.entries(categories);
+  const inactiveIsOnly = state.category !== 'all' ? state.category : null;
+  if (!parent.children.length) for (const [key, title] of cats) {
+    const b = elem('button', 'chip ' + key);
+    b.dataset.cat = key; b.type = 'button'; b.append(elem('i', 'chip-dot'), elem('span', '', title));
+    b.addEventListener('click', () => { state.category = key; state.limit = 125; state.groups = []; render(); });
+    parent.append(b);
+  }
+  for (const button of parent.children) {
+    const key = button.dataset.cat;
+    const selected = key === state.category;
+    button.setAttribute('aria-pressed', String(selected));
+    button.classList.toggle('is-current', selected);
+    const quantity = key === 'all' ? Array.from(counts.values()).reduce((a, b) => a + b, 0) : counts.get(key) ?? 0;
+    button.title = categories[key] + ' · ' + quantity + ' 条';
+    button.dataset.empty = String(quantity === 0 && !selected && inactiveIsOnly !== key);
+  }
+}
+
+function chooseEvent(id, source) {
+  if (!state.shown.some(event => event.id === id)) return;
+  state.selected = id;
+  state.groups = []; render();
+  if (source === 'map') {
+    const active = $('#event-list .current');
+    const listbox = $('#event-list');
+    if (active) {
+      if (active.offsetTop < listbox.scrollTop || active.offsetTop + active.offsetHeight > listbox.scrollTop + listbox.clientHeight)
+        listbox.scrollTop = Math.max(0, active.offsetTop - 24);
+    }
+  }
+  if (matchMedia('(max-width: 670px)').matches) {
+    $('#detail').scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+}
+
+function renderList() {
+  const parent = $('#event-list');
+  const activeFocusId = parent.contains(document.activeElement) ? document.activeElement?.dataset?.id : null;
+  const scrollAmount = parent.scrollTop;
+  const frag = document.createDocumentFragment();
+  if (!state.shown.length) {
+    const empty = elem('div', 'empty');
+    empty.append(elem('strong', '', state.pending ? '正在读取快照' : state.error ? '没有可显示的采集数据' : '没有匹配的事件'));
+    empty.append(elem('span', '', state.error || (state.pending ? '请稍候。' : '试试切换到「全部记录」或清除搜索。')));
+    frag.append(empty);
+  }
+  for (const event of state.shown.slice(0, state.limit)) {
+    const button = elem('button', 'event-row' + (event.id === state.selected ? ' current' : ''));
+    button.type = 'button'; button.dataset.id = event.id;
+    button.setAttribute('aria-current', event.id === state.selected ? 'true' : 'false');
+    const micro = elem('span', 'row-micro');
+    const tag = categories[event.category] ?? categories.news;
+    micro.append(elem('span', 'row-cat ' + event.category, tag));
+    const basis = dateBasis(event);
+    const ts = elem('time', '', basis.value ? displayTime(basis.value) : '时间未核');
+    if (basis.value) ts.dateTime = basis.value;
+    ts.title = basis.label;
+    micro.append(ts);
+    let magnitude = typeof event.magnitude === 'number' ? 'M ' + event.magnitude.toFixed(1) + ' · ' : '';
+    const place = (event.location?.label || '地点待确认') + (event.location?.precision === 'country' ? ' · 不标点' : '');
+    button.append(micro, elem('strong', '', magnitude + event.title), elem('span', 'row-place', place));
+    button.addEventListener('click', () => chooseEvent(event.id, 'list'));
+    frag.append(button);
+  }
+  if (state.shown.length > state.limit) {
+    const more = elem('button', 'event-row', '继续显示更多事件');
+    more.type = 'button'; more.addEventListener('click', () => { state.limit += 125; render(); });
+    frag.append(more);
+  }
+  parent.replaceChildren(frag); parent.scrollTop = scrollAmount;
+  if (activeFocusId) Array.from(parent.querySelectorAll('button')).find(el => el.dataset.id === activeFocusId)?.focus({ preventScroll: true });
+  $('#feed-count').textContent = plural(state.shown.length);
+  $('#list-meta').textContent = '显示 ' + Math.min(state.limit, state.shown.length) + ' / ' + state.shown.length + ' 条';
+  $('#export-button').disabled = !state.shown.length;
+}
+
+function selectionOverlay() {
+  const window = $('.map-window');
+  let menu = $('#cluster-menu');
+  if (!menu) { menu = elem('div', 'cluster-menu'); menu.id = 'cluster-menu'; window.append(menu); }
+  menu.hidden = !state.groups.length;
+  menu.replaceChildren();
+  if (!state.groups.length) return;
+  const header = elem('div', 'cluster-menu-head');
+  const dismiss = elem('button', 'text-button', '关闭');
+  dismiss.type = 'button'; dismiss.addEventListener('click', () => { state.groups = []; selectionOverlay(); $('#world-map').focus(); });
+  header.append(elem('strong', '', state.groups.length + ' 个邻近事件'), dismiss); menu.append(header);
+  const list = elem('ul');
+  for (const item of state.groups.slice(0, 25)) {
+    const li = elem('li');
+    const choice = elem('button', 'text-button', item.title);
+    choice.type = 'button'; choice.addEventListener('click', () => chooseEvent(item.id, 'map'));
+    li.append(choice); list.append(li);
+  }
+  if (state.groups.length > 25) list.append(elem('li', 'quiet', '更多结果请查看事件列表。'));
+  menu.append(list);
+}
+
+function mapTitle() {
+  const coordinates = state.shown.filter(markerPoint).length;
+  $('#point-count').textContent = coordinates + ' 个可定位事件';
+  const missing = state.shown.length - coordinates;
+  $('#precision-note').textContent = missing ? missing + ' 条仅在列表' : '';
+}
+
+function detailField(list, label, value) {
+  const item = elem('div');
+  item.append(elem('dt', '', label), elem('dd', '', value));
+  list.append(item);
+}
+
+function linkFor(event) {
+  const address = new URL(location.href);
+  address.search = '';
+  address.searchParams.set('mode', state.mode);
+  address.searchParams.set('event', event.id);
+  address.hash = '#detail';
+  return address.href;
+}
+
+function renderDetail() {
+  const parent = $('#detail-content');
+  parent.replaceChildren();
+  const event = state.shown.find(e => e.id === state.selected);
+  if (!event) {
+    parent.append(elem('div', 'section-label', 'EVENT DETAIL'), elem('h2', '', '点击地图或列表探索'));
+    parent.querySelector('h2').id = 'detail-title';
+    parent.append(elem('p', '', '这里会显示时间、地点精度和可以追溯的原始来源。'));
+    return;
+  }
+  const grid = elem('div', 'detail-grid');
+  const left = elem('div');
+  const title = elem('h2', '', event.title);
+  title.id = 'detail-title';
+  left.append(elem('div', 'section-label', 'EVENT DETAIL / ' + categories[event.category]), title);
+  if (typeof event.summary === 'string' && event.summary) left.append(elem('p', '', event.summary));
+  const meta = elem('dl', 'detail-meta');
+  detailField(meta, '地点', event.location.label || '地点待确认');
+  detailField(meta, '精度', event.location.precision === 'point' ? '坐标已提供' : event.location.precision === 'country' ? '国家级，不标点' : '待确认');
+  detailField(meta, '发生时间', displayTime(event.occurred_at, true));
+  detailField(meta, '发布时间', displayTime(event.published_at, true));
+  if (event.updated_at) detailField(meta, '来源最后修订', displayTime(event.updated_at, true));
+  if (typeof event.magnitude === 'number') detailField(meta, '震级', event.magnitude.toFixed(1));
+  left.append(meta);
+  const right = elem('div', 'detail-links');
+  right.append(elem('div', 'section-label', 'SOURCE LINKS / ' + event.reports.length));
+  const list = elem('ul');
+  for (const record of event.reports) {
+    const li = elem('li');
+    li.append(sourceLink(record.url, record.title || record.source), elem('span', 'report-subtitle', record.source));
+    list.append(li);
+  }
+  if (!event.reports.length) list.append(elem('li', '', '没有可用的来源链接。'));
+  right.append(list);
+  const actions = elem('div', 'detail-actions');
+  const address = elem('a', 'text-button', '此事件的可分享链接 ↗');
+  address.href = linkFor(event);
+  actions.append(address); right.append(actions);
+  grid.append(left, right); parent.append(grid);
+}
+
+function renderSource() {
+  const banner = $('#mode-banner');
+  const status = $('#health-text');
+  const dot = $('#health-dot');
+  const stamp = $('#stamp');
+  const sourceParent = $('#source-list');
+  banner.className = 'mode-strip';
+  dot.className = 'health-dot';
+  const data = state.data;
+  const sources = data?.sources ?? [];
+  const referenceTime = reference();
+  const allGood = Boolean(sources.length) && sources.every(s => !sourceHealth(s, referenceTime).bad);
+  const captions = {
+    demo: ['演示数据', '为体验界面而编制的虚构事件，不是真实新闻或实时预警。'],
+    sample: ['实源静态快照', '来自 USGS 的已保存记录，仅验证数据和坐标。此视图不会持续接收更新。'],
+    live: [allGood ? '采集快照' : '采集状态异常', allGood
+      ? '每分钟检查一次站点快照；后台实际抓取间隔由站点部署者配置。'
+      : '可能仍可查看上次成功的数据。请展开来源检查最后成功时间。'],
+  };
+  const [heading, description] = state.error ? ['读取失败', state.error] : state.pending && !data
+    ? ['读取中', '正在尝试加载快照…'] : captions[state.mode];
+  if (state.error || (state.mode === 'live' && data && !allGood)) {
+    banner.classList.add('warning'); dot.classList.add('stale');
+  } else if (state.mode === 'live' && data) {
+    banner.classList.add('live'); dot.classList.add('live');
+  }
+  banner.replaceChildren(elem('strong', '', heading), elem('span', '', description));
+  status.textContent = heading;
+  stamp.textContent = data ? '快照 ' + displayTime(data.generated_at) : '尚无快照';
+  stamp.title = data ? displayTime(data.generated_at, true) : '';
+  $('#source-count').textContent = sources.length + ' 个来源';
+  const rows = sources.map(item => {
+    const health = sourceHealth(item, referenceTime);
+    const card = elem('div', 'source-card');
+    const name = sourceLink(item.url, item.label);
+    const stateLabel = state.mode === 'demo' ? '合成来源' : state.mode === 'sample' ? '已保存样本' : health.label;
+    const stateClass = 'source-health' + (state.mode === 'live' && health.bad ? ' bad' : '');
+    const statusLine = '最近成功 ' + displayTime(item.last_success_at, true) + ' · 检查 ' +
+      displayTime(item.last_checked_at, true) + ' · ' + (item.retained ?? 0) + ' 条';
+    card.append(name, elem('span', stateClass, stateLabel));
+    card.append(elem('span', 'source-details', statusLine + (item.message ? ' · ' + item.message : '')));
+    if (item.upstream_at) card.append(elem('span', 'source-details', '来源数据生成于 ' + displayTime(item.upstream_at, true)));
+    return card;
+  });
+  if (!rows.length) rows.push(elem('p', 'source-note', '还没有来源状态。'));
+  sourceParent.replaceChildren(...rows);
+}
+
+function render() {
+  state.shown = filterEvents(state.data?.events ?? [], {
+    category: state.category, hours: state.range, search: state.search, oldest: state.oldest, reference: reference(),
+  });
+  if (!state.shown.some(event => event.id === state.selected)) state.selected = state.shown[0]?.id ?? null;
+  renderCategories(); renderSource(); renderList(); renderDetail(); mapTitle();
+  atlas.setEvents(state.shown, state.selected);
+  selectionOverlay();
+}
+
+async function loadMode() {
+  const run = ++state.seq;
+  state.pending = true;
+  state.error = '';
+  const mode = state.mode;
+  if (state.dataMode !== mode) state.data = null;
+  $('#reload-button').setAttribute('aria-busy', 'true');
+  renderSource();
+  try {
+    let body = globalThis.__EARTH_OFFLINE_BUNDLE__?.[mode];
+    if (!body) {
+      const res = await fetch('./data/' + FILES[mode], { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(12000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      body = await res.json();
+    }
+    const parsed = sanitizeSnapshot(body);
+    if (parsed.mode !== mode) throw new Error('数据模式不匹配');
+    if (run !== state.seq) return;
+    state.data = parsed; state.dataMode = mode; state.error = '';
+  } catch {
+    if (run !== state.seq) return;
+    const hint = mode === 'live' ? '站点尚未生成采集快照或暂时无法读取。可以切换至演示或 USGS 实源快照。' : '无法读取该快照，请重试。';
+    state.error = state.dataMode === mode && state.data ? '本次刷新失败，继续显示上一次读到的数据。' : hint;
+  } finally {
+    if (run === state.seq) {
+      state.pending = false;
+      $('#reload-button').removeAttribute('aria-busy');
+      render();
+    }
+  }
+}
+
+selectMode.addEventListener('change', () => {
+  state.mode = selectMode.value;
+  state.range = state.mode === 'sample' ? 0 : 24;
+  $('#period').value = String(state.range);
+  state.selected = null; state.groups = []; state.limit = 125;
+  atlas.reset(); loadMode();
+});
+$('#reload-button').addEventListener('click', loadMode);
+$('#search').addEventListener('input', event => { state.search = event.currentTarget.value; state.limit = 125; state.groups = []; render(); });
+$('#period').addEventListener('change', event => { state.range = Number(event.currentTarget.value); state.limit = 125; state.groups = []; render(); });
+$('#sort-button').addEventListener('click', event => {
+  state.oldest = !state.oldest;
+  const button = event.currentTarget;
+  button.setAttribute('aria-pressed', String(state.oldest));
+  button.textContent = state.oldest ? '最早优先 ↑' : '最新优先 ↓';
+  render();
+});
+$('#export-button').addEventListener('click', () => {
+  if (!state.shown.length) return;
+  const url = URL.createObjectURL(new Blob([csvText(state.shown)], { type: 'text/csv;charset=utf-8' }));
+  const download = elem('a');
+  download.href = url; download.download = 'earth-dispatch-' + state.mode + '.csv';
+  document.body.append(download); download.click(); download.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.mode === 'live' && !state.pending) loadMode();
+});
+setInterval(() => {
+  if (!document.hidden && state.mode === 'live' && !state.pending) loadMode();
+}, 60_000);
+if (state.mode === 'sample') { state.range = 0; $('#period').value = '0'; }
+loadMode();
+
+</script>
+</body>
+</html>

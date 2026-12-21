@@ -1,0 +1,62 @@
+"""Build a no-server HTML preview while keeping the normal Pages code modular."""
+
+import argparse
+from base64 import b64encode
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+
+from .dispatch import ROOT
+
+SITE = ROOT / "site"
+
+
+def csp_hash(value):
+    return "'sha256-" + b64encode(sha256(value.encode("utf-8")).digest()).decode("ascii") + "'"
+
+
+def safe_json(value):
+    return json.dumps(value, ensure_ascii=True, separators=(",", ":")).replace("<", r"\u003c")
+
+
+def build():
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    style = (SITE / "style.css").read_text(encoding="utf-8")
+    assets = {
+        path.stem: json.loads(path.read_text(encoding="utf-8"))
+        for path in (SITE / "data" / "demo.json", SITE / "data" / "sample.json", SITE / "assets" / "land.json")
+    }
+    prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
+    script = prelude
+    for file in ("core.mjs", "map.mjs", "app.mjs"):
+        source = (SITE / file).read_text(encoding="utf-8")
+        source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
+        source = re.sub(r"^export ", "", source, flags=re.M)
+        script += source + "\n"
+    if "</script" in script.lower() or "</style" in style.lower():
+        raise ValueError("embedded asset would terminate a raw HTML element")
+    icon = "data:image/svg+xml;base64," + b64encode((SITE / "assets" / "brand.svg").read_bytes()).decode("ascii")
+    policy = ("default-src 'none'; script-src " + csp_hash(script) + "; style-src " + csp_hash(style)
+              + "; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
+    html = re.sub(r'(<meta http-equiv="Content-Security-Policy" content=")[^"]*(">)',
+                  lambda found: found[1] + policy + found[2], html, count=1)
+    html = html.replace('href="assets/brand.svg"', 'href="' + icon + '"').replace('src="assets/brand.svg"', 'src="' + icon + '"')
+    html = html.replace('<link rel="stylesheet" href="style.css">', '<style>' + style + '</style>')
+    html = html.replace('<option value="live">采集快照</option>', '')
+    html = html.replace('<script src="app.mjs" type="module"></script>', '<script type="module">' + script + '</script>')
+    html = html.replace('href="./" aria-label="地球快讯首页"', 'href="#main" aria-label="地球快讯首页"')
+    return html
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", nargs="?", default=ROOT / "Preview.html", type=Path)
+    args = parser.parse_args()
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(build(), encoding="utf-8")
+    print("Offline preview:", args.output, args.output.stat().st_size, "bytes")
+
+
+if __name__ == "__main__":
+    main()

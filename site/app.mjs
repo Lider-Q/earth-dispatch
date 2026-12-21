@@ -6,7 +6,7 @@ const FILES = { demo: 'demo.json', sample: 'sample.json', live: 'live.json' };
 const query = new URLSearchParams(location.search);
 const wantedMode = query.get('mode');
 const state = {
-  mode: Object.hasOwn(FILES, wantedMode) ? wantedMode : 'demo',
+  mode: Object.hasOwn(FILES, wantedMode) && !(globalThis.__EARTH_OFFLINE_BUNDLE__ && wantedMode === 'live') ? wantedMode : 'demo',
   data: null, dataMode: null, selected: query.get('event'), category: 'all', range: 24,
   search: '', oldest: false, error: '', seq: 0, pending: false, groups: [], limit: 125, shown: [],
 };
@@ -280,9 +280,13 @@ async function loadMode() {
   $('#reload-button').setAttribute('aria-busy', 'true');
   renderSource();
   try {
-    const res = await fetch('./data/' + FILES[mode], { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(12000) });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const parsed = sanitizeSnapshot(await res.json());
+    let body = globalThis.__EARTH_OFFLINE_BUNDLE__?.[mode];
+    if (!body) {
+      const res = await fetch('./data/' + FILES[mode], { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(12000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      body = await res.json();
+    }
+    const parsed = sanitizeSnapshot(body);
     if (parsed.mode !== mode) throw new Error('数据模式不匹配');
     if (run !== state.seq) return;
     state.data = parsed; state.dataMode = mode; state.error = '';

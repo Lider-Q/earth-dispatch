@@ -4,7 +4,7 @@
 
 ## 先打开看看
 
-解压后 Windows 双击 `Start-Earth.cmd`。也可以用 **Python 3.10+** 在项目根目录运行：
+解压后直接双击 **`Preview.html`**，不需要 Python 或网络即可看演示和实源静态快照。想用完整的采集视图，Windows 双击 `Start-Earth.cmd`，或用 **Python 3.10+** 在项目根目录运行：
 
 ```sh
 python -m tooling.serve
@@ -39,6 +39,7 @@ python -m tooling.serve
 ```sh
 python -m unittest discover -s tests -v
 node --test tests/core.test.mjs
+python -m tooling.offline          # 可复建 Preview.html
 ```
 
 基础测试不联网。浏览器检查可选：装 Playwright 和 Chromium 后运行 `node tooling/browser-check.cjs`，也可设置 `PW_BROWSER_PATH` 指定已有 Chromium。运行截图和导出写到 `.release/`；不提交个人数据、运行缓存或安装包。

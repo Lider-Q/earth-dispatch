@@ -1,0 +1,179 @@
+/**
+ * Executes the actual frontend modules with a small DOM contract adapter.
+ * Tests wiring/failure states; not a substitute for rendering or a real browser.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import test from 'node:test';
+
+const site = new URL('../site/', import.meta.url);
+const html = await fs.readFile(new URL('index.html', site), 'utf8');
+const css = await fs.readFile(new URL('style.css', site), 'utf8');
+const sample = JSON.parse(await fs.readFile(new URL('data/sample.json', site), 'utf8'));
+const demo = JSON.parse(await fs.readFile(new URL('data/demo.json', site), 'utf8'));
+const terrain = JSON.parse(await fs.readFile(new URL('assets/land.json', site), 'utf8'));
+
+const all = node => node.children.flatMap(child => [child, ...all(child)]);
+const classNames = node => new Set((node.className || '').split(/\s+/u).filter(Boolean));
+
+function matches(node, rule) {
+  return rule.startsWith('.') ? classNames(node).has(rule.slice(1)) :
+    rule.startsWith('#') ? node.id === rule.slice(1) : node.tag === rule.toLowerCase();
+}
+
+class TestElement {
+  constructor(tag, id = null) {
+    this.tag = tag; this.id = id; this.marker = tag; this.attrs = new Map();
+    this.className = ''; this.text = ''; this.children = []; this.handlers = new Map(); this.dataset = {};
+    this.scrollTop = this.offsetTop = this.offsetHeight = 0; this.clientHeight = 300; this.value = '';
+    const put = (className, forced) => {
+      const values = classNames(this);
+      const next = forced === undefined ? !values.has(className) : forced;
+      if (next) values.add(className); else values.delete(className);
+      this.className = Array.from(values).join(' ');
+    };
+    this.classList = { toggle: put, add: name => put(name, true), remove: name => put(name, false) };
+  }
+  append(...nodes) {
+    for (const node of nodes) {
+      if (node.tag === '#fragment') this.append(...node.children);
+      else { this.children.push(node); node.parent = this; }
+    }
+  }
+  replaceChildren(...nodes) { this.children = []; this.text = ''; this.append(...nodes); }
+  get textContent() { return this.text + this.children.map(node => node.textContent).join(''); }
+  set textContent(value) { this.children = []; this.text = String(value); }
+  querySelector(rule) { return this.querySelectorAll(rule)[0] ?? null; }
+  querySelectorAll(rule) {
+    if (rule.includes(' ')) {
+      const [left, right] = rule.trim().split(/\s+/u);
+      return this.querySelectorAll(left).flatMap(node => node.querySelectorAll(right));
+    }
+    return all(this).filter(node => matches(node, rule));
+  }
+  setAttribute(key, val) {
+    if (key === 'class') this.className = String(val);
+    else if (key === 'id') this.id = String(val);
+    this.attrs.set(key, String(val));
+  }
+  removeAttribute(key) { this.attrs.delete(key); }
+  getAttribute(key) { return this.attrs.get(key) ?? null; }
+  contains(node) { return this === node || all(this).includes(node); }
+  addEventListener(key, fn) { const handlers = this.handlers.get(key) ?? []; handlers.push(fn); this.handlers.set(key, handlers); }
+  send(key) { for (const fn of this.handlers.get(key) ?? []) fn({ target: this, currentTarget: this, key, preventDefault() {} }); }
+  click() { this.send('click'); }
+  focus() { globalThis.document.activeElement = this; }
+  scrollIntoView() { this.scrolled = true; }
+}
+
+function fixtureDocument() {
+  const body = new TestElement('body');
+  const document = new TestElement('#document');
+  document.body = body;
+  const stack = [document];
+  const voids = new Set(['meta','link','img','br','input','hr']);
+  for (const match of html.matchAll(/<(\/?)([a-z][\w-]*)([^>]*)>/giu)) {
+    const [, closing, original, attrs] = match;
+    const tag = original.toLowerCase();
+    if (closing) {
+      if (stack.at(-1)?.tag === tag) stack.pop();
+      continue;
+    }
+    const node = tag === 'body' ? body : new TestElement(tag);
+    for (const m of attrs.matchAll(/([\w-]+)="([^"]*)"/gu)) node.setAttribute(m[1],m[2]);
+    stack.at(-1).append(node);
+    if (!voids.has(tag) && !attrs.endsWith('/')) stack.push(node);
+  }
+  document.createElement = tag => new TestElement(tag);
+  document.createElementNS = (_, tag) => new TestElement(tag);
+  document.createDocumentFragment = () => new TestElement('#fragment');
+  document.activeElement = body;
+  document.hidden = false;
+  return document;
+}
+
+function boot(requestURI, fixture, phone = false) {
+  const doc = fixtureDocument();
+  globalThis.document = doc;
+  globalThis.location = new URL(requestURI);
+  globalThis.matchMedia = () => ({ matches: phone });
+  const saved = [];
+  globalThis.setInterval = (fn, delay) => { saved.push({ fn, delay }); return 1; };
+  globalThis.fetch = fixture;
+  return { doc, saved };
+}
+
+const ok = body => ({ ok: true, json: async () => structuredClone(body) });
+const wait = async () => { for (let i = 0; i < 3; i++) await new Promise(resolve => setImmediate(resolve)); };
+const form = (doc, id, value) => { const control = doc.querySelector(id); control.value = value; control.send(id === '#search' ? 'input' : 'change'); };
+
+test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and preserved data (DOM adapter)', async () => {
+  const now = Date.now();
+  const recent = new Date(now - 10 * 60000).toISOString();
+  const old = new Date(now - 100 * 60000).toISOString();
+  let phase = 'live';
+  const { doc, saved } = boot('http://example.test/', async path => {
+    if (path.endsWith('land.json')) return ok(terrain);
+    if (path.endsWith('demo.json')) return ok(demo);
+    if (path.endsWith('sample.json')) return ok(sample);
+    if (phase === 'fail') return { ok: false };
+    const live = { ...demo, mode: 'live', generated_at: recent, events: [{ ...demo.events[0], occurred_at: recent }],
+      sources: [{ id: 'synthetic-replay', label: 'Synthetic replay', last_success_at: phase === 'old' ? old : recent,
+                  last_checked_at: recent, stale_after_minutes: 30, retained: 1, status: 'ok' }] };
+    return ok(live);
+  });
+  const $ = x => doc.querySelector(x);
+  await import('../site/app.mjs?wiring');
+  await wait();
+  assert.match($('#mode-banner').textContent, /演示数据/);
+  assert.equal(doc.querySelectorAll('#event-list .event-row').length, 11);
+  assert.ok(doc.querySelectorAll('#map-land .land').length >= 20);
+  assert.ok(doc.querySelectorAll('#map-markers .marker').length >= 7);
+  assert.equal(saved[0].delay, 60_000);
+
+  form(doc, '#search', '马赛');
+  assert.equal($('#feed-count').textContent, '1');
+  doc.querySelectorAll('#map-markers .marker')[0].click();
+  assert.match($('#detail-title').textContent, /接驳线路/);
+  assert.match($('#detail .text-button').href, /mode=demo&event=marseille-transit/);
+  $('#zoom-in').click();
+  assert.match($('#map-camera').getAttribute('transform'), /scale\(1\.45\)/);
+  $('#zoom-reset').click();
+  form(doc, '#search', '地点待确认');
+  assert.equal(doc.querySelectorAll('#map-markers .marker').length, 0);
+  assert.equal($('#feed-count').textContent, '1');
+  form(doc, '#search', '');
+  form(doc, '#mode-select', 'sample');
+  await wait();
+  assert.equal($('#feed-count').textContent, '2');
+  assert.match($('#mode-banner').textContent, /实源静态快照/);
+  assert.match($('#detail .detail-links').textContent, /USGS/);
+
+  form(doc, '#mode-select', 'live');
+  await wait();
+  assert.match($('#mode-banner').textContent, /采集快照/);
+  assert.equal($('#feed-count').textContent, '1');
+  phase = 'old'; $('#reload-button').click(); await wait();
+  assert.match($('#source-list').textContent, /数据已过期/);
+  phase = 'fail'; $('#reload-button').click(); await wait();
+  assert.match($('#mode-banner').textContent, /上一次/);
+  assert.equal($('#feed-count').textContent, '1');
+});
+
+test('single-file offline app starts with no network; narrow-view action and responsive contract (not a rendered width test)', async () => {
+  const preview = await fs.readFile(new URL('../Preview.html', import.meta.url), 'utf8');
+  const embedded = preview.match(/<script type="module">([\s\S]+)<\/script>/u)[1];
+  const { doc } = boot('file:///tmp/demo/Preview.html', async () => { assert.fail('offline must not contact any source'); }, true);
+  new Function(embedded)();
+  await wait();
+  assert.match(doc.querySelector('#mode-banner').textContent, /演示数据/);
+  doc.querySelectorAll('#event-list .event-row')[0].click();
+  assert.equal(doc.querySelector('#detail').scrolled, true);
+  form(doc, '#mode-select', 'sample');
+  await wait();
+  assert.equal(doc.querySelector('#feed-count').textContent, '2');
+  assert.ok(css.includes('@media (max-width:670px)'));
+  assert.ok(css.includes('.workspace{display:flex;flex-direction:column;'));
+  assert.match(html, /width=device-width,initial-scale=1/u);
+  delete globalThis.__EARTH_OFFLINE_BUNDLE__;
+});

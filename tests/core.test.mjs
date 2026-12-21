@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { cluster, csvText, dateBasis, filterEvents, markerPoint, project, safeLink, sanitizeSnapshot, sourceHealth } from '../site/core.mjs';
+
+const origin = '2026-12-21T12:00:00Z';
+const ref = Date.parse(origin);
+const row = { id: 'a', title: '近海观测', summary: '', category: 'quake',
+              occurred_at: '2026-12-21T11:00:00Z', published_at: origin,
+              location: { precision: 'point', lon: 0, lat: 0, label: '城市 A' },
+              reports: [{ source: 'Test', url: 'https://example.com' }] };
+test('projections and out-of-bounds rejection', () => {
+  assert.deepEqual(project(0, 0), [500, 250]); assert.equal(project(181, 0), null);
+  assert.equal(project('0', 0), null);
+  assert.equal(markerPoint({ location: { ...row.location, precision: 'country' } }), null);
+});
+test('time precedence uses occurrence, unknown not conflated with entered data', () => {
+  assert.equal(dateBasis(row).label, '发生');
+  assert.equal(dateBasis({ ...row, occurred_at: null }).label, '发布');
+  assert.equal(dateBasis({}).ms, null);
+});
+test('filter composes date window, theme and normalized search', () => {
+  assert.equal(filterEvents([row], { reference: ref, hours: 24, category: 'quake', search: '城市 a' }).length, 1);
+  assert.equal(filterEvents([row], { reference: ref, hours: 24, category: 'science' }).length, 0);
+  assert.equal(filterEvents([{ ...row, occurred_at: '2026-12-20T11:59Z' }], { reference: ref, hours: 24 }).length, 0);
+});
+test('grouping enlarges vicinity at world zoom and only plots coordinates', () => {
+  const peer = { ...row, id: 'b', location: { ...row.location, lat: -4 } };
+  assert.equal(cluster([row, peer], 1)[0].items.length, 2);
+  assert.equal(cluster([row, peer], 8).length, 2);
+  assert.equal(cluster([{ ...row, location: { precision: 'country' } }]).length, 0);
+});
+test('data cannot pass active URLs or malformed coordinates through', () => {
+  assert.equal(safeLink('javascript:alert(1)'), null);
+  assert.equal(safeLink('https://user@ex.com'), null);
+  const parsed = sanitizeSnapshot({ schema_version: 1, generated_at: origin, events: [row, row, { ...row, id: 'c', location: { ...row.location, lat: 100 } }], sources: [] });
+  assert.equal(parsed.events.length, 2);
+  assert.equal(parsed.events[1].location.precision, 'unknown');
+});
+test('refresh and failure are evaluated from latest successful check', () => {
+  assert.equal(sourceHealth({ last_success_at: origin, stale_after_minutes: 20 }, ref + 21*60000).label, '数据已过期');
+  assert.equal(sourceHealth({ status: 'error', last_success_at: origin }, ref).bad, true);
+  assert.equal(sourceHealth({ last_success_at: origin }, ref + 1000).bad, false);
+});
+test('CSV avoids execution of formula-shaped headlines', () => {
+  const csv = csvText([{ ...row, title: '=test' }]);
+  assert.ok(csv.includes('"\'=test"'));
+  assert.ok(csv.startsWith('\uFEFF'));
+});

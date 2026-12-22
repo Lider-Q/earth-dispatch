@@ -1,4 +1,10 @@
-# Verification · Earth Dispatch v1.3.0
+# Verification · Earth Dispatch v1.4.0
+
+- 29 Python and 18 Node tests passed. Appearance cases cover persistence/recovery on invalid storage, reset without removing filters, previously packaged data flows, speed multipliers, independent pan interpolation and reduced-motion precedence. Accent and muted text contrast exceed 4.5:1 on themed surfaces for all presets and 64 extreme custom color pairs. This is not a comprehensive accessibility audit.
+- The self-contained HTML was staged in Chrome. Switching to Ember changed computed CSS colors immediately, while the terrain remained loaded. Coordinates changed at 4×; switching Off froze them. Custom accent/background and Off persisted across reload; defaults restored original deep blue and 1×. Archive still showed 14 records.
+- The open settings panel fit a 390 × 844 framed view (375 CSS pixels after the scrollbar) in all 11 languages without horizontal overflow, including Arabic right-to-left layout. Tested in desktop Chromium, not on physical mobile devices. No live data recollection or public deployment took place.
+
+## v1.3.0 · Language support
 
 - 29 Python tests and 15 Node tests passed, including language switching, storage fallback, demo content and preservation of original source material.
 - Chrome desktop: verified the self-contained preview via local staging, English first visit, switching to Simplified Chinese, saved preference after reload, and Arabic right-to-left layout. Globe orientation stays geographic.

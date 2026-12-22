@@ -13,7 +13,7 @@ function svgNode(tag, props, text = null) {
 }
 
 export class AtlasMap {
-  constructor(onPoint, onGroup) {
+  constructor(onPoint, onGroup, speed = 1) {
     this.svg = document.querySelector('#world-map');
     this.camera = document.querySelector('#map-camera');
     this.layer = document.querySelector('#map-markers');
@@ -22,7 +22,8 @@ export class AtlasMap {
     this.spin = document.querySelector('#spin-toggle');
     this.readout = document.querySelector('#orbit-coords');
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    this.auto = !this.reduced.matches;
+    this.speed = speed;
+    this.auto = !this.reduced.matches && speed > 0;
     this.intro = true; this.phase = 0;
     this.callout = document.createElement('canvas').getContext?.('2d');
     if (this.callout) this.callout.font = '600 14px "Microsoft YaHei",sans-serif';
@@ -35,7 +36,7 @@ export class AtlasMap {
     document.querySelector('#zoom-in').addEventListener('click', () => this.zoom(this.scale * 1.45));
     document.querySelector('#zoom-out').addEventListener('click', () => this.zoom(this.scale / 1.45));
     document.querySelector('#zoom-reset').addEventListener('click', () => this.reset());
-    this.spin.addEventListener('click', () => this.setSpin(!this.auto));
+
     this.reduced.addEventListener?.('change', e => this.setSpin(!e.matches));
     this.svg.addEventListener('pointerdown', e => this.start(e));
     this.svg.addEventListener('pointermove', e => this.move(e));
@@ -98,15 +99,27 @@ export class AtlasMap {
     return [this.width * .50, this.height * (small ? .477 : .462), Math.min(this.width * (small ? .406 : .407), this.height * .395) * zoom];
   }
   setSpin(on) {
+    on = Boolean(on && this.speed > 0 && !this.reduced.matches);
     this.auto = on;
     if (!on) this.intro = false;
     this.spin.setAttribute('aria-pressed', String(on));
     const icon = svgNode('svg', {viewBox:'0 0 24 24', 'aria-hidden':'true'});
     icon.append(svgNode('path', {d: on ? 'M8 6v12m8-12v12' : 'M7 5v14l12-7Z'}));
     this.spin.replaceChildren(icon);
-    this.spin.setAttribute('title', t(on ? '暂停旋转' : '恢复旋转'));
+    this.labelSpin();
     if (on) this.pan = null;
     this.schedule();
+  }
+  labelSpin() {
+    this.spin.setAttribute('title', t(this.reduced.matches ? '根据系统已减少动态效果' : this.auto ? '暂停旋转' : '恢复旋转'));
+    if (this.reduced.matches) this.spin.setAttribute('aria-disabled','true');
+    else this.spin.removeAttribute('aria-disabled');
+  }
+  setRotationSpeed(speed, play = true) {
+    this.speed = speed;
+    // A speed change doesn't cancel a pan already in progress.
+    if (play && !this.pan) this.setSpin(speed > 0);
+    else if (!speed) this.setSpin(false);
   }
   schedule() {
     if (!this.raf && (this.auto || this.pan) && typeof requestAnimationFrame !== 'undefined') {
@@ -131,9 +144,9 @@ export class AtlasMap {
       // A slow east-west sweep keeps the opening dispatch in view. Manual play
       // switches to a full rotation, and explicit selections pause it.
       if (this.intro) {
-        this.phase += dt * .000035;
+        this.phase += dt * .000035 * this.speed;
         this.lon = wrapLongitude(START[0] + 32 * Math.sin(this.phase));
-      } else this.lon = wrapLongitude(this.lon + .0014 * dt);
+      } else this.lon = wrapLongitude(this.lon + .0014 * dt * this.speed);
       this.paint();
     }
     this.schedule();

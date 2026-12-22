@@ -14,6 +14,12 @@ Unzip the release and double-click **Preview.html**. Everything needed for the d
 
 Drag the globe, use the camera controls or focus the globe and use the arrow keys. Select a story to rotate to its location. Pick a pin to find the corresponding story or open a cluster. **Details** shows time, location precision and sources. Export the filtered results as CSV, or link to a specific event on a shared deployment.
 
+## Personalize the view
+
+Open **Globe appearance** using the gear next to the camera controls. Set automatic rotation to Off, 0.4×, 1×, 2× or 4×. The original 1× sweep is the default. This changes only automatic rotation, not how fast the globe follows a drag or flies to a story. The pause/play button still works independently; playing while the saved speed is Off restores 1×. System reduced-motion settings take precedence.
+
+Choose one of eight palettes, or customize both the accent and background. Colors are adjusted for legibility. They change the controls, sky and event panel, not the NASA land imagery or the event category colors. Your settings are stored locally where allowed. **Restore defaults** returns to Midnight blue and 1×. It does not reset the selected language, event or filters.
+
 ## Languages
 
 The first visit opens in English, regardless of the browser language. Choose **English** in the top bar to switch to 简体中文, 繁體中文, Español, Français, Deutsch, Português, العربية, 日本語, 한국어 or हिन्दी. Arabic uses a right-to-left layout; the globe is never mirrored. The interface, controls, generated labels and all 12 fictional stories are available offline in every language.

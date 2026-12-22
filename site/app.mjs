@@ -1,6 +1,7 @@
 import { t, locale, restoreLanguage, useLanguage, localizeControls, translateSnapshot, observationDate } from './i18n.mjs';
 import { categories, csvText, dateBasis, displayTime, filterEvents, markerPoint, safeLink, sanitizeSnapshot, sourceHealth } from './core.mjs';
 import { AtlasMap } from './map.mjs';
+import { readAppearance, setupAppearance } from './appearance.mjs';
 
 const $ = selector => document.querySelector(selector);
 const FILES = { demo: 'demo.json', sample: 'sample.json', live: 'live.json' };
@@ -15,10 +16,12 @@ const state = {
 };
 restoreLanguage();
 localizeControls(document);
+const appearancePrefs = readAppearance();
 const atlas = new AtlasMap(id => chooseEvent(id, 'map'), items => {
   state.groups = items;
   selectionOverlay();
-});
+}, appearancePrefs.speed);
+const appearance = setupAppearance(document, atlas, appearancePrefs);
 const selectMode = $('#mode-select');
 selectMode.value = state.mode;
 atlas.renderLand().catch(() => {
@@ -350,8 +353,9 @@ async function loadMode() {
 $('#language-select').addEventListener('change', event => {
   useLanguage(event.currentTarget.value, true);
   localizeControls(document);
+  appearance.localize();
   $('#sort-button').textContent = t(state.oldest ? '最早优先' : '最新优先');
-  atlas.spin.setAttribute('title', t(atlas.auto ? '暂停旋转' : '恢复旋转'));
+  atlas.labelSpin();
   if (state.original) {
     state.data = translateSnapshot(state.original);
     const ids = new Set(state.groups.map(item => item.id));

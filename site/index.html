@@ -56,6 +56,21 @@
           <button id="zoom-in" type="button" aria-label="Zoom in" data-aria="放大" title="Zoom in" data-tip="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
           <button id="zoom-out" type="button" aria-label="Zoom out" data-aria="缩小" title="Zoom out" data-tip="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
           <button id="zoom-reset" type="button" aria-label="Reset view" data-aria="复位" title="Reset view" data-tip="复位"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
+          <details id="appearance" class="appearance">
+            <summary id="appearance-toggle" aria-label="Globe appearance" data-aria="外观设置" title="Globe appearance" data-tip="外观设置">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3-.6 2.1-2 .9-2-.9-2 3.5L5 10.2v2.5l-1.6 1.6 2 3.5 2-.9 2 .9.6 2.1h4l.6-2.1 2-.9 2 .9 2-3.5-1.6-1.6v-2.5l1.6-1.6-2-3.5-2 .9-2-.9L14 3Z"/><circle cx="12" cy="11.5" r="3"/></svg>
+            </summary>
+            <section class="appearance-panel" aria-labelledby="appearance-title">
+              <div class="appearance-head"><h2 id="appearance-title" data-t="外观设置">Globe appearance</h2><button type="button" id="appearance-close" aria-label="Close settings" data-aria="关闭设置" title="Close settings" data-tip="关闭设置">×</button></div>
+              <label class="appearance-speed"><span data-t="旋转速度">Rotation speed</span><select id="rotation-speed" autocomplete="off">
+                <option value="0" data-t="停止">Off</option><option value="0.4" data-t="慢速">Slow (0.4×)</option><option value="1" data-t="正常">Normal (1×)</option><option value="2" data-t="快速">Fast (2×)</option><option value="4" data-t="很快">Very fast (4×)</option>
+              </select></label>
+              <p class="motion-note" data-t="根据系统已减少动态效果">Automatic rotation is paused by your system’s reduced-motion setting.</p>
+              <fieldset class="appearance-themes"><legend data-t="配色">Palette</legend><div id="palette-options" class="palette-options"></div><output id="palette-current" aria-live="polite"></output></fieldset>
+              <div class="color-pickers"><label><span data-t="强调色">Accent</span><input type="color" id="accent-color" value="#a0d4ff" autocomplete="off"></label><label><span data-t="背景色">Background</span><input type="color" id="backdrop-color" value="#10213a" autocomplete="off"></label></div>
+              <button type="button" class="text-button" id="appearance-reset" data-t="恢复默认">Restore defaults</button>
+            </section>
+          </details>
         </div>
       </div>
       <div id="feature" class="feature">

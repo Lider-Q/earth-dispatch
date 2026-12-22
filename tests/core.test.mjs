@@ -104,3 +104,53 @@ test('all copy and every synthetic story are present in 11 locales, with UTC obs
   useLanguage('bad');
   assert.match(csvText(translateSnapshot(input).events), /"Event","Category"/);
 });
+
+import { appearanceKey, readAppearance, contrastRatio, palettes, themeColors } from '../site/appearance.mjs';
+import { AtlasMap } from '../site/map.mjs';
+
+test('appearance settings handle malformed storage and guard contrast across palettes and extreme colors', () => {
+  const storage = value => ({getItem: key => {assert.equal(key,appearanceKey);return value;}});
+  assert.deepEqual(readAppearance(storage('{broken')), {speed:1,theme:'midnight',accent:'#a0d4ff',backdrop:'#10213a'});
+  assert.equal(readAppearance(storage('{"theme":"__proto__","speed":"2"}')).speed,1);
+  assert.equal(readAppearance(storage('{"theme":"custom","accent":"url(x)","backdrop":"#ffffff"}')).theme,'midnight');
+  assert.deepEqual(readAppearance(storage('{"theme":"custom","accent":"#123456","backdrop":"#ffffff","speed":0}')),
+    {speed:0,theme:'custom',accent:'#123456',backdrop:'#ffffff'});
+  const primaries = ['#000000','#ffffff','#ff0000','#00ff00','#0000ff','#ffff00','#00ffff','#ff00ff'];
+  const all = [...Object.values(palettes).map(([,a,b]) => [a,b]),...primaries.flatMap(a => primaries.map(b => [a,b]))];
+  for (const [a,b] of all) {
+    const c = themeColors(a,b);
+    for (const surface of [c.base,c.backdrop,c.card,c.select]) {
+      assert.ok(contrastRatio(c.accent,surface) >= 4.5);
+      assert.ok(contrastRatio('#a5b7d1',surface) >= 4.5);
+    }
+  }
+});
+
+test('automatic orbit scales with speed without changing pan interpolation; reduced motion wins', () => {
+  const oldDoc = globalThis.document;
+  globalThis.document = {hidden:false};
+  try {
+    const make = speed => {
+      const map = Object.assign(Object.create(AtlasMap.prototype), {
+        speed, auto:Boolean(speed), intro:false, lon:30, lat:0,last:200,
+        layer:{contains:()=>false}, reduced:{matches:false}, paint(){}, schedule(){},
+        spin:{setAttribute(){},removeAttribute(){},replaceChildren(){}},
+      });
+      map.frame(250);
+      return map;
+    };
+    const one = make(1), four = make(4), zero = make(0);
+    assert.ok(Math.abs((four.lon-30)/(one.lon-30)-4) < 1e-8);
+    assert.equal(zero.lon,30);
+    for (const map of [one, four, zero]) {
+      map.pan = {start:250,lon:30,lat:2,dlon:40,dlat:10};
+      map.frame(515);
+      assert.equal(map.lon,65);
+      assert.equal(map.lat,10.75);
+    }
+    globalThis.document.createElementNS = () => ({setAttribute(){},append(){}});
+    one.reduced.matches = true;
+    one.setSpin(true);
+    assert.equal(one.auto,false);
+  } finally { globalThis.document = oldDoc; }
+});

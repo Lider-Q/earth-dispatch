@@ -255,3 +255,38 @@ test('English archive uses source titles and no Chinese adapter labels; switchin
     assert.equal($('#detail .detail-links').querySelector('a').href,target.reports[0].url);
   }
 });
+
+test('appearance wiring: settings are immediate, restore defaults leaves filters, choice survives reload', async () => {
+  const { doc } = boot('http://example.test/', async path => ok(path.endsWith('demo.json') ? demo : sample));
+  const store = new Map();
+  globalThis.localStorage = {getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+  await import('../site/app.mjs?appearance-wiring');
+  await wait();
+  const $ = id => doc.querySelector(id);
+  assert.equal($('html').getAttribute('data-theme'),'midnight');
+  assert.equal($('#palette-options').children.length,8);
+  assert.equal($('#rotation-speed').value,'1');
+  form(doc, '#search', 'Marseille');
+  $('#palette-options').children[4].click();
+  assert.equal($('html').getAttribute('data-theme'),'rose');
+  assert.equal($('#palette-current').textContent,'Dusty rose');
+  form(doc,'#rotation-speed','4');
+  assert.equal($('#spin-toggle').getAttribute('aria-pressed'),'true');
+  form(doc,'#rotation-speed','0');
+  assert.equal($('#spin-toggle').getAttribute('aria-pressed'),'false');
+  form(doc,'#accent-color','#72009a');
+  assert.equal($('html').getAttribute('data-theme'),'custom');
+  assert.equal($('#palette-current').textContent,'Custom palette');
+  const {doc:reloaded} = boot('http://example.test/', async path => ok(path.endsWith('demo.json') ? demo : sample));
+  await import('../site/app.mjs?appearance-reload');
+  await wait();
+  assert.equal(reloaded.querySelector('html').getAttribute('data-theme'),'custom');
+  assert.equal(reloaded.querySelector('#rotation-speed').value,'0');
+  assert.equal(reloaded.querySelector('#accent-color').value,'#72009a');
+  form(reloaded,'#search','Marseille');
+  reloaded.querySelector('#appearance-reset').click();
+  assert.equal(reloaded.querySelector('#search').value,'Marseille');
+  assert.equal(reloaded.querySelector('html').getAttribute('data-theme'),'midnight');
+  assert.equal(reloaded.querySelector('#rotation-speed').value,'1');
+  delete globalThis.localStorage;
+});

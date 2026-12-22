@@ -11,7 +11,7 @@ const html = await fs.readFile(new URL('index.html', site), 'utf8');
 const css = await fs.readFile(new URL('style.css', site), 'utf8');
 const sample = JSON.parse(await fs.readFile(new URL('data/sample.json', site), 'utf8'));
 const demo = JSON.parse(await fs.readFile(new URL('data/demo.json', site), 'utf8'));
-const terrain = JSON.parse(await fs.readFile(new URL('assets/land.json', site), 'utf8'));
+
 
 const all = node => node.children.flatMap(child => [child, ...all(child)]);
 const classNames = node => new Set((node.className || '').split(/\s+/u).filter(Boolean));
@@ -113,7 +113,7 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
   const old = new Date(now - 100 * 60000).toISOString();
   let phase = 'live';
   const { doc, saved } = boot('http://example.test/', async path => {
-    if (path.endsWith('land.json')) return ok(terrain);
+
     if (path.endsWith('demo.json')) return ok(demo);
     if (path.endsWith('sample.json')) return ok(sample);
     if (phase === 'fail') return { ok: false };
@@ -127,7 +127,11 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
   await wait();
   assert.match($('#mode-banner').textContent, /演示数据/);
   assert.equal(doc.querySelectorAll('#event-list .event-row').length, 11);
-  assert.ok(doc.querySelectorAll('#map-land .land').length >= 20);
+  assert.equal($('#world-map').getAttribute('data-terrain'), 'ready');
+  const selected = doc.querySelectorAll('#map-markers .marker').find(x => x.getAttribute('data-focus-id') === 'tokyo-sensor');
+  assert.equal(selected.getAttribute('visibility'), 'visible');
+  assert.match($('#feature-title').textContent, /地震波/);
+  assert.equal($('#spin-toggle').getAttribute('aria-pressed'), 'true');
   assert.ok(doc.querySelectorAll('#map-markers .marker').length >= 7);
   assert.equal(saved[0].delay, 60_000);
 
@@ -137,7 +141,8 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
   assert.match($('#detail-title').textContent, /接驳线路/);
   assert.match($('#detail .text-button').href, /mode=demo&event=marseille-transit/);
   $('#zoom-in').click();
-  assert.match($('#map-camera').getAttribute('transform'), /scale\(1\.45\)/);
+  assert.equal($('#map-camera').getAttribute('data-zoom'), '1.45');
+  assert.equal($('#spin-toggle').getAttribute('aria-pressed'), 'false');
   $('#zoom-reset').click();
   form(doc, '#search', '地点待确认');
   assert.equal(doc.querySelectorAll('#map-markers .marker').length, 0);
@@ -172,7 +177,7 @@ test('single-file offline app starts with no network; narrow-view action and res
   assert.match(doc.querySelector('#mode-banner').textContent, /演示数据/);
   assert.match(doc.querySelector('#detail-title').textContent, /第二轮/);
   doc.querySelectorAll('#event-list .event-row')[0].click();
-  assert.equal(doc.querySelector('#detail').scrolled, true);
+  assert.equal(doc.querySelector('#atlas').scrolled, true);
   form(doc, '#mode-select', 'sample');
   await wait();
   assert.equal(doc.querySelector('#feed-count').textContent, '2');

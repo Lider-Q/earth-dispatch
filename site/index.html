@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="地球快讯：用地图阅读发生在世界各地的公开事件。可自托管、可核对来源。">
+<meta name="description" content="地球快讯：转动三维地球，按发生地点阅读公开事件并核对来源。">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>地球快讯 · Earth Dispatch</title>
 <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
@@ -14,82 +14,84 @@
 <a class="skip" href="#event-list">跳到事件列表</a>
 <header class="masthead">
   <div class="wrap masthead-inner">
-    <a class="wordmark" href="./" aria-label="地球快讯首页"><img src="assets/brand.svg" alt=""><span><strong>地球快讯</strong><small>EARTH DISPATCH</small></span></a>
-    <nav class="top-links" aria-label="页面导航"><a href="#atlas">世界地图</a><a href="#source-panel">数据说明</a></nav>
-    <div class="mast-right"><span class="version">V1.0</span><span id="health-dot" class="health-dot" aria-hidden="true"></span><span id="health-text">载入数据中</span></div>
+    <a class="wordmark" href="./" aria-label="地球快讯首页"><img src="assets/brand.svg" alt=""><h1>地球快讯</h1><span>Earth Dispatch</span></a>
+    <div class="mast-right">
+      <a id="sources-link" class="top-link" href="#source-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>数据来源</a>
+      <div class="mode-choice">
+        <span id="health-dot" class="health-dot" aria-hidden="true"></span>
+        <span id="health-text" class="sr">载入数据中</span>
+        <select autocomplete="off" id="mode-select" aria-label="数据视图"><option value="demo">演示地图</option><option value="sample">USGS 实源快照</option><option value="live">采集快照</option></select>
+      </div>
+      <button type="button" class="icon-button" id="reload-button" aria-label="重新读取数据" title="重新读取数据"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 9a8 8 0 1 0 .1 6M20 4v5h-5"/></svg></button>
+    </div>
   </div>
 </header>
-<main class="wrap" id="main">
-  <section class="intro" aria-labelledby="headline">
-    <div>
-      <div class="kicker"><span class="index-line"></span>事件地图 <span class="kicker-number">001</span></div>
-      <h1 id="headline">世界此刻，<br class="narrow">发生了什么<span>。</span></h1>
-      <p>按发生地看世界。一件事，一个位置；每条记录都能追到来源。</p>
-    </div>
-    <div class="intro-state">
-      <label class="sr" for="mode-select">数据视图</label>
-      <select id="mode-select" aria-label="数据视图"><option value="demo">演示地图</option><option value="sample">USGS 实源快照</option><option value="live">采集快照</option></select>
-      <button type="button" class="icon-button refresh" id="reload-button" aria-label="重新读取数据" title="重新读取数据">↻</button>
-      <span id="stamp">尚未读取</span>
-    </div>
-  </section>
-  <section class="mode-strip" id="mode-banner" aria-live="polite"><strong>正在初始化</strong><span>等待读取本地快照。</span></section>
-  <section class="filters" id="atlas" aria-label="筛选事件">
-    <div id="category-tabs" class="chips" role="group" aria-label="按主题筛选"></div>
-    <div class="filter-controls">
-      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"></circle><path d="m15 15 4 4"></path></svg><span class="sr">搜索事件、地点或来源</span><input type="search" id="search" placeholder="搜索地点或事件" autocomplete="off" maxlength="120"></label>
-      <label class="period"><span class="sr">时间范围</span><select id="period"><option value="24">最近 24 小时</option><option value="168">最近 7 天</option><option value="1">最近 1 小时</option><option value="0">全部记录</option></select></label>
-    </div>
-  </section>
-  <div class="workspace">
-    <section class="map-shell panel" aria-labelledby="map-title">
-      <header class="panel-head">
-        <div class="panel-title"><span class="panel-dot"></span><div><p class="section-label">01 / WORLD ATLAS</p><h2 id="map-title">全球事件地图</h2></div></div>
-        <span id="point-count" class="quiet badge">0 个可定位事件</span>
-      </header>
+<main id="main">
+  <div class="workspace" id="atlas">
+    <section class="map-shell" aria-labelledby="map-title">
+      <h2 id="map-title" class="sr">全球事件地图</h2>
       <div class="map-window">
-        <svg id="world-map" viewBox="0 0 1000 500" role="group" aria-label="交互式世界地图" aria-describedby="map-hint">
-          <defs>
-            <pattern id="grid" width="83.3333" height="83.3333" patternUnits="userSpaceOnUse"><path d="M83.3333 0H0V83.3333"/></pattern>
-            <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65"/></pattern>
-          </defs>
-          <rect class="water" x="0" y="0" width="1000" height="500"/>
-          <g id="map-camera">
-            <rect fill="url(#grid)" x="0" y="0" width="1000" height="500"/>
-            <g id="map-land" aria-hidden="true"></g>
-            <g id="map-lines" aria-hidden="true"><path d="M0 250H1000"/><path d="M500 0V500"/></g>
-            <g id="map-oceans" aria-hidden="true">
-              <text x="252" y="320">PACIFIC</text><text x="382" y="229">ATLANTIC</text><text x="704" y="343">INDIAN</text>
-            </g>
-            <g id="map-markers"></g>
-          </g>
+        <svg id="night-sky" viewBox="0 0 800 550" aria-hidden="true"><g id="orbits"></g></svg>
+        <canvas id="globe-pixels" aria-hidden="true" width="540" height="540"></canvas>
+        <svg id="world-map" viewBox="0 0 800 550" role="group" aria-label="交互式三维地球，方向键旋转" aria-describedby="map-hint">
+          <g id="map-camera"><g id="map-markers"></g></g>
         </svg>
-        <div class="compass" aria-hidden="true"><b>N</b><i></i><small>W</small></div>
-        <div class="zoom" role="group" aria-label="地图缩放"><button id="zoom-in" aria-label="放大地图" title="放大">+</button><button id="zoom-out" aria-label="缩小地图" title="缩小">−</button><button id="zoom-reset" aria-label="复位地图" title="复位">⌖</button></div>
-        <div class="map-scale" aria-hidden="true">WORLD VIEW <span>·</span> WGS 84</div>
+        <div class="map-stats">
+          <span class="scope-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4 12h16"/></svg>全球视野</span>
+          <span id="point-count">0 个可定位事件</span>
+          <span id="precision-note"></span>
+        </div>
+        <div class="camera-readout" aria-hidden="true"><strong id="orbit-coords">26°N · 104°E</strong></div>
+        <div class="zoom" role="group" aria-label="地球视角">
+          <button id="spin-toggle" type="button" aria-pressed="true" aria-label="自动旋转" title="自动旋转"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12m8-12v12"/></svg></button>
+          <button id="zoom-in" type="button" aria-label="放大地图" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button id="zoom-out" type="button" aria-label="缩小地图" title="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button id="zoom-reset" type="button" aria-label="复位地图" title="复位"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
+        </div>
       </div>
-      <footer class="map-footer"><span id="map-hint">点击圆点选事件；放大后可拖动。简化海岸线仅供定位。</span><span id="precision-note" class="quiet"></span></footer>
+      <div id="feature" class="feature">
+        <div class="hero-story">
+          <span class="feature-label" id="feature-label">正在载入</span>
+          <h2 id="feature-title"></h2>
+        </div>
+        <a href="#detail" class="feature-link" id="feature-link">查看详情</a>
+      </div>
+      <p class="map-footer" id="map-hint">拖动地球旋转，点击标记查看事件</p>
     </section>
-    <section class="feed panel" aria-labelledby="feed-title">
+    <section class="feed" aria-labelledby="feed-title">
       <header class="panel-head">
-        <div class="panel-title"><span class="panel-dot amber"></span><div><p class="section-label">02 / EVENT FEED</p><h2 id="feed-title">事件列表 <small id="feed-count">0</small></h2></div></div>
-        <button class="sort-btn" id="sort-button" type="button" aria-pressed="false">最新优先 <span>↓</span></button>
+        <h2 id="feed-title">全球快讯 <small id="feed-count">0</small></h2>
+        <button class="sort-btn" id="sort-button" type="button" aria-pressed="false">最新优先</button>
       </header>
+      <div class="filters" aria-label="筛选事件">
+        <div class="filter-controls">
+          <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 4.5 4.5"/></svg><span class="sr">搜索事件、地点或来源</span><input type="search" id="search" placeholder="搜索地点或事件" autocomplete="off" maxlength="120"></label>
+          <label class="period"><span class="sr">时间范围</span><select autocomplete="off" id="period"><option value="24">近 24 小时</option><option value="168">近 7 天</option><option value="1">近 1 小时</option><option value="0">全部记录</option></select></label>
+        </div>
+        <div id="category-tabs" class="chips" role="group" aria-label="按主题筛选"></div>
+      </div>
       <div id="event-list" class="event-list" tabindex="-1" aria-label="符合筛选的事件"></div>
-      <footer class="feed-footer"><span id="list-meta">准备中</span><button class="text-button" id="export-button" type="button" disabled>导出当前列表 <span>↓</span></button></footer>
+      <footer class="feed-footer"><span id="list-meta">准备中</span><button class="text-button" id="export-button" type="button" disabled>导出 CSV</button></footer>
     </section>
   </div>
-  <section class="detail panel" aria-labelledby="detail-title" id="detail">
-    <div id="detail-content"></div>
-  </section>
-  <details class="source-panel panel" id="source-panel">
-    <summary><span><span class="section-label">03 / PROVENANCE</span><strong>数据来源和更新状态</strong></span><span class="quiet" id="source-count">查看说明</span></summary>
-    <div id="source-list"></div>
-    <p class="source-note">地图只显示有坐标依据的数据。国家级及地点不明的记录留在列表，不拿首都代替。无后台服务时，「刷新」只重读生成好的文件，不等于重新采集。</p>
-  </details>
-  <footer class="credits"><span>地球快讯 <b>·</b> 可自托管的公开事件地图</span><span>非实时预警服务 <b>·</b> 底图仅供示意</span></footer>
+  <div class="wrap below">
+    <div class="info-strip">
+      <section class="mode-strip" id="mode-banner" aria-live="polite"><strong>正在初始化</strong><span>等待读取本地快照。</span></section>
+      <span id="stamp">尚未读取</span>
+    </div>
+    <section class="detail panel" aria-labelledby="detail-title" id="detail">
+      <div id="detail-content"></div>
+      <a href="#main" class="back-link">返回地球</a>
+    </section>
+    <details class="source-panel panel" id="source-panel">
+      <summary><strong>数据来源和更新状态</strong><span class="quiet" id="source-count">查看说明</span></summary>
+      <div id="source-list"></div>
+      <p class="source-note">只有明确的事件坐标才会出现在地球上。国家级及地点不明的记录仅保留在列表。「重新读取」只重读站点快照，不会触发后台采集。</p>
+    </details>
+    <footer class="credits"><span>地球快讯 · 非实时预警服务</span><span>地表影像：<a href="https://svs.gsfc.nasa.gov/2915/" target="_blank" rel="noopener noreferrer">NASA Blue Marble</a> · 光照为艺术示意</span></footer>
+  </div>
 </main>
-<noscript><div class="wrap no-script">这张交互地图需要启用 JavaScript。没有远程脚本或登录。</div></noscript>
+<noscript><div class="wrap no-script">这张交互地图需要启用 JavaScript。</div></noscript>
 <script src="app.mjs" type="module"></script>
 </body>
 </html>

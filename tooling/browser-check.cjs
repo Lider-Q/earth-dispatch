@@ -39,12 +39,12 @@ async function inspect(browser, address) {
     if (!request.url().startsWith(address) && !request.url().startsWith('blob:')) outsideRequests.push(request.url());
   });
   await page.goto(address);
-  await page.locator('#mode-banner strong').getByText('演示数据', { exact: true }).waitFor();
-  await page.waitForFunction(() => document.querySelectorAll('#map-land .land').length >= 20);
+  await page.locator('#mode-banner').getByText('演示数据', { exact: true }).waitFor();
+  await page.waitForFunction(() => document.querySelector('#world-map').getAttribute('data-terrain') === 'ready');
   assert.equal(await page.locator('#event-list .event-row').count(), 11);
   assert.ok(await page.locator('#map-markers [role=button]').count() > 2);
   await page.screenshot({ path: path.join(output, '01-desktop.png'), fullPage: true });
-  console.log('PASS desktop: offline demo boots, shoreline renders, 11 event rows');
+  console.log('PASS desktop: offline demo boots, globe renders, 11 event rows');
 
   await page.getByRole('button', { name: '科技', exact: true }).click();
   assert.equal(await page.locator('#event-list .event-row').count(), 2);
@@ -62,9 +62,9 @@ async function inspect(browser, address) {
   console.log('PASS desktop: category/search combined, pin updates detail, scoped CSV, share URL');
 
   await page.locator('#zoom-in').click();
-  assert.ok((await page.locator('#map-camera').getAttribute('transform')).includes('scale(1.45)'));
+  assert.equal(await page.locator('#map-camera').getAttribute('data-zoom'), '1.45');
   await page.locator('#zoom-reset').click();
-  assert.equal(await page.locator('#map-camera').getAttribute('transform'), 'translate(0 0) scale(1)');
+  assert.equal(await page.locator('#map-camera').getAttribute('data-zoom'), '1');
 
   await page.locator('#search').fill('地点待确认');
   assert.equal(await page.locator('.marker').count(), 0);
@@ -76,7 +76,7 @@ async function inspect(browser, address) {
   console.log('PASS desktop: camera reset, unlocated events only in list, 7-day filter');
 
   await page.locator('#mode-select').selectOption('sample');
-  await page.locator('#mode-banner strong').getByText('实源静态快照', { exact: true }).waitFor();
+  await page.locator('#mode-banner').getByText('实源静态快照', { exact: true }).waitFor();
   assert.equal(await page.locator('#event-list .event-row').count(), 2);
   const sourceUrl = await page.locator('#detail .detail-links a').first().getAttribute('href');
   assert.match(sourceUrl, /^https:\/\/earthquake\.usgs\.gov\//);
@@ -104,7 +104,7 @@ async function inspect(browser, address) {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(state) });
   });
   await page.locator('#mode-select').selectOption('live');
-  await page.locator('#mode-banner strong').getByText('采集快照', { exact: true }).waitFor();
+  await page.locator('#mode-banner').getByText('采集快照', { exact: true }).waitFor();
   assert.equal(await page.locator('#event-list .event-row').count(), 1);
   scenario = 'revision';
   await page.locator('#reload-button').click();
@@ -112,12 +112,12 @@ async function inspect(browser, address) {
   assert.equal(await page.locator('#event-list .event-row').count(), 1);
   scenario = 'stale';
   await page.locator('#reload-button').click();
-  await page.locator('#mode-banner strong').getByText('采集状态异常', { exact: true }).waitFor();
+  await page.locator('#mode-banner').getByText('采集状态异常', { exact: true }).waitFor();
   await page.locator('#source-panel summary').click();
   await page.locator('#source-list').getByText('数据已过期', { exact: true }).waitFor();
   scenario = 'unreachable';
   await page.locator('#reload-button').click();
-  await page.locator('#mode-banner strong').getByText('读取失败', { exact: true }).waitFor();
+  await page.locator('#mode-banner').getByText('读取失败', { exact: true }).waitFor();
   assert.equal(await page.locator('#event-list .event-row').count(), 1);
   assert.deepEqual(fatal, []);
   assert.deepEqual(outsideRequests, []);
@@ -126,8 +126,8 @@ async function inspect(browser, address) {
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, timezoneId: 'Asia/Shanghai' });
   const phone = await mobile.newPage();
   await phone.goto(address);
-  await phone.locator('#mode-banner strong').getByText('演示数据', { exact: true }).waitFor();
-  await phone.waitForFunction(() => document.querySelectorAll('#map-land .land').length >= 20);
+  await phone.locator('#mode-banner').getByText('演示数据', { exact: true }).waitFor();
+  await phone.waitForFunction(() => document.querySelector('#world-map').getAttribute('data-terrain') === 'ready');
   const actualWidth = await phone.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
   assert.equal(actualWidth[0], actualWidth[1], 'no horizontal clipping or overflow on a 390px phone');
   await phone.screenshot({ path: path.join(output, '03-mobile.png'), fullPage: true });

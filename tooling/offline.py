@@ -25,11 +25,12 @@ def build():
     style = (SITE / "style.css").read_text(encoding="utf-8")
     assets = {
         path.stem: json.loads(path.read_text(encoding="utf-8"))
-        for path in (SITE / "data" / "demo.json", SITE / "data" / "sample.json", SITE / "assets" / "land.json")
+        for path in (SITE / "data" / "demo.json", SITE / "data" / "sample.json")
     }
+    assets["texture"] = "data:image/jpeg;base64," + b64encode((SITE / "assets" / "blue-marble.jpg").read_bytes()).decode("ascii")
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
-    for file in ("core.mjs", "map.mjs", "app.mjs"):
+    for file in ("core.mjs", "orbit.mjs", "map.mjs", "app.mjs"):
         source = (SITE / file).read_text(encoding="utf-8")
         source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export ", "", source, flags=re.M)

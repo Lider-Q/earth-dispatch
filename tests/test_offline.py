@@ -40,6 +40,7 @@ class OfflineBuild(unittest.TestCase):
         self.assertIn(csp_hash(parsed.data["script"]), parsed.csp)
         self.assertIn("connect-src 'none'", parsed.csp)
         self.assertFalse(parsed.external_assets)
+        self.assertIn("data:image/jpeg;base64,/9j/", parsed.data["script"])
         self.assertIn("usgs-us7000u7bn", parsed.data["script"])
         self.assertNotIn('<option value="live">', result)
         self.assertNotIn('import {', parsed.data["script"])

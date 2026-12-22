@@ -57,7 +57,7 @@ function renderCategories() {
   const inactiveIsOnly = state.category !== 'all' ? state.category : null;
   if (!parent.children.length) for (const [key, title] of cats) {
     const b = elem('button', 'chip ' + key);
-    b.dataset.cat = key; b.type = 'button'; b.append(elem('i', 'chip-dot'), elem('span', '', title));
+    b.setAttribute('aria-label', title); b.dataset.cat = key; b.type = 'button'; b.append(elem('i', 'chip-dot'), elem('span', '', ({all:'全部',civic:'公共', news:'其他'})[key] || title));
     b.addEventListener('click', () => { state.category = key; state.limit = 125; state.groups = []; render(); });
     parent.append(b);
   }
@@ -75,7 +75,7 @@ function renderCategories() {
 function chooseEvent(id, source) {
   if (!state.shown.some(event => event.id === id)) return;
   state.selected = id;
-  if (source === 'list') atlas.reveal(state.shown.find(event => event.id === id));
+  if (state.lastFocus === id) atlas.reveal(state.shown.find(event => event.id === id));
   state.groups = []; render();
   if (source === 'map') {
     const active = $('#event-list .current');
@@ -85,8 +85,8 @@ function chooseEvent(id, source) {
         listbox.scrollTop = Math.max(0, active.offsetTop - 24);
     }
   }
-  if (matchMedia('(max-width: 670px)').matches) {
-    $('#detail').scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  if (matchMedia('(max-width: 820px)').matches && source === 'list') {
+    $('#atlas').scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 }
 
@@ -115,7 +115,13 @@ function renderList() {
     micro.append(ts);
     let magnitude = typeof event.magnitude === 'number' ? 'M ' + event.magnitude.toFixed(1) + ' · ' : '';
     const place = (event.location?.label || '地点待确认') + (event.location?.precision === 'country' ? ' · 不标点' : '');
-    button.append(micro, elem('strong', '', magnitude + event.title), elem('span', 'row-place', place));
+    const loc = elem('span', 'row-place');
+    const pin = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    pin.setAttribute('viewBox', '0 0 24 24'); pin.setAttribute('aria-hidden','true');
+    const track = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    track.setAttribute('d', 'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z');
+    pin.append(track); loc.append(pin,elem('span','',place));
+    button.append(micro, elem('strong', '', magnitude + event.title), loc);
     button.addEventListener('click', () => chooseEvent(event.id, 'list'));
     frag.append(button);
   }
@@ -132,9 +138,9 @@ function renderList() {
 }
 
 function selectionOverlay() {
-  const window = $('.map-window');
+  const mapWindow = $('.map-window');
   let menu = $('#cluster-menu');
-  if (!menu) { menu = elem('div', 'cluster-menu'); menu.id = 'cluster-menu'; window.append(menu); }
+  if (!menu) { menu = elem('div', 'cluster-menu'); menu.id = 'cluster-menu'; mapWindow.append(menu); }
   menu.hidden = !state.groups.length;
   menu.replaceChildren();
   if (!state.groups.length) return;
@@ -180,6 +186,11 @@ function renderDetail() {
   const parent = $('#detail-content');
   parent.replaceChildren();
   const event = state.shown.find(e => e.id === state.selected);
+  const feature = $('#feature-label');
+  feature.className = 'feature-label ' + (event?.category ?? '');
+  feature.textContent = event ? (event.location.label || '地点待确认') + ' · ' + categories[event.category] : '全球快讯';
+  $('#feature-title').textContent = event ? (typeof event.magnitude === 'number' ? 'M ' + event.magnitude.toFixed(1) + '  ' : '') + event.title : '没有符合筛选的事件';
+  $('#feature-link').hidden = !event;
   if (!event) {
     parent.append(elem('div', 'section-label', 'EVENT DETAIL'), elem('h2', '', '点击地图或列表探索'));
     parent.querySelector('h2').id = 'detail-title';
@@ -190,7 +201,7 @@ function renderDetail() {
   const left = elem('div');
   const title = elem('h2', '', event.title);
   title.id = 'detail-title';
-  left.append(elem('div', 'section-label', 'EVENT DETAIL / ' + categories[event.category]), title);
+  left.append(elem('div', 'section-label', '事件详情 · ' + categories[event.category]), title);
   if (typeof event.summary === 'string' && event.summary) left.append(elem('p', '', event.summary));
   const meta = elem('dl', 'detail-meta');
   detailField(meta, '地点', event.location.label || '地点待确认');
@@ -201,7 +212,7 @@ function renderDetail() {
   if (typeof event.magnitude === 'number') detailField(meta, '震级', event.magnitude.toFixed(1));
   left.append(meta);
   const right = elem('div', 'detail-links');
-  right.append(elem('div', 'section-label', 'SOURCE LINKS / ' + event.reports.length));
+  right.append(elem('div', 'section-label', '相关来源 · ' + event.reports.length));
   const list = elem('ul');
   for (const record of event.reports) {
     const li = elem('li');
@@ -211,7 +222,7 @@ function renderDetail() {
   if (!event.reports.length) list.append(elem('li', '', '没有可用的来源链接。'));
   right.append(list);
   const actions = elem('div', 'detail-actions');
-  const address = elem('a', 'text-button', '此事件的可分享链接 ↗');
+  const address = elem('a', 'text-button', globalThis.__EARTH_OFFLINE_BUNDLE__ ? '在本文件中定位此事件' : '此事件的可分享链接');
   address.href = linkFor(event);
   actions.append(address); right.append(actions);
   grid.append(left, right); parent.append(grid);
@@ -230,7 +241,7 @@ function renderSource() {
   const referenceTime = reference();
   const allGood = Boolean(sources.length) && sources.every(s => !sourceHealth(s, referenceTime).bad);
   const captions = {
-    demo: ['演示数据', '为体验界面而编制的虚构事件，不是真实新闻或实时预警。'],
+    demo: ['演示数据', '事件为虚构示例，不是实时新闻。'],
     sample: ['实源静态快照', '来自 USGS 的已保存记录，仅验证数据和坐标。此视图不会持续接收更新。'],
     live: [allGood ? '采集快照' : '采集状态异常', allGood
       ? '每分钟检查一次站点快照；后台实际抓取间隔由站点部署者配置。'
@@ -272,6 +283,11 @@ function render() {
   if (!state.shown.some(event => event.id === state.selected)) state.selected = state.shown[0]?.id ?? null;
   renderCategories(); renderSource(); renderList(); renderDetail(); mapTitle();
   atlas.setEvents(state.shown, state.selected);
+  const mustLocate = state.selected && (state.selected !== state.lastFocus || state.mode !== state.lastMode);
+  if (mustLocate && (state.lastMode || state.mode !== 'demo' || query.get('event'))) {
+    atlas.reveal(state.shown.find(e => e.id === state.selected));
+  }
+  if (state.data) { state.lastFocus = state.selected; state.lastMode = state.mode; }
   selectionOverlay();
 }
 
@@ -315,17 +331,23 @@ selectMode.addEventListener('change', () => {
   state.category = 'all'; state.search = ''; state.oldest = false;
   $('#search').value = '';
   $('#sort-button').setAttribute('aria-pressed', 'false');
-  $('#sort-button').textContent = '最新优先 ↓';
+  $('#sort-button').textContent = '最新优先';
   atlas.reset(); loadMode();
 });
 $('#reload-button').addEventListener('click', loadMode);
+$('#sources-link').addEventListener('click', () => { $('#source-panel').open = true; });
+$('#feature-link').addEventListener('click', () => {
+  atlas.setSpin(false);
+  $('#detail').setAttribute('tabindex', '-1');
+  $('#detail').focus({ preventScroll: true });
+});
 $('#search').addEventListener('input', event => { state.search = event.currentTarget.value; state.limit = 125; state.groups = []; render(); });
 $('#period').addEventListener('change', event => { state.range = Number(event.currentTarget.value); state.limit = 125; state.groups = []; render(); });
 $('#sort-button').addEventListener('click', event => {
   state.oldest = !state.oldest;
   const button = event.currentTarget;
   button.setAttribute('aria-pressed', String(state.oldest));
-  button.textContent = state.oldest ? '最早优先 ↑' : '最新优先 ↓';
+  button.textContent = state.oldest ? '最早优先' : '最新优先';
   render();
 });
 $('#export-button').addEventListener('click', () => {
@@ -342,5 +364,14 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (!document.hidden && state.mode === 'live' && !state.pending) loadMode();
 }, 60_000);
+// Some browsers restore form controls after back/forward navigation, even when
+// the page itself was rebuilt. Never display a demo as a real-source snapshot.
+globalThis.addEventListener?.('pageshow', () => {
+  requestAnimationFrame(() => {
+    selectMode.value = state.mode;
+    $('#period').value = String(state.range);
+    $('#search').value = state.search;
+  });
+});
 $('#period').value = String(state.range);
 loadMode();

@@ -46,3 +46,23 @@ test('CSV avoids execution of formula-shaped headlines', () => {
   assert.ok(csv.includes('"\'=test"'));
   assert.ok(csv.startsWith('\uFEFF'));
 });
+
+import { orbitProject, orbitUnproject, wrapLongitude } from '../site/orbit.mjs';
+test('globe surface and markers use inverse transforms even close to the date line and poles', () => {
+  const close = (x, y) => assert.ok(Math.abs(x-y) < 1e-8, String(x) + ' vs ' + String(y));
+  for (const [lon, lat, cameraLon, cameraLat] of [
+    [143.62, 36.5, 104, 26], [179, -42, -179, -45], [-155, 85, 160, 70], [12, -88, 110, -76],
+  ]) {
+    const [x, y, z] = orbitProject(lon, lat, cameraLon, cameraLat);
+    close(x*x+y*y+z*z, 1);
+    assert.ok(z > 0);
+    const [a, b] = orbitUnproject(x, y, z, cameraLon, cameraLat);
+    close(wrapLongitude(a-lon), 0); close(b, lat);
+  }
+});
+test('front hemisphere, horizon and antipode produce distinct depths', () => {
+  assert.ok(orbitProject(104, 26, 104, 26)[2] > .999999);
+  assert.ok(Math.abs(orbitProject(90, 0, 0, 0)[2]) < 1e-8);
+  assert.ok(orbitProject(-76, -26, 104, 26)[2] < -.999999);
+  assert.equal(wrapLongitude(-358), 2);
+});

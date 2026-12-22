@@ -321,3 +321,33 @@ test('early street rendering stays within the visible shortlist and suspension s
   assert.equal(got.length,3);
   assert.equal(map.cache.has('10/20/30'),true);
 });
+
+import { flatScaleForOrbit, globeHandoffScale, placeFlatAnchor } from '../site/gesture.mjs';
+
+test('automatic globe handoff follows ground scale and accommodates narrow or software-limited views', () => {
+  assert.ok(globeHandoffScale(325,11)>6 && globeHandoffScale(325,11)<6.5);
+  assert.equal(globeHandoffScale(156,11),9.9);
+  assert.ok(globeHandoffScale(156,3.2)<3.2);
+  assert.ok(Math.abs(flatScaleForOrbit(1150,0)-flatScaleForOrbit(1150,60)-1)<1e-12);
+});
+
+test('projection handoff retains the same geographic point at the physical cursor in a resized stage', () => {
+  for(const geo of [[179.985,24],[-179.991,68],[12,-74]]) {
+    const x=581,y=431, width=1550,height=875,zoom=flatScaleForOrbit(2020,geo[1]);
+    const map=new FlatMap({});
+    map.resize(width,height,1);
+    map.setView(placeFlatAnchor(geo,x,y,width,height,zoom));
+    const point=map.project(geo[1],geo[0]);
+    assert.ok(Math.hypot(point.x-x,point.y-y)<1e-8);
+  }
+});
+
+test('flat offline detail uses the existing wrapped NASA tiles only inside the visible viewport', () => {
+  const renderer=new FlatMap({});
+  renderer.resize(960,650,1);
+  renderer.setView({lat:32,lon:179.95,zoom:6.1});
+  const entries=renderer.highLocalEntries(renderer.getViewport());
+  assert.ok(entries.length<=10 && entries.length>1);
+  assert.ok(entries.some(tile=>tile.id%20===0)&&entries.some(tile=>tile.id%20===19));
+  assert.ok(entries.every(tile=>tile.top>=0&&tile.bottom<=650&&tile.x0>=0&&tile.x1<=960));
+});

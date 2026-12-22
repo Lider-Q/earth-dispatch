@@ -1,4 +1,5 @@
 import { orbitUnproject, wrapLongitude } from './orbit.mjs';
+import { FLAT_MAX_LAT, flatMercator, flatGeographic, flatWorldSize } from './flat-map.mjs';
 
 const toRad = Math.PI / 180;
 const gClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -35,4 +36,18 @@ export function placeOrbitAnchor(geo, x, y, geometry, oldLat) {
     : gClamp(poles[0], -90, 90);
   const lon = wrapLongitude(geo[0] - Math.atan2(u, z*Math.cos(lat*toRad) - v*Math.sin(lat*toRad)) / toRad);
   return [lon, lat];
+}
+
+const globeEarthRadius = 6378137;
+export function globeHandoffScale(baseRadius, cap) {
+  // Approximately 3.15 km/CSS px at the spherical center. A narrow
+  // viewport or a software renderer can use its natural limit earlier.
+  return Math.min(cap * .9, Math.max(4.7, globeEarthRadius / (Math.max(1,baseRadius) * 3150)));
+}
+export function flatScaleForOrbit(radius, latitude) {
+  return Math.log2(Math.max(256,2*Math.PI*radius*Math.cos(gClamp(latitude,-FLAT_MAX_LAT,FLAT_MAX_LAT)*toRad))/256);
+}
+export function placeFlatAnchor(geo, x, y, width, height, zoom) {
+  const {x:u,y:v}=flatMercator(geo[1],geo[0]), world=flatWorldSize(zoom);
+  return {...flatGeographic(u+(width/2-x)/world,v+(height/2-y)/world), zoom};
 }

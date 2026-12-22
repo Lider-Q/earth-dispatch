@@ -543,3 +543,15 @@ option{color:#f1f6ff;background:#102138}
 @media(max-width:820px){
   .workspace[data-map-experience=flat][data-news-open=true] :is(.zoom,.camera-readout){visibility:hidden}
 }
+
+/* Preserve the previous globe layer during the short projection hand-off.
+   The SVG input/markers and HUD stay above both surfaces, never blocked. */
+#world-map{z-index:1;touch-action:none}
+.map-window[data-handoff=true] :is(#globe-pixels,#globe-hd):not([hidden]){
+  display:block;z-index:1;inset:auto;left:var(--handoff-x);top:var(--handoff-y);
+  width:var(--handoff-width);height:var(--handoff-height);pointer-events:none
+}
+#map-handoff-status{position:absolute;z-index:4;inset-block-start:82px;left:50%;transform:translateX(-50%);pointer-events:none;
+  width:max-content;max-width:min(75%,335px);text-align:center;background:#102238eb;color:#f1f7ff;
+  border:1px solid #879eb760;border-radius:11px;padding:7px 11px;font-size:.77rem;line-height:1.4;box-shadow:0 4px 14px #0d1b3335}
+@media(prefers-reduced-motion:reduce){.map-window[data-view=flat][data-handoff=true] :is(#globe-pixels,#globe-hd){display:none}}

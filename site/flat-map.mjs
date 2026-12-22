@@ -1,6 +1,7 @@
 /** Flat, wrapping Web Mercator stage. Offline: NASA Blue Marble; opt-in: OpenFreeMap vectors. */
 import { mapPlaces } from './place-data.mjs';
 import { placeName } from './place-finder.mjs';
+import { DETAIL_COLS, DETAIL_ROWS, DETAIL_SIZE, DETAIL_PAD } from './globe-detail.mjs';
 export const FLAT_MAX_LAT = 85.0511287798066;
 export const FLAT_MIN_ZOOM = 0;
 export const FLAT_MAX_ZOOM = 18;
@@ -201,6 +202,7 @@ export class FlatMap {
     this.open = false; this.stationaryAt = 0; this.retryAfter = 0;
     this.suspended=false;this.earlyTries=0;this.earlyNext=0;this.earlyActive=new Set();
     this.earlyReady=new Set();this.firstEarlyVisible=0;this.textureToken=0;
+    this.localDetail=new Map();this.localWanted=new Set();this.localPending=new Set();this.localFailed=new Set();
   }
   resize(width, height, pixelRatio = 1) {
     const w = Math.max(1, width), h = Math.max(1, height);
@@ -295,7 +297,7 @@ export class FlatMap {
   setSuspended(suspended) {
     if(Boolean(suspended)===this.suspended)return;
     this.suspended=Boolean(suspended);
-    if(this.suspended){this.epoch++;this.stopRequests();}
+    if(this.suspended){this.epoch++;this.stopRequests();this.localWanted.clear();}
   }
   destroy() { this.setOnline(false); this.textureToken++;this.texture = null; this.source = null; }
   getViewport() {
@@ -325,6 +327,74 @@ export class FlatMap {
           ctx.drawImage(this.source,sx,sy,span,end-sy,left,y,right-left,down-y);
         }
       }
+    }
+  }
+  highLocalEntries({size,ox,oy}) {
+    const choices=[];
+    const width=size/DETAIL_COLS;
+    const first=Math.floor(-ox/width), last=Math.ceil((this.width-ox)/width);
+    for(let row=0;row<DETAIL_ROWS;row++){
+      const north=90-180*row/DETAIL_ROWS,south=north-180/DETAIL_ROWS;
+      const a=oy+flatMercator(north,0).y*size,b=oy+flatMercator(south,0).y*size;
+      const top=Math.max(a,0),bottom=Math.min(b,this.height);
+      if(bottom<=top)continue;
+      for(let col=first;col<last;col++){
+        const left=ox+col*width,x0=Math.max(left,0),x1=Math.min(left+width,this.width);
+        const id=row*DETAIL_COLS+((col%DETAIL_COLS)+DETAIL_COLS)%DETAIL_COLS;
+        const priority=(left+width/2-this.width/2)**2+((a+b)/2-this.height/2)**2;
+        choices.push({id,north,x0,x1,left,top,bottom,width,priority});
+      }
+    }
+    return choices.sort((a,b)=>a.priority-b.priority).slice(0,10);
+  }
+  drawHighLocal(viewport) {
+    // The same offline NASA detail set used by the globe, not street tiles.
+    if(this.zoom<5.35||this.online&&this.status==='online'){
+      this.localWanted.clear();this.canvas.setAttribute('data-flat-detail','0');return;
+    }
+    const {oy,size}=viewport;
+    const entries=this.highLocalEntries(viewport);
+    this.localWanted=new Set(entries.map(e=>e.id));
+    let rendered=0;
+    for(const t of entries){
+      const image=this.localDetail.get(t.id);
+      if(!image)continue;
+      rendered++;
+      this.localDetail.delete(t.id);this.localDetail.set(t.id,image);
+      const sx=DETAIL_PAD+(t.x0-t.left)*DETAIL_SIZE/t.width;
+      const sw=(t.x1-t.x0)*DETAIL_SIZE/t.width;
+      const sy=py=>DETAIL_PAD+(t.north-flatGeographic(0,(py-oy)/size).lat)*DETAIL_SIZE/(180/DETAIL_ROWS);
+      for(let y=t.top;y<t.bottom;y+=10){
+        const y2=Math.min(t.bottom,y+10),start=sy(y),stop=sy(y2);
+        if(stop>start)this.ctx.drawImage(image,sx,start,sw,stop-start,t.x0,y,t.x1-t.x0+.27,y2-y+.27);
+      }
+    }
+    this.canvas.setAttribute('data-flat-detail',String(rendered));
+    this.loadHighLocal();
+  }
+  loadHighLocal() {
+    if(this.suspended)return;
+    for(const id of this.localWanted){
+      if(this.localPending.size>=2)break;
+      if(this.localDetail.has(id)||this.localPending.has(id)||this.localFailed.has(id))continue;
+      this.localPending.add(id);
+      void (async()=>{
+        try{
+          const art=new Image(),blob=document.getElementById('detail-tile-'+id);art.decoding='async';art.fetchPriority='low';
+          art.src=blob?'data:image/webp;base64,'+blob.content.textContent.trim():'./assets/detail/'+String(id).padStart(3,'0')+'.webp';
+          await art.decode();
+          if(art.width!==DETAIL_SIZE+2*DETAIL_PAD||art.height!==art.width)throw Error('Unexpected detail tile size');
+          if(this.localWanted.has(id)&&!this.suspended){
+            this.localDetail.set(id,art);
+            while(this.localDetail.size>10)this.localDetail.delete(this.localDetail.keys().next().value);
+          }
+        }catch {this.localFailed.add(id);}
+        finally{
+          this.localPending.delete(id);
+          if(this.localWanted.has(id)&&!this.suspended)this.wake(15);
+          else this.loadHighLocal();
+        }
+      })();
     }
   }
   streetTiles({ size, ox, oy }) {
@@ -435,6 +505,7 @@ export class FlatMap {
     ctx.setTransform(this.canvas.width / this.width, 0, 0, this.canvas.height / this.height, 0, 0);
     const viewport = this.getViewport();
     this.paintOffline(viewport);
+    this.drawHighLocal(viewport);
     if (!this.online) {
       this.canvas.setAttribute('data-street-tiles','0');this.canvas.setAttribute('data-street-placeholders','0');
       this.paintOfflinePlaces();return;

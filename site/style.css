@@ -533,3 +533,13 @@ option{color:#f1f6ff;background:#102138}
   .map-window[data-view=globe] .view-tools{inset-block-start:66px;gap:6px}
   .map-window[data-view=globe] .view-choice button{padding-inline:9px;font-size:.78rem;min-height:43px}
 }
+
+.workspace[data-map-experience=flat] #dispatch-drawer{background:#111d2df8;backdrop-filter:blur(10px)}
+@media(min-width:821px){
+  .workspace[data-map-experience=flat][data-news-open=true] .zoom,
+  .workspace[data-map-experience=flat][data-news-open=true] .camera-readout{right:396px;left:auto}
+  [dir=rtl] .workspace[data-map-experience=flat][data-news-open=true] :is(.zoom,.camera-readout){left:396px;right:auto}
+}
+@media(max-width:820px){
+  .workspace[data-map-experience=flat][data-news-open=true] :is(.zoom,.camera-readout){visibility:hidden}
+}

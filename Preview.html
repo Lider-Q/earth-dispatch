@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MQDTDTufbcNs/N2IDni/sj7I2mcrku6ZzAKUC79YX2g='; style-src 'sha256-Hf2LAsbDC3tiRIj9JUr5ZgrX60GFaoUxoPvPBqTQkno='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MQDTDTufbcNs/N2IDni/sj7I2mcrku6ZzAKUC79YX2g='; style-src 'sha256-l+/l+8YlZAQpJUlm17iaDV5jxahZ6C0iTO6jTDnXOXs='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Earth Dispatch</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJlYXJ0aCIgeDE9IjgiIHkxPSI5IiB4Mj0iMzQiIHkyPSIzOSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiNhNmViZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzNzdjZWUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KICA8Y2lyY2xlIGN4PSIyMyIgY3k9IjI0IiByPSIxNi41IiBmaWxsPSJ1cmwoI2VhcnRoKSIvPgogIDxwYXRoIGQ9Ik04IDMxIFEyMSAzMyAzOSAxNiBMNDAgMjEgUTI5IDMzIDExIDM1WiIgZmlsbD0iIzA2MTAyMSIvPgogIDxwYXRoIGQ9Ik05IDIyIEMtOSAzOSAxOSA0MCAzOCAyMSBDNDYgMTMgNDYgOSAzNyAxMSIgc3Ryb2tlPSIjZjJmYmZmIiBzdHJva2Utd2lkdGg9IjIuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzciIGN5PSIxMSIgcj0iMy4zIiBmaWxsPSIjZmZkNmFjIi8+Cjwvc3ZnPgo=" type="image/svg+xml">
 <style>:root{
@@ -542,6 +542,16 @@ option{color:#f1f6ff;background:#102138}
 @media(max-width:670px){
   .map-window[data-view=globe] .view-tools{inset-block-start:66px;gap:6px}
   .map-window[data-view=globe] .view-choice button{padding-inline:9px;font-size:.78rem;min-height:43px}
+}
+
+.workspace[data-map-experience=flat] #dispatch-drawer{background:#111d2df8;backdrop-filter:blur(10px)}
+@media(min-width:821px){
+  .workspace[data-map-experience=flat][data-news-open=true] .zoom,
+  .workspace[data-map-experience=flat][data-news-open=true] .camera-readout{right:396px;left:auto}
+  [dir=rtl] .workspace[data-map-experience=flat][data-news-open=true] :is(.zoom,.camera-readout){left:396px;right:auto}
+}
+@media(max-width:820px){
+  .workspace[data-map-experience=flat][data-news-open=true] :is(.zoom,.camera-readout){visibility:hidden}
 }
 </style>
 </head>

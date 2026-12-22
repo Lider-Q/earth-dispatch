@@ -32,16 +32,17 @@ def build():
     }
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
-    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "place-data.mjs", "place-finder.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "region-pack.mjs", "region-actions.mjs", "globe-gl.mjs", "orbit.mjs", "gesture.mjs", "flat-map.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
+    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "place-data.mjs", "place-finder.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "region-pack.mjs", "region-actions.mjs", "globe-gl.mjs", "orbit.mjs", "gesture.mjs", "street-vector.mjs", "street-decode.mjs", "flat-map.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
         source = (SITE / file).read_text(encoding="utf-8")
         source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
+        source = re.sub(r"^export \{.*?\} from .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export ", "", source, flags=re.M)
         script += source + "\n"
     if "</script" in script.lower() or "</style" in style.lower():
         raise ValueError("embedded asset would terminate a raw HTML element")
     icon = "data:image/svg+xml;base64," + b64encode((SITE / "assets" / "brand.svg").read_bytes()).decode("ascii")
     policy = ("default-src 'none'; script-src " + csp_hash(script) + "; style-src " + csp_hash(style)
-              + "; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; object-src 'none'; base-uri 'none'; form-action 'none'")
+              + "; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'")
     html = re.sub(r'(<meta http-equiv="Content-Security-Policy" content=")[^"]*(">)',
                   lambda found: found[1] + policy + found[2], html, count=1)
     html = html.replace('href="assets/brand.svg"', 'href="' + icon + '"').replace('src="assets/brand.svg"', 'src="' + icon + '"')
@@ -61,6 +62,13 @@ def build():
     for name, filename in (("globe-overview", "globe-overview.webp"), ("globe-texture", "blue-marble.jpg")):
         art = b64encode((SITE / "assets" / filename).read_bytes()).decode("ascii")
         flat += f'<template id="{name}">{art}</template>\n'
+    worker_parts = []
+    for filename in ("street-vector.mjs", "street-worker.mjs"):
+        code = (SITE / filename).read_text(encoding="utf-8")
+        code = re.sub(r"^import .*?;\n", "", code, flags=re.M)
+        worker_parts.append(re.sub(r"^export ", "", code, flags=re.M))
+    worker_bytes = b64encode("\n".join(worker_parts).encode("utf-8")).decode("ascii")
+    flat += f'<template id="street-decoder-source">{worker_bytes}</template>\n'
     # Inert DOM until a camera needs a specific tile; no script/base64 parse at boot.
     regional = (SITE / "assets" / "regional" / "wuxi-s2-2016.jpg").read_bytes()
     local_pack = f'<template id="regional-wuxi">{b64encode(regional).decode("ascii")}</template>\n'

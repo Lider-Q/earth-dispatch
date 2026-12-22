@@ -76,11 +76,20 @@ export class PlanetPixels {
     requestAnimationFrame(()=>requestAnimationFrame(()=>void this.initGpu()));
     if(!quick)return;
     const decodeFull=()=>void full().then(art=>{
-      const install=()=>{
+      const install=async()=>{
         if(!this.gpuSettled||this.busy()){setTimeout(install,120);return;}
-        // A measured per-stripe GPU upload introduced more long frame gaps on
-        // this renderer than a single idle swap, so retain one complete upload.
-        this.useImage(art,true);this.repaint();
+        const gpu=this.gpu;
+        let staged=false;
+        if(gpu) try{staged=await gpu.uploadReadyImage(art,this.busy);}catch{}
+        if(staged&&gpu===this.gpu) {
+          this.decoded=art;this.fullTexture=true;this.canvas.setAttribute('data-refinement','gpu-fence');this.describeTexture();this.repaint();return;
+        }
+        // Fall back to the legacy idle path if a driver lacks the optional fence.
+        const legacy=()=>{
+          if(this.busy()){setTimeout(legacy,120);return;}
+          this.canvas.setAttribute('data-refinement','fallback');this.useImage(art,true);this.repaint();
+        };
+        legacy();
       };
       if(typeof requestIdleCallback==='function')requestIdleCallback(install,{timeout:850});
       else setTimeout(install,100);

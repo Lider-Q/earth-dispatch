@@ -38,6 +38,8 @@ class OfflineBuild(unittest.TestCase):
         parsed.feed(result)
         self.assertIn(csp_hash(parsed.data["style"]), parsed.csp)
         self.assertIn(csp_hash(parsed.data["script"]), parsed.csp)
+        self.assertIn("worker-src blob:", parsed.csp)
+        self.assertIn('<template id="street-decoder-source">', result)
         connect = [d.strip() for d in parsed.csp.split(";") if d.strip().startswith("connect-src")]
         self.assertEqual(connect, ["connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org"])
         self.assertIn('<template id="regional-wuxi">/9j/', result)

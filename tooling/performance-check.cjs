@@ -7,7 +7,7 @@ const exe=process.env.EARTH_BROWSER||'C:/Program Files/Google/Chrome/Application
 const root=path.resolve(__dirname,'..');
 const repeats=Math.max(1,Math.min(5,Number(process.env.EARTH_REPEATS)||1)), dir=path.resolve(root,'.release','performance');
 fs.mkdirSync(dir,{recursive:true});
-const file=pathToFileURL(path.resolve(root,noNet?'Preview.html':'Open-Online.html')).href;
+const entrance=folder=>pathToFileURL(path.resolve(folder,noNet?'Preview.html':'Open-Online.html')).href;
 const q=(a,p)=>{a=[...a].sort((a,b)=>a-b);return a.length?+a[Math.ceil(a.length*p)-1].toFixed(2):null;};
 const stats=a=>({count:a.length,p50:q(a,.5),p95:q(a,.95),over50:a.filter(n=>n>50).length,max:q(a,1)});
 const f=v=>Buffer.from(v);
@@ -33,7 +33,7 @@ const details=async p=>p.evaluate(()=>{
  cx:+hit.getAttribute('cx'),cy:+hit.getAttribute('cy'),online:f.dataset.streetTiles||0,mode:f.dataset.basemap,
  renderer:d.querySelector('#globe-pixels').dataset.renderer};
 });
-async function run(b){
+async function run(b,file){
  const p=await b.newPage({viewport:narrow?{width:390,height:844}:{width:1707,height:960},deviceScaleFactor:narrow?2:1.5,isMobile:narrow,hasTouch:narrow});
  const error=[],network=[];
  p.on('pageerror',e=>error.push(e.message));p.on('request',r=>{if(r.url().startsWith('https:'))network.push(r.url());});
@@ -102,6 +102,8 @@ async function run(b){
   await p.locator('#place-search').fill('Paris');await p.locator('#place-search').press('Enter');
   if(!noNet)await p.waitForFunction(()=>+document.querySelector('#flat-pixels').dataset.streetTiles>0,null,{timeout:14000});
   await wait(300);
+  const worker=await p.locator('#flat-pixels').getAttribute('data-street-decoder');
+  const refinement=await p.locator('#globe-pixels').getAttribute('data-refinement');
   state=await details(p);rect=await box();x=Math.round(rect.x+rect.width*.55);y=Math.round(rect.y+rect.height*.45);
   await mark('flatPan');await p.mouse.move(x,y);await p.mouse.down();
   for(let i=1;i<=105;i++){await p.mouse.move(x+Math.sin(i/26)*140,y+Math.sin(i/22)*88);await wait(9);}
@@ -118,7 +120,7 @@ async function run(b){
   for(let i=0;i<8;i++){await p.mouse.wheel(0,82);await wait(16);}
   await wait(350);await mark('done');
   const data=await p.evaluate(()=>({...__PERF,set:undefined}));
-  const result={u,fixture,narrow,noNet,initialRenderer:state.renderer,readyWall,startup:data.startup,long:data.long,requests:network.length,crossed,errors:error,phases:{}};
+  const result={u,fixture,narrow,noNet,worker,refinement,initialRenderer:state.renderer,readyWall,startup:data.startup,long:data.long,requests:network.length,crossed,errors:error,phases:{}};
   for(const k of ['boot','spin','globeDrag','forward','networkWait','flatPan','flatZoom','reverse']){
    const v=data.visual.filter(([tag])=>tag===k).map(([,t])=>t);
    result.phases[k]={raf:stats(data.raf.filter(([tag])=>tag===k).map(([,dt])=>dt)),
@@ -133,9 +135,17 @@ async function run(b){
  const b=await chromium.launch({headless:!args.includes('--visible'),executablePath:exe,args:process.platform==='win32'?['--enable-gpu','--use-angle=d3d11']:[]});
  try{
   const s=await b.newBrowserCDPSession(), {gpu}=await s.send('SystemInfo.getInfo');
-  const result={tag,exe,renderer:gpu?.auxAttributes?.glRenderer,runs:[]};
-  for(let i=0;i<repeats;i++){const runData=await run(b);result.runs.push(runData);console.log(JSON.stringify(runData));}
-  fs.writeFileSync(path.join(dir,tag+'-'+(narrow?'narrow':noNet?'offline':fixture?'fixture':'live')+'.json'),JSON.stringify(result,null,2));
-  console.log(JSON.stringify({tag,renderer:result.renderer,total:result.runs.length}));
+  const renderer=gpu?.auxAttributes?.glRenderer;
+  const groups=[{tag,folder:root,exe,renderer,runs:[]}];
+  if(process.env.EARTH_BASELINE)groups.unshift({tag:tag+'-baseline',folder:process.env.EARTH_BASELINE,exe,renderer,runs:[]});
+  for(let i=0;i<repeats;i++){
+    const order=i%2?[...groups].reverse():groups;
+    for(const group of order){const runData=await run(b,entrance(group.folder));group.runs.push(runData);console.log(JSON.stringify(runData));}
+  }
+  for(const result of groups){
+    const {folder,...publicData}=result;
+    fs.writeFileSync(path.join(dir,result.tag+'-'+(narrow?'narrow':noNet?'offline':fixture?'fixture':'live')+'.json'),JSON.stringify(publicData,null,2));
+    console.log(JSON.stringify({tag:result.tag,renderer:result.renderer,total:result.runs.length}));
+  }
  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

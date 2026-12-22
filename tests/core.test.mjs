@@ -433,3 +433,38 @@ test('the street boundary is shared in both directions, apart from negligible no
   assert.ok(projectionOut(edge*1.00002,edge)&&!projectionIn(edge*1.00002,edge));
   assert.ok(projectionIn(edge*.99998,edge)&&!projectionOut(edge*.99998,edge));
 });
+
+import { StreetDecodeQueue } from '../site/street-decode.mjs';
+
+test('a large street tile transfers only bytes, and canceled worker results are ignored', async () => {
+  const oldWorker=globalThis.Worker,oldDoc=globalThis.document,oldLocation=globalThis.location;
+  let handle;
+  class SurfaceWorker extends EventTarget {
+    constructor(url,options){super();handle=this;this.url=url.href;this.options=options;}
+    postMessage(message,transfer){this.message=message;this.transfer=transfer;}
+    terminate(){this.stopped=true;}
+  }
+  globalThis.Worker=SurfaceWorker;
+  globalThis.document={getElementById:()=>null};
+  globalThis.location=new URL('https://example.test/earth/index.html');
+  const q=new StreetDecodeQueue();
+  try {
+    const signal=new AbortController(),data=new Uint8Array(12_010);
+    const first=q.decode(data,signal.signal);
+    assert.equal(handle.url,'https://example.test/earth/street-worker.mjs');
+    assert.deepEqual(Object.keys(handle.message),['id','bytes']);
+    assert.equal(handle.transfer[0],handle.message.bytes.buffer);
+    assert.notEqual(handle.message.bytes.buffer,data.buffer);
+    const id=handle.message.id;
+    signal.abort();await assert.rejects(first,/canceled/);
+    assert.equal(q.jobs.size,0);
+    handle.dispatchEvent(new MessageEvent('message',{data:{id,parsed:{}}}));
+    const second=q.decode(data,new AbortController().signal);
+    handle.dispatchEvent(new MessageEvent('message',{data:{id:handle.message.id,parsed:{place:[]}}}));
+    assert.deepEqual(await second,{place:[]});
+  } finally {
+    q.dispose();
+    globalThis.Worker=oldWorker;globalThis.document=oldDoc;globalThis.location=oldLocation;
+  }
+  assert.ok(handle.stopped);
+});

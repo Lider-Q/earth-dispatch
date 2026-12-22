@@ -2,6 +2,9 @@
 import { mapPlaces } from './place-data.mjs';
 import { placeName } from './place-finder.mjs';
 import { DETAIL_COLS, DETAIL_ROWS, DETAIL_SIZE, DETAIL_PAD } from './globe-detail.mjs';
+import { StreetDecodeQueue } from './street-decode.mjs';
+import { decodeFlatVectorTile, fmMaxBytes } from './street-vector.mjs';
+export { decodeFlatVectorTile } from './street-vector.mjs';
 export const FLAT_MAX_LAT = 85.0511287798066;
 export const FLAT_MIN_ZOOM = 0;
 export const FLAT_MAX_ZOOM = 18;
@@ -43,11 +46,6 @@ export function flatGeographic(x, y) {
     lon: fmWrap(x) * 360 - 180
   };
 }
-const fmLayers = Object.freeze({
-  landcover: 0, landuse: 1, park: 2, water: 3, waterway: 4, boundary: 5,
-  building: 6, aeroway: 7, transportation: 8, place: 9, water_name: 10, transportation_name: 11
-});
-const fmMaxBytes = 2 * 1024 * 1024;
 const fmCacheLimit = 56;
 const fmActiveLimit = 4;
 const fmEarlyLimit = 18;
@@ -56,120 +54,6 @@ const fmStreetFadeMs = 165;
 const fmStreetPendingOpacity = .84;
 const fmText = new TextDecoder();
 
-class FmPbf {
-  constructor(bytes) { this.bytes = bytes; this.at = 0; }
-  v() {
-    let value = 0, scale = 1;
-    for (let n = 0; n < 10 && this.at < this.bytes.length; n++) {
-      const byte = this.bytes[this.at++];
-      value += (byte & 127) * scale;
-      if (!(byte & 128)) {
-        if (!Number.isSafeInteger(value)) throw Error('invalid vector tile integer');
-        return value;
-      }
-      scale *= 128;
-    }
-    throw Error('invalid vector tile varint');
-  }
-  slice(length = this.v()) {
-    if (length > this.bytes.length - this.at) throw Error('truncated vector tile');
-    const bytes = this.bytes.subarray(this.at, this.at + length);
-    this.at += length;
-    return bytes;
-  }
-  skip(w) {
-    if (w === 0) this.v();
-    else if (w === 1) this.slice(8);
-    else if (w === 2) this.slice();
-    else if (w === 5) this.slice(4);
-    else throw Error('invalid vector tile wire type');
-  }
-  fields(fn) {
-    while (this.at < this.bytes.length) {
-      const key = this.v(), field = Math.floor(key / 8), wire = key % 8;
-      if (!field) throw Error('invalid vector tile field');
-      if (!fn(field, wire)) this.skip(wire);
-    }
-  }
-}
-function fmValue(bytes) {
-  let value;
-  const reader = new FmPbf(bytes);
-  reader.fields((f, w) => {
-    if (f === 1 && w === 2) value = fmText.decode(reader.slice());
-    else if ([4, 5, 6, 7].includes(f) && w === 0) value = reader.v();
-    else return false;
-    return true;
-  });
-  return value;
-}
-function fmZigZag(value) { return value % 2 ? -(value + 1) / 2 : value / 2; }
-function fmGeometry(bytes, extent, type, budget) {
-  const r = new FmPbf(bytes), paths = [];
-  let x = 0, y = 0, path;
-  while (r.at < r.bytes.length) {
-    const command = r.v(), id = command % 8, count = Math.floor(command / 8);
-    if (!count || count > 50_000 || (id !== 1 && id !== 2 && id !== 7)) throw Error('invalid vector geometry');
-    if (id === 7) {
-      if (count !== 1 || !path || type !== 3) throw Error('invalid polygon ring');
-      continue; // Canvas closes the ring when filling.
-    }
-    budget.points -= count;
-    if (budget.points < 0) throw Error('vector tile geometry limit exceeded');
-    for (let i = 0; i < count; i++) {
-      x += fmZigZag(r.v()); y += fmZigZag(r.v());
-      if (Math.abs(x) > 8 * extent || Math.abs(y) > 8 * extent) throw Error('vector point out of tile bounds');
-      if (id === 1) { path = []; paths.push(path); }
-      if (!path) throw Error('vector line starts without an anchor');
-      path.push(x / extent, y / extent);
-    }
-  }
-  return paths;
-}
-export function decodeFlatVectorTile(bytes) {
-  if (!(bytes instanceof Uint8Array) || bytes.length > fmMaxBytes) throw Error('oversize or invalid vector tile');
-  const r = new FmPbf(bytes), layers = Object.create(null), budget = { points: 155_000 };
-  r.fields((field, wire) => {
-    if (field !== 3 || wire !== 2) return false;
-    const layer = new FmPbf(r.slice()), keys = [], values = [], packed = [];
-    let name, extent = 4096;
-    layer.fields((f, w) => {
-      if (f === 1 && w === 2) name = fmText.decode(layer.slice());
-      else if (f === 2 && w === 2) packed.push(layer.slice());
-      else if (f === 3 && w === 2) keys.push(fmText.decode(layer.slice()));
-      else if (f === 4 && w === 2) values.push(fmValue(layer.slice()));
-      else if (f === 5 && w === 0) extent = layer.v();
-      else return false;
-      return true;
-    });
-    if (!Object.hasOwn(fmLayers, name) || !extent || extent > 65_536) return true;
-    if (packed.length > 20_000) throw Error('vector tile feature limit exceeded');
-    const features = [];
-    for (const packedFeature of packed) {
-      const feature = new FmPbf(packedFeature), attrs = Object.create(null);
-      let type, geometry;
-      feature.fields((f, w) => {
-        if (f === 2 && w === 2) {
-          const tags = new FmPbf(feature.slice());
-          while (tags.at < tags.bytes.length) {
-            const key = keys[tags.v()], val = values[tags.v()];
-            if (key && (/^name(?::[a-zA-Z\-]+)?$/.test(key) ||
-                ['class', 'subclass', 'rank', 'admin_level', 'disputed', 'brunnel'].includes(key))) {
-              attrs[key] = typeof val === 'string' ? val.slice(0, 180) : val;
-            }
-          }
-        } else if (f === 3 && w === 0) type = feature.v();
-        else if (f === 4 && w === 2) geometry = feature.slice();
-        else return false;
-        return true;
-      });
-      if (geometry && type >= 1 && type <= 3) features.push({ type, attrs, paths: fmGeometry(geometry, extent, type, budget) });
-    }
-    layers[name] = features;
-    return true;
-  });
-  return layers;
-}
 async function fmLimited(response, limit) {
   if (!response.body) throw Error('missing response stream');
   const reader = response.body.getReader(), parts = [];
@@ -233,7 +117,7 @@ export class FlatMap {
     this.onStatus = onStatus; this.status = 'offline';
     this.lat = 0; this.lon = 0; this.zoom = 0; this.width = 1; this.height = 1; this.ratio = 1;
     this.center = flatMercator(0, 0); this.locale = 'en'; this.texture = null;
-    this.labelWidths=new Map();
+    this.labelWidths=new Map();this.decoder=new StreetDecodeQueue();
     this.online = false; this.cache = new Map(); this.active = new Map(); this.raster = new Map();
     this.failed = new Map(); this.epoch = 0; this.tries = 0; this.consecutive = 0;
     this.tileJSON = null; this.tileLevel = 14;
@@ -331,6 +215,7 @@ export class FlatMap {
     const online = !!enabled;
     if (online === this.online) return;
     this.online = online;
+    if(!online)this.decoder.dispose();
     this.streetsSealed=false;this.streetsFadeAt=null;
     this.epoch++;
     this.stopRequests();
@@ -423,7 +308,7 @@ export class FlatMap {
         const left=ox+col*width,x0=Math.max(left,0),x1=Math.min(left+width,this.width);
         const id=row*DETAIL_COLS+((col%DETAIL_COLS)+DETAIL_COLS)%DETAIL_COLS;
         const priority=(left+width/2-this.width/2)**2+((a+b)/2-this.height/2)**2;
-        choices.push({id,north,x0,x1,left,top,bottom,width,priority});
+        choices.push({id,x0,x1,left,top,bottom,width,tileTop:a,tileHeight:b-a,priority});
       }
     }
     return choices.sort((a,b)=>a.priority-b.priority).slice(0,10);
@@ -433,7 +318,6 @@ export class FlatMap {
     if(this.zoom<5.35||streetBlend===1&&this.status==='online'){
       this.localWanted.clear();this.canvas.setAttribute('data-flat-detail','0');return;
     }
-    const {oy,size}=viewport;
     const entries=this.highLocalEntries(viewport);
     this.localWanted=new Set(entries.map(e=>e.id));
     let rendered=0;
@@ -444,17 +328,31 @@ export class FlatMap {
       this.localDetail.delete(t.id);this.localDetail.set(t.id,image);
       const sx=DETAIL_PAD+(t.x0-t.left)*DETAIL_SIZE/t.width;
       const sw=(t.x1-t.x0)*DETAIL_SIZE/t.width;
-      const sy=py=>DETAIL_PAD+(t.north-flatGeographic(0,(py-oy)/size).lat)*DETAIL_SIZE/(180/DETAIL_ROWS);
-      for(let y=t.top;y<t.bottom;y+=10){
-        const y2=Math.min(t.bottom,y+10),start=sy(y),stop=sy(y2);
-        if(stop>start)this.ctx.drawImage(image,sx,start,sw,stop-start,t.x0,y,t.x1-t.x0+.27,y2-y+.27);
-      }
+      const sy=(t.top-t.tileTop)*image.height/t.tileHeight,
+        sh=(t.bottom-t.top)*image.height/t.tileHeight;
+      this.ctx.drawImage(image,sx,sy,sw,sh,t.x0,t.top,t.x1-t.x0+.27,t.bottom-t.top+.27);
     }
     this.canvas.setAttribute('data-flat-detail',String(rendered));
     this.loadHighLocal();
   }
+  projectLocalArt(image,id) {
+    const north=90-180*Math.floor(id/DETAIL_COLS)/DETAIL_ROWS,south=north-180/DETAIL_ROWS;
+    const top=flatMercator(north,0).y,bottom=flatMercator(south,0).y,span=bottom-top;
+    const height=Math.max(1,Math.min(2160,Math.round(DETAIL_SIZE*DETAIL_COLS*span)));
+    const rendered=this.canvas.ownerDocument.createElement('canvas');
+    rendered.width=image.width;rendered.height=height;
+    const ctx=rendered.getContext('2d');
+    const source=y=>DETAIL_PAD+(north-flatGeographic(0,top+span*y/height).lat)*DETAIL_SIZE/(180/DETAIL_ROWS);
+    for(let a=0;a<height;a+=18){
+      const b=Math.min(height,a+18),src=source(a),next=source(b);
+      if(next>src)ctx.drawImage(image,0,src,image.width,next-src,0,a,image.width,b-a);
+    }
+    return rendered;
+  }
   loadHighLocal() {
     if(this.suspended)return;
+    const delay=this.stationaryAt-performance.now();
+    if(delay>0){this.wake(delay);return;}
     for(const id of this.localWanted){
       if(this.localPending.size>=2)break;
       if(this.localDetail.has(id)||this.localPending.has(id)||this.localFailed.has(id))continue;
@@ -465,8 +363,13 @@ export class FlatMap {
           art.src=blob?'data:image/webp;base64,'+blob.content.textContent.trim():'./assets/detail/'+String(id).padStart(3,'0')+'.webp';
           await art.decode();
           if(art.width!==DETAIL_SIZE+2*DETAIL_PAD||art.height!==art.width)throw Error('Unexpected detail tile size');
+          // Wait out a new gesture before doing the one-time projection. This
+          // work is never repeated per zoom frame; the old cached art stays sharp.
+          while(!this.suspended&&this.localWanted.has(id)&&performance.now()<this.stationaryAt) {
+            await new Promise(resolve=>setTimeout(resolve,Math.max(16,this.stationaryAt-performance.now())));
+          }
           if(this.localWanted.has(id)&&!this.suspended){
-            this.localDetail.set(id,art);
+            this.localDetail.set(id,this.projectLocalArt(art,id));
             while(this.localDetail.size>10)this.localDetail.delete(this.localDetail.keys().next().value);
           }
         }catch {this.localFailed.add(id);}
@@ -566,7 +469,9 @@ export class FlatMap {
         this.tileLevel = Number.isSafeInteger(info.maxzoom) ? fmBound(info.maxzoom, 0, 14) : 14;
         this.canvas?.setAttribute('data-street-metadata','ready');
       } else {
-        const layers = decodeFlatVectorTile(data);
+        const layers = await this.decoder.decode(data,control.signal);
+        if(epoch!==this.epoch||control.signal.aborted)return;
+        this.canvas?.setAttribute('data-street-decoder',this.decoder.worker?'worker':'local');
         this.cache.set(id, layers);
         if(early)this.earlyReady.add(id);
         while (this.cache.size > fmCacheLimit) {

@@ -6,7 +6,7 @@
 <meta name="application-version" content="1.5.0">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://tiles.maps.eox.at https://tiles.openfreemap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Earth Dispatch</title>
 <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -38,6 +38,7 @@
 </header>
 <main id="main">
   <div class="workspace" id="atlas" data-map-experience="globe" data-news-open="false">
+    <div id="map-stage-size" aria-hidden="true"></div>
     <section class="map-shell" aria-labelledby="map-title">
       <h2 id="map-title" class="sr" data-t="全球事件地图">World events</h2>
       <div class="map-window" id="map-window" data-view="globe">

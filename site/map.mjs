@@ -29,6 +29,7 @@ export class AtlasMap {
     this.handoffStatus=document.querySelector('#map-handoff-status');
     this.window = document.querySelector('#map-window');
     this.stage = document.querySelector('#atlas');
+    this.flatGauge=document.querySelector('#map-stage-size');
     this.news = document.querySelector('#map-news-toggle');
     this.newsClose = document.querySelector('#map-news-close');
     this.newsPanel = document.querySelector('#dispatch-drawer');
@@ -301,6 +302,10 @@ export class AtlasMap {
     if(this.pixels.ctx&&!this.pixels.decoded&&!this.noTerrain) {
       this.pendingView=mode;this.window.setAttribute('aria-busy','true');return;
     }
+    // Read the final viewport before writing view classes. A hidden gauge
+    // shares the map layout's CSS rules, avoiding a forced full layout right
+    // after changing the workspace at speed.
+    const targetRect=seam&&(mode==='globe'||this.wideGlobe?seam.from:this.flatGauge?.getBoundingClientRect?.());
     this.pendingView=null;this.window.removeAttribute('aria-busy');
     this.clearHandoff();
     const touch=seam&&this.contacts.size===2?[...this.contacts].map(([id,[x,y]])=>[
@@ -344,7 +349,7 @@ export class AtlasMap {
     else {this.hit.removeAttribute('hidden');if(!touch)this.flatHit.setAttribute('hidden','');}
     // Coalesce the CSS stage resize with the renderer hand-off rather than
     // presenting one frame at the old stage dimensions and one at the new.
-    const rect=this.svg.getBoundingClientRect?.();
+    const rect=targetRect?.width?targetRect:this.svg.getBoundingClientRect?.();
     this.mapRect=rect?.width?rect:null;
     if(rect?.width>0&&rect.height>0){this.width=rect.width;this.height=rect.height;}
     if(touch&&rect) {
@@ -377,7 +382,8 @@ export class AtlasMap {
       }
     }
     this.labelMap();
-    this.drawPoints();
+    if(seam)this.queuePaint(true);
+    else this.drawPoints();
   }
   announceProjection(key) {
     this.handoffStatus.textContent=t(key);

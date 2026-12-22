@@ -153,6 +153,55 @@ export class GlobeGL {
     this.width = texture.width; this.height = texture.height;
     this.canvas.hidden = false;
   }
+  async uploadReadyImage(image, inputBusy) {
+    const {gl}=this;
+    if(typeof createImageBitmap!=='function'||image.width>gl.getParameter(gl.MAX_TEXTURE_SIZE))return false;
+    const bitmap=await createImageBitmap(image);
+    let pending=null, fence=null, complete=false;
+    const step=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    const restore=()=>{
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.image);
+    };
+    try {
+      // Bitmap decoding/conversion can run while the interactive camera keeps
+      // using the current texture. Only submit when the user is not moving it.
+      while(inputBusy())await step(100);
+      if(gl.isContextLost())return false;
+      pending=gl.createTexture();
+      if(!pending)return false;
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,pending);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      gl.flush();
+      restore();
+      if(!fence)return false;
+      // A zero-time wait leaves the browser free to receive input and paint.
+      for(let i=0;i<160;i++){
+        if(gl.isContextLost())return false;
+        const state=gl.clientWaitSync(fence,0,0);
+        if(state===gl.WAIT_FAILED)return false;
+        if(state===gl.ALREADY_SIGNALED||state===gl.CONDITION_SATISFIED){complete=true;break;}
+        await step(8);
+      }
+      if(!complete||gl.getError()!==gl.NO_ERROR)return false;
+      while(inputBusy())await step(100);
+      if(gl.isContextLost())return false;
+      const old=this.image;
+      this.image=pending;pending=null;
+      this.width=image.width;this.height=image.height;
+      restore();gl.deleteTexture(old);
+      return true;
+    } finally {
+      if(fence)gl.deleteSync(fence);
+      if(pending)gl.deleteTexture(pending);
+      bitmap.close();
+    }
+  }
   draw(width, height, cx, cy, r, lon, lat, ratio, zoom=1, moving=false, active=moving) {
     const {gl, canvas, uniforms:u} = this;
     const w = Math.max(1,Math.round(width*ratio)), h = Math.max(1,Math.round(height*ratio));

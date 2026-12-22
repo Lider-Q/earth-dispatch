@@ -1,0 +1,112 @@
+const GLOBE_VERTEX = `#version 300 es
+in vec2 vertex;
+void main() { gl_Position = vec4(vertex, 0.0, 1.0); }
+`;
+const GLOBE_FRAGMENT = `#version 300 es
+precision highp float;
+uniform sampler2D terrain;
+uniform vec2 center;
+uniform vec2 pixelToSphere;
+uniform vec2 viewLat;
+uniform float viewLon;
+out vec4 color;
+void main() {
+  vec2 p = (gl_FragCoord.xy - center) * pixelToSphere;
+  float d = dot(p,p);
+  float z = sqrt(max(0.0,1.0-d));
+  float s = viewLat.x, c = viewLat.y;
+  float u = viewLon + atan(p.x, z*c - p.y*s) / 6.28318530718;
+  float v = 0.5 - asin(clamp(p.y*c + z*s,-1.0,1.0)) / 3.14159265359;
+  // For mip selection at the antimeridian, use the short derivative rather
+  // than the jump between +180° and -180°. Hardware wraps texture samples.
+  float ux = dFdx(u), uy = dFdy(u);
+  vec2 dx = vec2(ux-round(ux), dFdx(v));
+  vec2 dy = vec2(uy-round(uy), dFdy(v));
+  vec3 earth = textureGrad(terrain, vec2(u,v), dx, dy).rgb;
+  if (d >= 1.0) discard;
+  vec3 camera = vec3(p,z);
+  float sun = max(0.0, dot(camera,vec3(-.53,.59,.65)));
+  float light = .41 + .73*sun;
+  float rim = pow(1.0-z,3.0)*(.33+.80*sun);
+  float gloss = pow(max(0.0,dot(camera,vec3(-.15,.32,.936))),32.0)*.11;
+  float water = earth.b-earth.r > 19.0/255.0 ? gloss : 0.0;
+  float alpha = clamp((1.0-sqrt(d))/max(pixelToSphere.x,pixelToSphere.y)+.2,0.0,1.0);
+  color = vec4(earth * light + (vec3(14,97,160)*rim + vec3(8,70,130)*water + vec3(0,4,10))/255.0, alpha);
+}
+`;
+
+export function rasterRatio(width, height, dpr, gpu, moving) {
+  if (gpu) return Math.min(dpr || 1, 3, Math.sqrt(4800000 / (width*height)));
+  return moving ? Math.min(dpr || 1, 1.35, 790 / Math.min(width,height))
+    : Math.min(dpr || 1, 2.25, Math.sqrt(2100000 / (width*height)));
+}
+
+export class GlobeGL {
+  constructor(canvas) {
+    const gl = canvas?.getContext?.('webgl2', { alpha:true, premultipliedAlpha:false,
+      depth:false, stencil:false, antialias:false, powerPreference:'default', failIfMajorPerformanceCaveat:true });
+    if (!gl) throw new Error('WebGL2 unavailable');
+    this.canvas = canvas;
+    this.gl = gl;
+    const shader = (type, code) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s,code); gl.compileShader(s);
+      if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const vertex = shader(gl.VERTEX_SHADER,GLOBE_VERTEX), fragment = shader(gl.FRAGMENT_SHADER,GLOBE_FRAGMENT);
+    const program = gl.createProgram();
+    gl.attachShader(program,vertex); gl.attachShader(program,fragment);
+    gl.linkProgram(program);
+    gl.deleteShader(vertex); gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    const vertices = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const attr = gl.getAttribLocation(program,'vertex');
+    gl.enableVertexAttribArray(attr);
+    gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
+    this.uniforms = Object.fromEntries(['center','pixelToSphere','viewLat','viewLon','terrain']
+      .map(name => [name,gl.getUniformLocation(program,name)]));
+    this.image = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,this.image);
+    gl.uniform1i(this.uniforms.terrain,0);
+  }
+  load(image) {
+    const {gl} = this;
+    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    let texture = image;
+    if (image.width > max) {
+      texture = document.createElement('canvas');
+      texture.width=max; texture.height=Math.round(max*image.height/image.width);
+      texture.getContext('2d').drawImage(image,0,0,texture.width,texture.height);
+    }
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,texture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    const code = gl.getError();
+    if (code !== gl.NO_ERROR) throw new Error('Globe texture upload failed ('+code+')');
+    this.width = texture.width; this.height = texture.height;
+    this.canvas.hidden = false;
+  }
+  draw(width, height, cx, cy, r, lon, lat, ratio) {
+    const {gl, canvas, uniforms:u} = this;
+    const w = Math.max(1,Math.round(width*ratio)), h = Math.max(1,Math.round(height*ratio));
+    if (canvas.width !== w) canvas.width=w;
+    if (canvas.height !== h) canvas.height=h;
+    const xRatio=w/width,yRatio=h/height, m=lat*Math.PI/180;
+    gl.viewport(0,0,w,h);
+    gl.clearColor(0,0,0,0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(u.center,cx*xRatio,(height-cy)*yRatio);
+    gl.uniform2f(u.pixelToSphere,1/(r*xRatio),1/(r*yRatio));
+    gl.uniform2f(u.viewLat,Math.sin(m),Math.cos(m));
+    gl.uniform1f(u.viewLon,.5+lon/360);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+}

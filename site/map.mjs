@@ -18,7 +18,7 @@ export class AtlasMap {
     this.camera = document.querySelector('#map-camera');
     this.layer = document.querySelector('#map-markers');
     this.orbits = document.querySelector('#orbits');
-    this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'));
+    this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'), document.querySelector('#globe-hd'), () => this.paint());
     this.spin = document.querySelector('#spin-toggle');
     this.readout = document.querySelector('#orbit-coords');
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -109,6 +109,9 @@ export class AtlasMap {
     this.labelSpin();
     if (on) this.pan = null;
     this.schedule();
+    if (!on && this.pixels?.texture && !this.pan && !this.pointer && typeof requestAnimationFrame !== 'undefined') {
+      requestAnimationFrame(() => { if (!this.auto && !this.pan && !this.pointer) this.paint(); });
+    }
   }
   labelSpin() {
     this.spin.setAttribute('title', t(this.reduced.matches ? '根据系统已减少动态效果' : this.auto ? '暂停旋转' : '恢复旋转'));
@@ -128,7 +131,8 @@ export class AtlasMap {
   }
   frame(t) {
     this.raf = 0;
-    if (t - (this.last ?? 0) < (this.pan ? 25 : 46)) { this.schedule(); return; }
+    const gpuReady = Boolean(this.pixels?.gpu?.width);
+    if (t - (this.last ?? 0) < (this.pan || gpuReady ? 25 : 46)) { this.schedule(); return; }
     const dt = Math.min(t - (this.last ?? t), 75);
     this.last = t;
     if (this.pan) {
@@ -170,6 +174,7 @@ export class AtlasMap {
     if (this.pointer?.id !== e.pointerId) return;
     this.pointer = null;
     this.svg.classList.remove('dragging');
+    this.paint();
   }
   zoom(scale) {
     this.setSpin(false);
@@ -199,7 +204,7 @@ export class AtlasMap {
   setEvents(events, activeId) { this.events = events; this.id = activeId; this.drawPoints(); }
   paint() {
     const [cx, cy, r] = this.geometry();
-    this.pixels.draw(this.width, this.height, cx, cy, r, this.lon, this.lat);
+    this.pixels.draw(this.width, this.height, cx, cy, r, this.lon, this.lat, Boolean(this.auto || this.pan || this.pointer));
     this.camera.setAttribute('data-zoom', String(this.scale));
     const coords = Math.round(Math.abs(this.lat)) + '°' + (this.lat < 0 ? 'S' : 'N') + ' · ' +
       Math.round(Math.abs(this.lon)) + '°' + (this.lon < 0 ? 'W' : 'E');

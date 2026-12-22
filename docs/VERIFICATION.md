@@ -1,5 +1,14 @@
 # Verification · Earth Dispatch v1.4.0
 
+## Later worktree verification · sharper globe (no public release)
+
+- Local Windows Chrome 159.0.8154.110 and Edge 158.0.4370.45 loaded the actual `file://` preview. Comparison used the same 1550 × 950 viewport, DPR 1.5, and 26°N / 104°E at 1× and 3.2×. Terrain canvas grew from 953 × 760 to 1555 × 1241. Effective sphere diameter went from 605 to 980 px at 1× and from 940 to 3136 px at 3.2×, including the off-screen part of the zoomed sphere.
+- WebGL2 actually used NVIDIA GeForce RTX 4060 Laptop GPU via ANGLE/D3D11 in both browsers. At default zoom, actual canvas draw submissions over 2.5 s went from 20.7 to 32.8/s in Chrome and 20.4 to 32.8/s in Edge. These are short headless test measurements, not a monitor FPS claim or a guarantee on other devices.
+- With WebGL explicitly disabled, Chrome used the 4096 × 2048 Canvas fallback and returned to the high-resolution raster at rest (3158 px effective diameter at maximum zoom); rotation submitted 20.4 draws/s. Both file-mode browsers kept the 14-item Archive, Arabic direction, palette changes, zoom and same geographic center. The pages initiated zero HTTP(S) requests, and the single-file build remained reproducible.
+- Matched Windows screenshot crops show visible improvements in the land and coast edges. No physical mobile re-test, live collection, public release, tag change or push.
+
+## v1.4.0 · Appearance settings
+
 - 29 Python and 18 Node tests passed. Appearance cases cover persistence/recovery on invalid storage, reset without removing filters, previously packaged data flows, speed multipliers, independent pan interpolation and reduced-motion precedence. Accent and muted text contrast exceed 4.5:1 on themed surfaces for all presets and 64 extreme custom color pairs. This is not a comprehensive accessibility audit.
 - The self-contained HTML was staged in Chrome. Switching to Ember changed computed CSS colors immediately, while the terrain remained loaded. Coordinates changed at 4×; switching Off froze them. Custom accent/background and Off persisted across reload; defaults restored original deep blue and 1×. Archive still showed 14 records.
 - The open settings panel fit a 390 × 844 framed view (375 CSS pixels after the scrollbar) in all 11 languages without horizontal overflow, including Arabic right-to-left layout. Tested in desktop Chromium, not on physical mobile devices. No live data recollection or public deployment took place.

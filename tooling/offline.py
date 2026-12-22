@@ -30,7 +30,7 @@ def build():
     assets["texture"] = "data:image/jpeg;base64," + b64encode((SITE / "assets" / "blue-marble.jpg").read_bytes()).decode("ascii")
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
-    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "orbit.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
+    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "globe-gl.mjs", "orbit.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
         source = (SITE / file).read_text(encoding="utf-8")
         source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export ", "", source, flags=re.M)

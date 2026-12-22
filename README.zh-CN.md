@@ -8,6 +8,8 @@
 
 拖动地球看另一面，用 ＋／－ 放大缩小，或选中地球后按方向键。点右侧一条快讯，地球会停下并转向事发地；点亮点也能反查列表。带数字的亮点会展开相邻事件。手机首屏先显示地球，点「查看详情」看时间、精度与原文。国家、范围和未知位置只出现在列表；NASA EONET 点表示来源提供的近似观测位置，不是精确事发点。
 
+地球使用离线的 5400 × 2700 NASA 底图，支持时自动使用 WebGL2 硬件加速；没有硬件加速时，移动期间降低采样开销，停下恢复高清。
+
 ## 调转速和配色
 
 点击地球旁边的齿轮：可以关闭自动旋转，或选 0.4×、1×、2×、4×；1× 就是原来的速度。系统若启用「减少动态效果」，地球不会自动转。档位不会改变拖动和定位快讯的速度。
@@ -64,4 +66,4 @@ python -m tooling.offline          # 可复建 Preview.html
 | `tests/` | 离线合成用例、官方捕获样本及验证 |
 | `docs/` | 数据说明、部署和验证记录 |
 
-原创源码采用 [MIT](LICENSE)。地表影像来自 [NASA Blue Marble](https://svs.gsfc.nasa.gov/2915/)，非 MIT 代码，完整署名及变更说明见 [DATA.md](docs/DATA.md)。USGS 与日后接入的来源按各自权属和使用条款署名。没有新闻正文和配图入仓；没有部署、公开仓库或账号连接。
+原创源码采用 [MIT](LICENSE)。地表影像来自 [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/)，非 MIT 代码，完整署名及变更说明见 [DATA.md](docs/DATA.md)。USGS 与日后接入的来源按各自权属和使用条款署名。没有新闻正文和配图入仓；没有部署、公开仓库或账号连接。

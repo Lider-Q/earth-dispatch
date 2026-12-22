@@ -154,3 +154,12 @@ test('automatic orbit scales with speed without changing pan interpolation; redu
     assert.equal(one.auto,false);
   } finally { globalThis.document = oldDoc; }
 });
+
+import { rasterRatio } from '../site/globe-gl.mjs';
+test('globe raster honors native DPR with GPU and balances CPU motion versus still sharpness', () => {
+  assert.equal(rasterRatio(1037,827,1.5,true,true),1.5);
+  assert.equal(rasterRatio(1037,827,1.5,false,false),1.5);
+  assert.ok(rasterRatio(1037,827,1.5,false,true)<1);
+  const ratio=rasterRatio(3900,2100,3,true,false);
+  assert.ok(3900*2100*ratio*ratio<=4800000.001);
+});

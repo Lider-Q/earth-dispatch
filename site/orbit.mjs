@@ -1,3 +1,5 @@
+import { GlobeGL, rasterRatio } from './globe-gl.mjs';
+
 const RAD = Math.PI / 180;
 const TAU = Math.PI * 2;
 const limit = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -16,11 +18,21 @@ export function orbitUnproject(x, y, z, lon, lat) {
 }
 
 export class PlanetPixels {
-  constructor(canvas) {
+  constructor(canvas, hdCanvas, repaint) {
     this.canvas = canvas;
     this.ctx = canvas?.getContext?.('2d', { alpha: true }) ?? null;
     this.texture = null;
     this.rows = new Map();
+    try {
+      this.gpu = new GlobeGL(hdCanvas);
+      hdCanvas.addEventListener('webglcontextlost', () => {
+        hdCanvas.hidden = true;
+        this.gpu = null;
+        if (this.decoded) this.prepareFallback();
+        repaint();
+      });
+    } catch { /* No hardware WebGL2: use software sampling. */ }
+
   }
   async load() {
     if (!this.ctx) return;
@@ -28,15 +40,33 @@ export class PlanetPixels {
     image.decoding = 'async';
     image.src = globalThis.__EARTH_OFFLINE_BUNDLE__?.texture || './assets/blue-marble.jpg';
     await image.decode();
+    this.decoded = image;
+    if (this.gpu) {
+      try { this.gpu.load(image); return; }
+      catch { this.gpu.canvas.hidden = true; this.gpu = null; }
+    }
+    this.prepareFallback();
+  }
+  prepareFallback() {
+    if (this.texture || !this.ctx) return;
+    const image = this.decoded;
     const source = document.createElement('canvas');
-    source.width = image.width; source.height = image.height;
+    source.width = Math.min(4096, image.width);
+    source.height = Math.round(source.width * image.height / image.width);
     const ctx = source.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(image, 0, 0);
+    ctx.drawImage(image, 0, 0, source.width, source.height);
     this.texture = ctx.getImageData(0, 0, source.width, source.height);
   }
-  draw(width, height, cx, cy, radius, lon, lat) {
+  draw(width, height, cx, cy, radius, lon, lat, moving = false) {
     if (!this.ctx) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.45, 760 / Math.max(1, Math.min(width, height)));
+    const gpu = this.gpu?.width ? this.gpu : null;
+    const ratio = rasterRatio(width,height,window.devicePixelRatio,Boolean(gpu),moving);
+    const haloKey = [width,height,cx,cy,radius,ratio].join(':');
+    if (gpu && this.haloKey === haloKey) {
+      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio);
+      return;
+    }
+
     const fullW = Math.max(1, Math.round(width * ratio)), fullH = Math.max(1, Math.round(height * ratio));
     if (this.canvas.width !== fullW || this.canvas.height !== fullH) {
       this.canvas.width = fullW;
@@ -54,7 +84,19 @@ export class PlanetPixels {
     ctx.fillRect(Math.max(0, cx - radius * 1.30), Math.max(0, cy - radius * 1.30),
       Math.min(width, radius * 2.60), Math.min(height, radius * 2.60));
 
-    const edge = 2.014, size = Math.min(940, Math.max(160, Math.round(radius * edge * ratio)));
+    this.haloKey = gpu ? haloKey : '';
+    const edge = 2.014, size = Math.min(moving ? 960 : 3400, Math.max(160, Math.round(radius * edge * ratio)));
+    this.canvas.setAttribute('data-renderer', gpu ? 'webgl2' : 'canvas2d');
+    this.canvas.setAttribute('data-texture-size', gpu ? gpu.width + 'x' + gpu.height :
+      this.texture ? this.texture.width + 'x' + this.texture.height : 'pending');
+    this.canvas.setAttribute('data-render-diameter', String(gpu ? Math.round(radius * ratio * 2) : size));
+    this.canvas.setAttribute('data-render-scale', String(ratio));
+    if (gpu) {
+      this.rim(ctx,cx,cy,radius);
+      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio);
+      return;
+    }
+
     const dest = radius * edge;
     const visiblePixelRadius = size / edge;
     const texture = this.texture;
@@ -93,7 +135,7 @@ export class PlanetPixels {
           surface[base+6] = Math.min(1, (1 - Math.sqrt(d)) * visiblePixelRadius + .2) * 255;
         }
       }
-      frame = { sheet, paint, pixels, hit: hit.subarray(0,pos), values: surface, texX: new Float32Array(pos), texY: new Uint32Array(pos) };
+      frame = { sheet, paint, pixels, hit: hit.subarray(0,pos), values: surface, texX: new Float32Array(pos), texY: new Float32Array(pos) };
       this.rows.set(key, frame);
     }
     const { sheet, paint, pixels, hit, values } = frame;
@@ -104,7 +146,7 @@ export class PlanetPixels {
       for (let v=0, i=0; i < hit.length; i++, v+=7) {
         const x = values[v], y = values[v+1], z = values[v+2];
         frame.texX[i] = Math.atan2(x, z * cn - y * sn) / TAU;
-        frame.texY[i] = Math.min(th-1, (.5 - Math.asin(limit(y*cn + z*sn,-1,1)) / Math.PI) * th | 0) * tw;
+        frame.texY[i] = (.5 - Math.asin(limit(y*cn + z*sn,-1,1)) / Math.PI) * th;
       }
     }
     for (let v = 0, i = 0; i < hit.length; i++, v += 7) {
@@ -114,8 +156,16 @@ export class PlanetPixels {
       if (data) {
         let u = origin + frame.texX[i];
         u -= Math.floor(u);
-        const t = (frame.texY[i] + (u * tw | 0)) * 4;
+        const xx = u*tw, yy = Math.min(th-1,frame.texY[i]);
+        const tx = xx|0, ty = yy|0, t = (ty*tw+tx)*4;
         red = data[t]; green = data[t+1]; blue = data[t+2];
+        if (!moving) {
+          const fx = xx-tx, fy = yy-ty, tx2 = tx+1 < tw ? tx+1 : 0;
+          const b = (ty*tw+tx2)*4, row = ty+1 < th ? tw*4 : 0;
+          const mix = (i,a) => (a*(1-fx) + data[b+i]*fx)*(1-fy) +
+            (data[t+row+i]*(1-fx) + data[b+row+i]*fx)*fy;
+          red=mix(0,red); green=mix(1,green); blue=mix(2,blue);
+        }
       }
       const water = blue - red > 19 ? gloss : 0;
       p[k]   = red   * light + 14 * rim + 8 * water;
@@ -126,6 +176,9 @@ export class PlanetPixels {
     paint.putImageData(pixels, 0, 0);
     ctx.drawImage(sheet, cx - dest / 2 + startX * dest / size, cy - dest / 2 + startY * dest / size,
       bw * dest / size, bh * dest / size);
+    this.rim(ctx,cx,cy,radius);
+  }
+  rim(ctx,cx,cy,radius) {
     ctx.save();
     const lightRim = ctx.createLinearGradient(cx - radius*.62, cy - radius*.82, cx + radius*.42, cy + radius*.95);
     lightRim.addColorStop(0, '#dcf9ff'); lightRim.addColorStop(.42, '#63bffe'); lightRim.addColorStop(1, '#1d58a565');

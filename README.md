@@ -14,6 +14,8 @@ Unzip the release and double-click **Preview.html**. Everything needed for the d
 
 Drag the globe, use the camera controls or focus the globe and use the arrow keys. Select a story to rotate to its location. Pick a pin to find the corresponding story or open a cluster. **Details** shows time, location precision and sources. Export the filtered results as CSV, or link to a specific event on a shared deployment.
 
+The globe uses an offline 5400 × 2700 NASA texture and hardware WebGL2 when available. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
+
 ## Personalize the view
 
 Open **Globe appearance** using the gear next to the camera controls. Set automatic rotation to Off, 0.4×, 1×, 2× or 4×. The original 1× sweep is the default. This changes only automatic rotation, not how fast the globe follows a drag or flies to a story. The pause/play button still works independently; playing while the saved speed is Off restores 1×. System reduced-motion settings take precedence.
@@ -61,7 +63,7 @@ The tests use offline fixtures. Rebuild Preview.html after edits. The optional l
 - `tests/`: synthetic cases, archived source inputs and regression tests.
 - `docs/`: source handling, deployment and verification notes in Chinese. [Changelog](CHANGELOG.md).
 
-Original code is [MIT licensed](LICENSE). The [NASA Blue Marble](https://svs.gsfc.nasa.gov/2915/) imagery is not MIT code. See [data credits](docs/DATA.md) for attribution and modifications. USGS, NASA EONET and any additional feeds retain their respective rights and terms. No news article bodies or press photographs are bundled. This release does not create or publish a remote repository.
+Original code is [MIT licensed](LICENSE). The [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/) imagery is not MIT code. See [data credits](docs/DATA.md) for attribution and modifications. USGS, NASA EONET and any additional feeds retain their respective rights and terms. No news article bodies or press photographs are bundled. This release does not create or publish a remote repository.
 
 
 Release maintainers: see [Releasing Earth Dispatch](docs/RELEASING.md).

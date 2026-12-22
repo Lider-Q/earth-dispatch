@@ -42,6 +42,7 @@
       <div class="map-window">
         <svg id="night-sky" viewBox="0 0 800 550" aria-hidden="true"><g id="orbits"></g></svg>
         <canvas id="globe-pixels" aria-hidden="true" width="540" height="540"></canvas>
+        <canvas id="globe-hd" aria-hidden="true" hidden></canvas>
         <svg dir="ltr" id="world-map" viewBox="0 0 800 550" role="group" aria-label="Interactive globe. Rotate with the arrow keys." data-aria="交互式三维地球，方向键旋转" aria-describedby="map-hint">
           <g id="map-camera"><g id="map-markers"></g></g>
         </svg>
@@ -112,7 +113,7 @@
       <div id="source-list"></div>
       <p class="source-note" data-t="说明">Only events with coordinates or a specific observation point appear on the globe. Areas, tracks and unconfirmed locations stay in the list. Reload reads the saved snapshot, not the original feeds.</p>
     </details>
-    <footer class="credits"><span>Earth Dispatch · <bdi data-t="非实时预警服务">Not an emergency alert service</bdi></span><span><bdi data-t="地表影像">Imagery</bdi>: <a href="https://svs.gsfc.nasa.gov/2915/" target="_blank" rel="noopener noreferrer">NASA Blue Marble</a> · <bdi data-t="光照为艺术示意">Simulated lighting</bdi></span></footer>
+    <footer class="credits"><span>Earth Dispatch · <bdi data-t="非实时预警服务">Not an emergency alert service</bdi></span><span><bdi data-t="地表影像">Imagery</bdi>: <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/" target="_blank" rel="noopener noreferrer">NASA Blue Marble</a> · <bdi data-t="光照为艺术示意">Simulated lighting</bdi></span></footer>
   </div>
 </main>
 <noscript><div class="wrap no-script">Please enable JavaScript to explore the globe.</div></noscript>

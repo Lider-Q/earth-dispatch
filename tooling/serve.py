@@ -31,7 +31,7 @@ def main():
     if not 10 <= settings.minutes <= 1440:
         parser.error("refresh period must be 10–1440 minutes")
     if not settings.live:
-        print("Offline preview: demo and saved source sample. No sources are contacted.", flush=True)
+        print("Preview: demo and saved archive; news collection is off. The browser may connect to the street map.", flush=True)
     stop = Event()
     def loop():
         while not stop.is_set():

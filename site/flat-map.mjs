@@ -12,7 +12,7 @@ export const flatWorldSize = (zoom) => 256 * 2 ** zoom;
 export const MAP_EARTH_RADIUS = 6378137;
 export const MAP_SCALE_PIXELS = 100;
 export const STREET_SCALE_METERS = 100_000;
-const streetPreviewSpan = 340_000;
+const streetPreviewSpan = 425_000;
 export function flatMetersPerPixel(zoom, latitude) {
   return 2*Math.PI*MAP_EARTH_RADIUS * Math.cos(fmBound(latitude,-FLAT_MAX_LAT,FLAT_MAX_LAT)*Math.PI/180) / flatWorldSize(zoom);
 }
@@ -29,7 +29,7 @@ export function streetScaleBlend(metersPerPixel) {
   if(mapScaleMeters(metersPerPixel)<=STREET_SCALE_METERS) return 1;
   if(span>=streetPreviewSpan)return 0;
   // The preview is part of the visible map, not a fetch for an offscreen camera.
-  return .25+.59*fmBound((streetPreviewSpan-span)/(streetPreviewSpan-2*STREET_SCALE_METERS),0,1);
+  return .25+(fmStreetPendingOpacity-.25)*fmBound((streetPreviewSpan-span)/(streetPreviewSpan-2*STREET_SCALE_METERS),0,1);
 }
 export function flatMercator(lat, lon) {
   const radians = fmBound(lat, -FLAT_MAX_LAT, FLAT_MAX_LAT) * Math.PI / 180;
@@ -50,6 +50,8 @@ const fmCacheLimit = 56;
 const fmActiveLimit = 4;
 const fmEarlyLimit = 18;
 const fmMinMotionGap = 160;
+const fmStreetFadeMs = 165;
+const fmStreetPendingOpacity = .84;
 const fmText = new TextDecoder();
 
 class FmPbf {
@@ -221,7 +223,9 @@ export class FlatMap {
     this.online = false; this.cache = new Map(); this.active = new Map(); this.raster = new Map();
     this.failed = new Map(); this.epoch = 0; this.tries = 0; this.consecutive = 0;
     this.tileJSON = null; this.tileLevel = 14;
-    this.networkAvailable=globalThis.navigator?.onLine!==false; this.timer = 0; this.nextTick = Infinity;
+    this.networkAvailable=globalThis.navigator?.onLine!==false;
+    this.reduceMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+    this.streetsSealed=false;this.streetsFadeAt=null; this.timer = 0; this.nextTick = Infinity;
     this.open = false; this.stationaryAt = 0; this.retryAfter = 0;
     this.suspended=false;this.earlyTries=0;this.earlyNext=0;this.earlyActive=new Set();
     this.earlyReady=new Set();this.firstEarlyVisible=0;this.textureToken=0;
@@ -300,6 +304,7 @@ export class FlatMap {
     const online = !!enabled;
     if (online === this.online) return;
     this.online = online;
+    this.streetsSealed=false;this.streetsFadeAt=null;
     this.epoch++;
     this.stopRequests();
     this.cache.clear(); this.raster.clear(); this.failed.clear();
@@ -495,10 +500,11 @@ export class FlatMap {
     const earlyMoving=moving&&this.cache.size>0;
     if(earlyMoving&&(now<this.earlyNext||this.earlyActive.size||this.earlyTries>=fmEarlyLimit||
        this.active.size||this.tries>=allowed-32))return;
-    if(moving&&!earlyMoving&&this.active.size>=2)return;
-    if(moving&&!earlyMoving&&this.tries>=2)return;
+    // Allow one cold batch of the four nearest already-visible tiles while
+    // zooming. No repeated cold batches until the view settles.
+    if(moving&&!earlyMoving&&this.tries>=fmActiveLimit)return;
     for (const id of desired) {
-      if (this.active.size >= (moving?2:fmActiveLimit) || this.tries>=allowed) break;
+      if (this.active.size >= fmActiveLimit || (moving&&!earlyMoving&&this.tries>=fmActiveLimit) || this.tries>=allowed) break;
       if (this.cache.has(id) || this.failed.has(id) || this.active.has(id)) continue;
       // This is early rendering of an already visible tile, never a request
       // for a hypothetical future viewport. Keep one low-priority edge flight.
@@ -563,7 +569,8 @@ export class FlatMap {
     const metersPerPixel=flatMetersPerPixel(this.zoom,this.lat);
     const streetBlend=this.online?streetScaleBlend(metersPerPixel):0;
     this.paintOffline(viewport);
-    this.drawHighLocal(viewport,streetBlend);
+    this.drawHighLocal(viewport,this.streetsFadeAt!==null?0:streetBlend);
+    if(streetBlend<1) {this.streetsSealed=false;this.streetsFadeAt=null;}
     if (!streetBlend) {
       if(this.streetVisible)this.stopRequests(true);
       this.streetVisible=false;
@@ -577,8 +584,26 @@ export class FlatMap {
     this.streetVisible=true;
     this.canvas.setAttribute('data-street-blend',String(streetBlend));
     const entries = this.streetTiles(viewport);
-    ctx.save();ctx.globalAlpha=streetBlend;
     const drawn = entries.filter(e => this.cache.has(e.id));
+    let opacity=streetBlend;
+    if(streetBlend===1) {
+      const time=performance.now();
+      if(!this.streetsSealed&&entries.length&&drawn.length===entries.length) {
+        this.streetsSealed=true;this.streetsFadeAt=this.reduceMotion?.matches?null:time;
+      }
+      if(!this.reduceMotion?.matches) {
+        // Do not reveal a row of solid blocks across the fallback while the
+        // first street viewport is incomplete. Blend it in as a single step.
+        if(!this.streetsSealed)opacity=fmStreetPendingOpacity;
+        else if(this.streetsFadeAt!==null) {
+          const progress=fmBound((time-this.streetsFadeAt)/fmStreetFadeMs,0,1);
+          opacity=fmStreetPendingOpacity+(1-fmStreetPendingOpacity)*progress;
+          if(progress<1)this.wake(24);
+          else this.streetsFadeAt=null;
+        }
+      }
+    }
+    ctx.save();ctx.globalAlpha=opacity;
     for(const e of drawn)if(this.earlyReady.delete(e.id))this.firstEarlyVisible++;
     this.canvas.setAttribute('data-street-early-visible',String(this.firstEarlyVisible));
     let covered=0;

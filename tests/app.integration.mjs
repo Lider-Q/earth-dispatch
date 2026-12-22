@@ -354,3 +354,35 @@ test('regular website warms only its provider descriptor; turning streets off is
     assert.deepEqual(seen.filter(url=>url.startsWith(street)),[street]);
   } finally {delete globalThis.localStorage;}
 });
+
+test('the local online shortcut is explicit, and a fresh offline preview stays independent', async () => {
+  const storage = new Map(), seen=[];
+  globalThis.sessionStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
+  globalThis.__EARTH_OFFLINE_BUNDLE__={demo,sample};
+  const fixture=async(url)=>{
+    seen.push(url);
+    return new Response(JSON.stringify({tiles:['https://tiles.openfreemap.org/planet/fixture/{z}/{x}/{y}.pbf'],maxzoom:14}));
+  };
+  try {
+    const entry=await fs.readFile(new URL('../Open-Online.html',site),'utf8');
+    assert.match(entry,/<meta http-equiv="refresh" content="0; url=Preview\.html\?streets=online">/);
+    assert.doesNotMatch(entry,/<script|https?:/);
+    const code=previewModule(await fs.readFile(new URL('../Preview.html',site),'utf8'));
+    const run=async (url,label)=>{
+      const {doc}=boot(url,fixture);
+      await import('data:text/javascript;base64,' + Buffer.from(code+'\n// '+label).toString('base64'));
+      await wait();
+      return doc.querySelector('#street-toggle');
+    };
+    const online=await run('file:///Preview.html?streets=online','explicit online entry');
+    assert.equal(online.getAttribute('aria-pressed'),'true');
+    assert.deepEqual(seen,['https://tiles.openfreemap.org/planet']);
+    online.click();
+    assert.equal((await run('file:///Preview.html?streets=online','explicit online reload')).getAttribute('aria-pressed'),'false');
+    assert.equal((await run('file:///Preview.html','offline file after online shortcut')).getAttribute('aria-pressed'),'false');
+    assert.deepEqual(seen,['https://tiles.openfreemap.org/planet']);
+  } finally {
+    delete globalThis.sessionStorage;
+    delete globalThis.__EARTH_OFFLINE_BUNDLE__;
+  }
+});

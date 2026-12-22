@@ -362,7 +362,7 @@ test('street handoff follows the first 100 km scale-bar label, not a fixed zoom 
       assert.equal(mapScaleMeters(m), label);
       assert.equal(streetScaleBlend(m)===1, label<=100000);
     }
-    assert.equal(streetScaleBlend(flatMetersPerPixel(edge-1,lat)),0);
+    assert.equal(streetScaleBlend(flatMetersPerPixel(edge-1.2,lat)),0);
     assert.ok(streetScaleBlend(flatMetersPerPixel(edge-.45,lat))>=.25);
   }
 });
@@ -403,4 +403,21 @@ test('the visible regional street source level stays stable through 100 km', () 
     assert.equal(level(switchZoom-.28),level(switchZoom+.2));
     assert.ok(level(switchZoom+1.4)>level(switchZoom+.2));
   }
+});
+
+test('cold street preview starts a single bounded batch of four actual visible tiles', () => {
+  const map=new FlatMap({getContext:()=>null,setAttribute:()=>{}});
+  map.tileJSON='https://tiles.openfreemap.org/planet/fixture/{z}/{x}/{y}.pbf';
+  map.online=true;
+  map.stationaryAt=performance.now()+10000;
+  const started=[];
+  map.wake=()=>{};
+  map.request=(id,url,early)=>{map.active.set(id,new AbortController());map.tries++;started.push([id,url,early]);};
+  const wanted=Array.from({length:20},(_,i)=>({id:'6/'+i+'/28'}));
+  map.requests(wanted);
+  assert.deepEqual(started.map(r=>r[0]),wanted.slice(0,4).map(t=>t.id));
+  assert.ok(started.every(r=>!r[2]));
+  map.active.clear();
+  map.requests(wanted.slice(4));
+  assert.equal(started.length,4);
 });

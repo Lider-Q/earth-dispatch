@@ -185,16 +185,27 @@ export class AtlasMap {
     }
     return this.flat;
   }
+  streetPreference() {
+    // The ordinary downloadable file and the explicit online shortcut are
+    // independent. Turning on the shortcut never changes a fresh offline tab.
+    if(location.protocol==='file:') {
+      const online=new URLSearchParams(location.search).get('streets')==='online';
+      return {area:'sessionStorage',key:'earth-dispatch.streets.'+(online?'online':'offline'),online};
+    }
+    return {area:'localStorage',key:'earth-dispatch.online-streets',online:location.protocol==='http:'||location.protocol==='https:'};
+  }
   initialStreetSetting() {
+    const {area,key,online}=this.streetPreference();
     try {
-      const saved=localStorage.getItem('earth-dispatch.online-streets');
+      const saved=globalThis[area]?.getItem(key);
       if(saved==='on'||saved==='off')return saved==='on';
     } catch { /* Some browsers deny storage in a local file context. */ }
-    return location.protocol==='http:'||location.protocol==='https:';
+    return online;
   }
   setStreetOnline(enabled, remember=false) {
     if(remember)try {
-      localStorage.setItem('earth-dispatch.online-streets',enabled?'on':'off');
+      const {area,key}=this.streetPreference();
+      globalThis[area]?.setItem(key,enabled?'on':'off');
     } catch { /* The setting remains active for the current tab. */ }
     const flat=this.ensureFlat();
     flat.setOnline(enabled);

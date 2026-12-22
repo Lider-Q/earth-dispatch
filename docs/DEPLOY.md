@@ -2,7 +2,7 @@
 
 ## 不联网看样例
 
-ZIP 解压后直接打开 `Preview.html`即可使用离线版。需要采集模式时，Windows 双击 `Start-Earth.cmd`，或任意系统用 Python 3.10+ 在项目根目录运行：
+ZIP 解压后直接打开 `Preview.html` 就能离线使用；想自动准备街道图，打开同目录 `Open-Online.html`。这两个入口都不需要 Python，也不启动本地服务器。要用本地 HTTP 预览或采集模式，Windows 双击 `Start-Earth.cmd`（预览，不启动新闻采集），或用 Python 3.10+ 在项目根目录运行：
 
 ```sh
 python -m tooling.serve

@@ -243,3 +243,41 @@ test('anchored zoom keeps an interior geographic point fixed, including over the
   }
   assert.equal(screenToOrbit(0,0,[420,250,250],0,0),null);
 });
+
+import { decodeFlatVectorTile, FlatMap, flatGeographic, flatMercator, FLAT_MAX_LAT } from '../site/flat-map.mjs';
+
+test('flat projection preserves north, wraps the date line and enforces the Mercator poles', () => {
+  for (const [lat,lon] of [[0,0],[37,123],[84,-172],[-32,22]]) {
+    const p=flatMercator(lat,lon), q=flatGeographic(p.x,p.y);
+    assert.ok(Math.abs(q.lat-lat)<1e-9 && Math.abs(q.lon-lon)<1e-9);
+  }
+  assert.equal(flatMercator(0,180).x,flatMercator(0,-180).x);
+  assert.ok(Math.abs(flatGeographic(.5,0).lat-FLAT_MAX_LAT)<1e-9);
+  assert.ok(flatMercator(30,0).y<flatMercator(-30,0).y);
+});
+test('flat map drag and multi-level zoom keep geographic pointer position fixed', () => {
+  const m=new FlatMap({}), camera={lat:48.8,lon:179.8,zoom:11};
+  m.resize(1024,650,2);
+  m.setView(camera);
+  const q=m.unproject(741,194);
+  m.zoomAt(14.8,741,194);
+  const a=m.project(q.lat,q.lon);
+  assert.ok(Math.hypot(a.x-741,a.y-194)<1e-5);
+  const p=m.unproject(37,62);
+  m.panBy(55,72);
+  const b=m.project(p.lat,p.lon);
+  assert.ok(Math.hypot(b.x-92,b.y-134)<1e-5);
+});
+test('bounded vector tile reader decodes a source place and rejects truncated encoding', () => {
+  const str=s=>Array.from(Buffer.from(s));
+  const len=(tag,bytes)=>[tag,bytes.length,...bytes];
+  const nameValue=len(10,str('Paris'));
+  const point=[...len(18,[0,0]),24,1,...len(34,[9,40,20])];
+  const layer=[...len(10,str('place')),...len(18,point),...len(26,str('name')),...len(34,nameValue),40,128,32,120,2];
+  const fixture=Uint8Array.from(len(26,layer));
+  const data=decodeFlatVectorTile(fixture);
+  assert.equal(data.place[0].attrs.name,'Paris');
+  assert.deepEqual(data.place[0].paths,[[20/4096,10/4096]]);
+  assert.throws(()=>decodeFlatVectorTile(fixture.slice(0,-1)),/truncated/);
+  assert.throws(()=>decodeFlatVectorTile(new Uint8Array(2_097_153)),/oversize/);
+});

@@ -294,3 +294,28 @@ test('appearance wiring: settings are immediate, restore defaults leaves filters
   assert.equal(reloaded.querySelector('#rotation-speed').value,'1');
   delete globalThis.localStorage;
 });
+
+test('map modes retain selection and do not contact a street provider without consent', async () => {
+  const seen=[];
+  const {doc}=boot('file:///Preview-earth.html', async url=>{seen.push(String(url)); return ok(demo);});
+  globalThis.__EARTH_OFFLINE_BUNDLE__={demo,sample};
+  try {
+    const preview=await fs.readFile(new URL('../Preview.html', site),'utf8');
+    await import('data:text/javascript;base64,' + Buffer.from(previewModule(preview)+'\n// map modes').toString('base64'));
+    await wait();
+    const by=(name)=>doc.querySelector('#'+name);
+    assert.equal(by('map-window').getAttribute('data-view'),'globe');
+    by('view-flat').click();
+    assert.equal(by('map-window').getAttribute('data-view'),'flat');
+    assert.equal(by('view-flat').getAttribute('aria-pressed'),'true');
+    assert.equal(by('street-status').getAttribute('data-street'),'offline');
+    assert.equal(by('street-credit').hidden,true);
+    form(doc,'#language-select','ar');
+    assert.equal(doc.querySelector('html').getAttribute('dir'),'rtl');
+    assert.equal(by('map-window').getAttribute('data-view'),'flat');
+    by('view-globe').click();
+    assert.equal(by('map-window').getAttribute('data-view'),'globe');
+    assert.equal(by('spin-toggle').getAttribute('aria-pressed'),'false');
+    assert.deepEqual(seen,[]);
+  } finally { delete globalThis.__EARTH_OFFLINE_BUNDLE__; }
+});

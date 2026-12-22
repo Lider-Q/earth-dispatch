@@ -359,6 +359,7 @@ $('#language-select').addEventListener('change', event => {
   regions.localize();
   $('#sort-button').textContent = t(state.oldest ? '最早优先' : '最新优先');
   atlas.labelSpin();
+  atlas.labelMap();
   if (state.original) {
     state.data = translateSnapshot(state.original);
     const ids = new Set(state.groups.map(item => item.id));

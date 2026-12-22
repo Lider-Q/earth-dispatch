@@ -12,7 +12,7 @@ Unzip the release and double-click **Preview.html**. Everything needed for the d
 - **Archive** has 14 saved observations and events from USGS and NASA EONET. It does not update.
 - **Latest snapshot** is available on the served site only. It reads your own collector's output. If that file is missing, the site says so instead of quietly showing fictional data.
 
-Drag the globe, use the camera controls or focus the globe and use the arrow keys. Select a story to rotate to its location. Pick a pin to find the corresponding story or open a cluster. **Details** shows time, location precision and sources. Export the filtered results as CSV, or link to a specific event on a shared deployment.
+Drag the globe, hover over it and scroll to zoom without clicking, or focus it and use the arrow keys. The first scroll pauses auto-rotation. The point under the pointer stays in place when possible; at the rim or poles, the closest feasible view is used. On a touch screen, drag or pinch. Select a story to rotate to its location. Pick a pin to find the corresponding story or open a cluster. **Details** shows time, location precision and sources. Export the filtered results as CSV, or link to a specific event on a shared deployment.
 
 The globe uses an offline 5400 × 2700 NASA texture and hardware WebGL2 when available. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
 
@@ -20,7 +20,13 @@ Use **+** to zoom in. With WebGL2, the offline NASA globe uses 21600 × 10800 im
 
 Open the gear and choose **Explore Wuxi offline · 110×**. This shows Wuxi and Lake Taihu in 2016–17 Sentinel-2 imagery, with approximately 88 × 106 m output sampling. Offline detail covers 119.5–121.4°E and 30.7–32.4°N, not the whole planet.
 
-For other regions, opt in to **Online satellite detail**. At 78× and higher, the app requests tiles in the paused view from EOX; the cap is 110×. EOX receives the map area and your IP; no cookies, news context, credentials or referrer are sent. This preference is per page visit. The free public service is best-effort and may have missing coverage. Requests are paced and capped at 75 per page. The NASA fallback remains when tiles fail. This is not a street, navigation, or live imagery map.
+For other regions, opt in to **Online satellite detail**. At 78× and higher, the app requests tiles in the paused view from EOX; the cap is 110×. EOX receives the map area and your IP; no cookies, news context, credentials or referrer are sent. This preference is per page visit. The free public service is best-effort and may have missing coverage. Requests are paced and capped at 75 per page. The NASA fallback remains when tiles fail. The satellite view is not street-level navigation or live imagery.
+
+### A familiar 2D map
+
+Choose **2D map** over the globe. Drag to pan and scroll or pinch to zoom; the map uses Web Mercator, wraps east–west and has a local metric scale. The event list, map pins and selected place are shared with the globe. Returning to 3D keeps the location, with zoom limited to available 3D imagery. Mercator does not cover the polar caps beyond about 85°.
+
+2D starts with the same offline NASA imagery. Switch on **Online streets** to see actual roads, buildings and place names from OpenFreeMap, where mapped. Only the visible tiles are requested, after the view settles. OpenFreeMap receives your IP and the map area; no account, API key, news text, cookies or referrer is sent. The service is best-effort; the map keeps your view and falls back to offline imagery on failure. Turning off the layer or returning to the globe cancels outstanding requests. No streets are packaged, exported, or saved by the app. Map labels use the selected language where available, otherwise the upstream name. [Provider and data credits](docs/DATA.md).
 
 ### Portable offline region packs
 

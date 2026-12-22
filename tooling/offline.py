@@ -30,7 +30,7 @@ def build():
     assets["texture"] = "data:image/jpeg;base64," + b64encode((SITE / "assets" / "blue-marble.jpg").read_bytes()).decode("ascii")
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
-    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "region-pack.mjs", "region-actions.mjs", "globe-gl.mjs", "orbit.mjs", "gesture.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
+    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "region-pack.mjs", "region-actions.mjs", "globe-gl.mjs", "orbit.mjs", "gesture.mjs", "flat-map.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
         source = (SITE / file).read_text(encoding="utf-8")
         source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export ", "", source, flags=re.M)
@@ -39,7 +39,7 @@ def build():
         raise ValueError("embedded asset would terminate a raw HTML element")
     icon = "data:image/svg+xml;base64," + b64encode((SITE / "assets" / "brand.svg").read_bytes()).decode("ascii")
     policy = ("default-src 'none'; script-src " + csp_hash(script) + "; style-src " + csp_hash(style)
-              + "; img-src data:; connect-src https://tiles.maps.eox.at; object-src 'none'; base-uri 'none'; form-action 'none'")
+              + "; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; object-src 'none'; base-uri 'none'; form-action 'none'")
     html = re.sub(r'(<meta http-equiv="Content-Security-Policy" content=")[^"]*(">)',
                   lambda found: found[1] + policy + found[2], html, count=1)
     html = html.replace('href="assets/brand.svg"', 'href="' + icon + '"').replace('src="assets/brand.svg"', 'src="' + icon + '"')

@@ -69,9 +69,9 @@ export function sourceHealth(record, reference = Date.now()) {
   return overdue ? { label: '数据已过期', bad: true } : { label: '最近读取正常', bad: false };
 }
 
-export function cluster(events, scale = 1) {
+export function cluster(events, scale = 1, maximum = 10) {
   const buckets = new Map();
-  const cell = 34 / clamp(scale, 1, 10);
+  const cell = 34 / clamp(scale, 1, maximum);
   for (const event of events) {
     const location = markerPoint(event);
     if (!location) continue;

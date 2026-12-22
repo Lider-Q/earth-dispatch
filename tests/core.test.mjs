@@ -79,3 +79,28 @@ test('EONET observation uses a separate date basis and does not map an area', ()
   assert.match(csvText(parsed.events), /"2026-12-19"/);
   assert.doesNotMatch(csvText(parsed.events), /2026-12-19T00:00:00Z/);
 });
+
+import { demoText } from '../site/demo-text.mjs';
+import { languages, messages, useLanguage, translateSnapshot, observationDate } from '../site/i18n.mjs';
+import { readFile } from 'node:fs/promises';
+test('all copy and every synthetic story are present in 11 locales, with UTC observation dates', async () => {
+  const input = JSON.parse(await readFile(new URL('../site/data/demo.json',import.meta.url)));
+  const original = structuredClone(input);
+  assert.equal(languages.length,11);
+  for (const [key, text] of Object.entries(messages)) {
+    assert.equal(text.length,languages.length,key);
+    assert.ok(text.every(x=>x.trim()),key);
+  }
+  for (const lng of languages) {
+    useLanguage(lng);
+    for (const e of translateSnapshot(input).events) {
+      const copy = demoText[e.id][lng];
+      assert.ok(copy.every(x=>x.trim()));
+      assert.deepEqual([e.title,e.location.label,e.summary],copy);
+    }
+    assert.equal(observationDate('2026-12-19T00:01:00Z'),observationDate('2026-12-19T23:59:59Z'));
+  }
+  assert.deepEqual(input, original);
+  useLanguage('bad');
+  assert.match(csvText(translateSnapshot(input).events), /"Event","Category"/);
+});

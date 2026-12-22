@@ -1,97 +1,106 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="地球快讯：转动三维地球，按发生地点阅读公开事件并核对来源。">
+<meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>地球快讯 · Earth Dispatch</title>
+<title>Earth Dispatch</title>
 <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#event-list">跳到事件列表</a>
+<a class="skip" href="#event-list" data-t="跳到事件列表">Skip to events</a>
 <header class="masthead">
   <div class="wrap masthead-inner">
-    <a class="wordmark" href="./" aria-label="地球快讯首页"><img src="assets/brand.svg" alt=""><h1>地球快讯</h1><span>Earth Dispatch</span></a>
+    <a class="wordmark" href="./" aria-label="Earth Dispatch home" data-aria="地球快讯首页"><img src="assets/brand.svg" alt=""><h1 dir="ltr">Earth Dispatch</h1></a>
     <div class="mast-right">
-      <a id="sources-link" class="top-link" href="#source-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>数据来源</a>
+      <a id="sources-link" class="top-link" href="#source-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg><span data-t="数据来源">Sources</span></a>
+      <label class="language">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h12M8 2v3m3 0c-.7 4-3.3 8.5-8 11M5 8c1 3 3.5 5.5 6 7m1 6 5-13 5 13m-8-5h6"/></svg>
+        <select id="language-select" autocomplete="off" aria-label="Language" data-aria="语言" title="Language" data-tip="语言">
+          <option lang="en" value="en">English</option><option lang="zh-CN" value="zh-CN">简体中文</option><option lang="zh-TW" value="zh-TW">繁體中文</option>
+          <option lang="es" value="es">Español</option><option lang="fr" value="fr">Français</option><option lang="de" value="de">Deutsch</option>
+          <option lang="pt" value="pt">Português</option><option lang="ar" value="ar" dir="rtl">العربية</option><option lang="ja" value="ja">日本語</option>
+          <option lang="ko" value="ko">한국어</option><option lang="hi" value="hi">हिन्दी</option>
+        </select>
+      </label>
       <div class="mode-choice">
         <span id="health-dot" class="health-dot" aria-hidden="true"></span>
-        <span id="health-text" class="sr">载入数据中</span>
-        <select autocomplete="off" id="mode-select" aria-label="数据视图"><option value="demo">演示地图</option><option value="sample">实源静态快照</option><option value="live">采集快照</option></select>
+        <span id="health-text" class="sr" data-t="读取中">Loading</span>
+        <select autocomplete="off" id="mode-select" aria-label="Dataset" data-aria="数据视图"><option value="demo" data-t="演示地图">Demo</option><option value="sample" data-t="实源静态快照">Archive</option><option value="live" data-t="采集快照">Latest snapshot</option></select>
       </div>
-      <button type="button" class="icon-button" id="reload-button" aria-label="重新读取数据" title="重新读取数据"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 9a8 8 0 1 0 .1 6M20 4v5h-5"/></svg></button>
+      <button type="button" class="icon-button" id="reload-button" aria-label="Reload data" data-aria="重新读取数据" title="Reload data" data-tip="重新读取数据"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 9a8 8 0 1 0 .1 6M20 4v5h-5"/></svg></button>
     </div>
   </div>
 </header>
 <main id="main">
   <div class="workspace" id="atlas">
     <section class="map-shell" aria-labelledby="map-title">
-      <h2 id="map-title" class="sr">全球事件地图</h2>
+      <h2 id="map-title" class="sr" data-t="全球事件地图">World events</h2>
       <div class="map-window">
         <svg id="night-sky" viewBox="0 0 800 550" aria-hidden="true"><g id="orbits"></g></svg>
         <canvas id="globe-pixels" aria-hidden="true" width="540" height="540"></canvas>
-        <svg id="world-map" viewBox="0 0 800 550" role="group" aria-label="交互式三维地球，方向键旋转" aria-describedby="map-hint">
+        <svg dir="ltr" id="world-map" viewBox="0 0 800 550" role="group" aria-label="Interactive globe. Rotate with the arrow keys." data-aria="交互式三维地球，方向键旋转" aria-describedby="map-hint">
           <g id="map-camera"><g id="map-markers"></g></g>
         </svg>
         <div class="map-stats">
-          <span class="scope-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4 12h16"/></svg>全球视野</span>
-          <span id="point-count">0 个可定位事件</span>
+          <span class="scope-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4 12h16"/></svg><span data-t="全球视野">World view</span></span>
+          <span id="point-count">Mapped · 0</span>
           <span id="precision-note"></span>
         </div>
-        <div class="camera-readout" aria-hidden="true"><strong id="orbit-coords">26°N · 104°E</strong></div>
-        <div class="zoom" role="group" aria-label="地球视角">
-          <button id="spin-toggle" type="button" aria-pressed="true" aria-label="自动旋转" title="自动旋转"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12m8-12v12"/></svg></button>
-          <button id="zoom-in" type="button" aria-label="放大地图" title="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-          <button id="zoom-out" type="button" aria-label="缩小地图" title="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-          <button id="zoom-reset" type="button" aria-label="复位地图" title="复位"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
+        <div class="camera-readout" dir="ltr" aria-hidden="true"><strong id="orbit-coords">26°N · 104°E</strong></div>
+        <div class="zoom" dir="ltr" role="group" aria-label="Globe controls" data-aria="地球视角">
+          <button id="spin-toggle" type="button" aria-pressed="true" aria-label="Auto-rotate" data-aria="自动旋转" title="Auto-rotate" data-tip="自动旋转"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12m8-12v12"/></svg></button>
+          <button id="zoom-in" type="button" aria-label="Zoom in" data-aria="放大" title="Zoom in" data-tip="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button id="zoom-out" type="button" aria-label="Zoom out" data-aria="缩小" title="Zoom out" data-tip="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button id="zoom-reset" type="button" aria-label="Reset view" data-aria="复位" title="Reset view" data-tip="复位"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
         </div>
       </div>
       <div id="feature" class="feature">
         <div class="hero-story">
-          <span class="feature-label" id="feature-label">正在载入</span>
-          <h2 id="feature-title"></h2>
+          <span class="feature-label" id="feature-label" data-t="读取中">Loading</span>
+          <h2 id="feature-title" dir="auto"></h2>
         </div>
-        <a href="#detail" class="feature-link" id="feature-link">查看详情</a>
+        <a href="#detail" class="feature-link" id="feature-link" data-t="查看详情">Details</a>
       </div>
-      <p class="map-footer" id="map-hint">拖动地球旋转，点击标记查看事件</p>
+      <p class="map-footer" id="map-hint" data-t="拖动地球旋转，点击标记查看事件">Drag to rotate. Select a marker to see an event.</p>
     </section>
     <section class="feed" aria-labelledby="feed-title">
       <header class="panel-head">
-        <h2 id="feed-title">全球快讯 <small id="feed-count">0</small></h2>
-        <button class="sort-btn" id="sort-button" type="button" aria-pressed="false">最新优先</button>
+        <h2 id="feed-title"><span data-t="全球快讯">Dispatches</span> <small id="feed-count">0</small></h2>
+        <button class="sort-btn" id="sort-button" type="button" aria-pressed="false" data-t="最新优先">Newest first</button>
       </header>
-      <div class="filters" aria-label="筛选事件">
+      <div class="filters" aria-label="Filter events" data-aria="筛选事件">
         <div class="filter-controls">
-          <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 4.5 4.5"/></svg><span class="sr">搜索事件、地点或来源</span><input type="search" id="search" placeholder="搜索地点或事件" autocomplete="off" maxlength="120"></label>
-          <label class="period"><span class="sr">时间范围</span><select autocomplete="off" id="period"><option value="24">近 24 小时</option><option value="168">近 7 天</option><option value="1">近 1 小时</option><option value="0">全部记录</option></select></label>
+          <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m15.5 15.5 4.5 4.5"/></svg><span class="sr" data-t="搜索事件、地点或来源">Search events, places or sources</span><input type="search" id="search" dir="auto" placeholder="Search events" data-placeholder="搜索地点或事件" autocomplete="off" maxlength="120"></label>
+          <label class="period"><span class="sr" data-t="时间范围">Time range</span><select autocomplete="off" id="period"><option value="24" data-t="近 24 小时">Past 24 hours</option><option value="168" data-t="近 7 天">Past 7 days</option><option value="1" data-t="近 1 小时">Past hour</option><option value="0" data-t="全部记录">All dates</option></select></label>
         </div>
-        <div id="category-tabs" class="chips" role="group" aria-label="按主题筛选"></div>
+        <div id="category-tabs" class="chips" role="group" aria-label="Browse by topic" data-aria="按主题筛选"></div>
       </div>
-      <div id="event-list" class="event-list" tabindex="-1" aria-label="符合筛选的事件"></div>
-      <footer class="feed-footer"><span id="list-meta">准备中</span><button class="text-button" id="export-button" type="button" disabled>导出 CSV</button></footer>
+      <div id="event-list" class="event-list" tabindex="-1" aria-label="Matching events" data-aria="符合筛选的事件"></div>
+      <footer class="feed-footer"><span id="list-meta" data-t="读取中">Loading</span><button class="text-button" id="export-button" type="button" disabled data-t="导出 CSV">Export CSV</button></footer>
     </section>
   </div>
   <div class="wrap below">
     <div class="info-strip">
-      <section class="mode-strip" id="mode-banner" aria-live="polite"><strong>正在初始化</strong><span>等待读取本地快照。</span></section>
-      <span id="stamp">尚未读取</span>
+      <section class="mode-strip" id="mode-banner" aria-live="polite"><strong data-t="读取中">Loading</strong><span></span></section>
+      <span id="stamp" data-t="尚无快照">No snapshot yet</span>
     </div>
     <section class="detail panel" aria-labelledby="detail-title" id="detail">
       <div id="detail-content"></div>
-      <a href="#main" class="back-link">返回地球</a>
+      <a href="#main" class="back-link" data-t="返回地球">Back to globe</a>
     </section>
     <details class="source-panel panel" id="source-panel">
-      <summary><strong>数据来源和更新状态</strong><span class="quiet" id="source-count">查看说明</span></summary>
+      <summary><strong data-t="数据来源和更新状态">Sources and updates</strong><span class="quiet" id="source-count"></span></summary>
       <div id="source-list"></div>
-      <p class="source-note">仅提供明确坐标或来源观测点的记录上图。范围、轨迹、国家级及地点不明的记录仅保留在列表。「重新读取」只重读站点快照，不会触发后台采集。</p>
+      <p class="source-note" data-t="说明">Only events with coordinates or a specific observation point appear on the globe. Areas, tracks and unconfirmed locations stay in the list. Reload reads the saved snapshot, not the original feeds.</p>
     </details>
-    <footer class="credits"><span>地球快讯 · 非实时预警服务</span><span>地表影像：<a href="https://svs.gsfc.nasa.gov/2915/" target="_blank" rel="noopener noreferrer">NASA Blue Marble</a> · 光照为艺术示意</span></footer>
+    <footer class="credits"><span>Earth Dispatch · <bdi data-t="非实时预警服务">Not an emergency alert service</bdi></span><span><bdi data-t="地表影像">Imagery</bdi>: <a href="https://svs.gsfc.nasa.gov/2915/" target="_blank" rel="noopener noreferrer">NASA Blue Marble</a> · <bdi data-t="光照为艺术示意">Simulated lighting</bdi></span></footer>
   </div>
 </main>
-<noscript><div class="wrap no-script">这张交互地图需要启用 JavaScript。</div></noscript>
+<noscript><div class="wrap no-script">Please enable JavaScript to explore the globe.</div></noscript>
 <script src="app.mjs" type="module"></script>
 </body>
 </html>

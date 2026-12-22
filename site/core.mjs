@@ -1,3 +1,5 @@
+import { locale, t } from './i18n.mjs';
+
 export const categories = {
   all: "全部主题", quake: "地震", science: "科技", climate: "气候",
   travel: "交通", civic: "公共事务", news: "其他新闻", nature: "自然事件",
@@ -33,9 +35,9 @@ export function dateBasis(event) {
 }
 
 export function displayTime(value, full = false) {
-  if (!Number.isFinite(time(value))) return '未提供';
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  if (!Number.isFinite(time(value))) return t('未提供');
+  return new Intl.DateTimeFormat(locale, {
+    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
     ...(full ? { year: 'numeric', timeZoneName: 'short' } : {}),
   }).format(new Date(value));
 }
@@ -47,7 +49,7 @@ export function filterEvents(events, opts) {
     if (category !== 'all' && event.category !== category) return false;
     const record = dateBasis(event);
     if (hours && (record.ms === null || record.ms < reference - hours * 3600000 || record.ms > reference + 600000)) return false;
-    const bag = [event.title, event.summary, event.location?.label, event.location?.country,
+    const bag = [event.title, event.summary, event.aliases, event.location?.label, event.location?.country,
                  ...(event.reports ?? []).map(report => report.source)].join(' ').normalize('NFKC').toLowerCase();
     return terms.every(term => bag.includes(term));
   }).sort((a, b) => {
@@ -110,8 +112,8 @@ export function csvText(rows) {
     return '"' + guarded.replace(/"/g, '""') + '"';
   }
   return '\uFEFF' + [
-    ['事件', '类别', '地点', '定位精度', '发生时间', '发布时间', '最近观测日期 UTC', '首次收录', '来源', '作者', '原文'],
-    ...rows.map(e => [e.title, categories[e.category], e.location?.label, e.location?.precision,
+    ['事件', '类别', '地点', '定位精度', '发生时间', '发布时间', '最近观测日期 UTC', '首次收录', '来源', '作者', '原文'].map(t),
+    ...rows.map(e => [e.title, t(categories[e.category]), e.location?.label, e.location?.precision,
                        e.occurred_at, e.published_at, e.id.startsWith('eonet:') ? e.observed_at?.slice(0, 10) : '', e.first_seen_at,
                        e.reports.map(r => r.source).join(' / '),
                        e.reports.map(r => r.author).filter(Boolean).join(' / '),

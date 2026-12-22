@@ -1,4 +1,10 @@
-# 验证记录 · Earth Dispatch V1.2.0
+# Verification · Earth Dispatch v1.3.0
+
+- 29 Python tests and 15 Node tests passed, including language switching, storage fallback, demo content and preservation of original source material.
+- Chrome desktop: verified the self-contained preview via local staging, English first visit, switching to Simplified Chinese, saved preference after reload, and Arabic right-to-left layout. Globe orientation stays geographic.
+- A 390 × 844 framed viewport (375 CSS pixels after the scrollbar) rendered all 11 locales without horizontal page overflow. This was a desktop browser check, not a physical phone or a test of every browser's file storage permissions.
+- No change to the source snapshots or feed selection. No live collection or public deployment was performed for this interface release. Earlier source checks follow.
+
 
 ## V1.2.0 · 新来源
 

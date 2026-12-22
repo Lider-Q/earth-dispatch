@@ -39,6 +39,9 @@ async function inspect(browser, address) {
     if (!request.url().startsWith(address) && !request.url().startsWith('blob:')) outsideRequests.push(request.url());
   });
   await page.goto(address);
+  await page.locator('#mode-banner').getByText('Demo', { exact:true }).waitFor();
+  await page.screenshot({ path: path.join(output,'desktop-en.png') });
+  await page.locator('#language-select').selectOption('zh-CN');
   await page.locator('#mode-banner').getByText('演示数据', { exact: true }).waitFor();
   await page.waitForFunction(() => document.querySelector('#world-map').getAttribute('data-terrain') === 'ready');
   assert.equal(await page.locator('#event-list .event-row').count(), 11);
@@ -132,6 +135,10 @@ async function inspect(browser, address) {
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, timezoneId: 'Asia/Shanghai' });
   const phone = await mobile.newPage();
   await phone.goto(address);
+  await phone.locator('#language-select').selectOption('ar');
+  assert.equal(await phone.locator('html').getAttribute('dir'),'rtl');
+  assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth === window.innerWidth));
+  await phone.locator('#language-select').selectOption('zh-CN');
   await phone.locator('#mode-banner').getByText('演示数据', { exact: true }).waitFor();
   await phone.waitForFunction(() => document.querySelector('#world-map').getAttribute('data-terrain') === 'ready');
   const actualWidth = await phone.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);

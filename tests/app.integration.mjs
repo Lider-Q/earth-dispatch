@@ -17,6 +17,7 @@ const all = node => node.children.flatMap(child => [child, ...all(child)]);
 const classNames = node => new Set((node.className || '').split(/\s+/u).filter(Boolean));
 
 function matches(node, rule) {
+  if (rule.startsWith('[')) return node.attrs.has(rule.slice(1,-1));
   return rule.startsWith('.') ? classNames(node).has(rule.slice(1)) :
     rule.startsWith('#') ? node.id === rule.slice(1) : node.tag === rule.toLowerCase();
 }
@@ -125,6 +126,9 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
   const $ = x => doc.querySelector(x);
   await import('../site/app.mjs?wiring');
   await wait();
+  assert.equal($('html').getAttribute('lang'), 'en');
+  assert.match($('#feature-title').textContent, /seismic waves/);
+  form(doc,'#language-select','zh-CN');
   assert.match($('#mode-banner').textContent, /演示数据/);
   assert.equal(doc.querySelectorAll('#event-list .event-row').length, 11);
   assert.equal($('#world-map').getAttribute('data-terrain'), 'ready');
@@ -179,8 +183,8 @@ test('single-file offline app starts with no network; narrow-view action and res
   const { doc } = boot('file:///tmp/demo/Preview.html?mode=demo&event=historic-post&range=0', async () => { assert.fail('offline must not contact any source'); }, true);
   new Function(embedded)();
   await wait();
-  assert.match(doc.querySelector('#mode-banner').textContent, /演示数据/);
-  assert.match(doc.querySelector('#detail-title').textContent, /第二轮/);
+  assert.match(doc.querySelector('#mode-banner').textContent, /Demo/);
+  assert.match(doc.querySelector('#detail-title').textContent, /second round/);
   doc.querySelectorAll('#event-list .event-row')[0].click();
   assert.equal(doc.querySelector('#atlas').scrolled, true);
   form(doc, '#mode-select', 'sample');
@@ -190,4 +194,64 @@ test('single-file offline app starts with no network; narrow-view action and res
   assert.ok(css.includes('.workspace{display:flex;flex-direction:column;'));
   assert.match(html, /width=device-width,initial-scale=1/u);
   delete globalThis.__EARTH_OFFLINE_BUNDLE__;
+});
+
+test('all languages preserve selection, search, sort and zoom, including Arabic direction and persistence', async () => {
+  const preview = await fs.readFile(new URL('../Preview.html', import.meta.url), 'utf8');
+  const start = new Function(preview.match(/<script type="module">([\s\S]+)<\/script>/u)[1]);
+  const saved = new Map();
+  globalThis.localStorage = { getItem:k=>saved.get(k), setItem:(k,v)=>saved.set(k,v) };
+  const open = () => {
+    const {doc} = boot('file:///tmp/Preview.html', async () => assert.fail('no network'));
+    start(); return doc;
+  };
+  const doc = open();
+  const $ = selector => doc.querySelector(selector);
+  assert.equal($('#language-select').value, 'en');
+  assert.equal($('#mode-select').getAttribute('aria-label'), 'Dataset');
+  $('#zoom-in').click();
+  $('#sort-button').click();
+  form(doc, '#period', '168');
+  form(doc, '#search', 'Marseille');
+  doc.querySelectorAll('#category-tabs .chip').find(node => node.dataset.cat === 'travel').click();
+  const options = doc.querySelectorAll('#language-select option');
+  assert.equal(options.length, 11);
+  for (const key of options.map(x=>x.getAttribute('value'))) {
+    form(doc, '#language-select', key);
+    assert.equal($('html').getAttribute('lang'), key);
+    assert.equal($('html').getAttribute('dir'), key === 'ar' ? 'rtl' : 'ltr');
+    assert.equal($('#search').value, 'Marseille');
+    assert.equal($('#period').value, '168');
+    assert.equal($('#sort-button').getAttribute('aria-pressed'), 'true');
+    assert.equal($('#map-camera').getAttribute('data-zoom'), '1.45');
+    assert.equal($('#feed-count').textContent, '1');
+    assert.equal($('#event-list .current').dataset.id, 'marseille-transit');
+    assert.equal($('#category-tabs .is-current').dataset.cat,'travel');
+    assert.match($('#detail .text-button').href,/event=marseille-transit/);
+  }
+  form(doc, '#language-select', 'ar');
+  assert.equal(open().querySelector('#language-select').value,'ar');
+  globalThis.localStorage = { getItem:()=>{throw Error('blocked')}, setItem:()=>{throw Error('blocked')} };
+  const fallback = open();
+  assert.equal(fallback.querySelector('#language-select').value,'en');
+  form(fallback,'#language-select','zh-TW');
+  assert.equal(fallback.querySelector('h1').textContent,'地球快訊');
+  delete globalThis.localStorage;
+  delete globalThis.__EARTH_OFFLINE_BUNDLE__;
+});
+
+test('English archive uses source titles and no Chinese adapter labels; switching language does not modify source data', async () => {
+  const {doc} = boot('http://example.test/?mode=sample', async () => ok(sample));
+  await import('../site/app.mjs?archive');
+  await wait();
+  const $ = selector => doc.querySelector(selector);
+  assert.equal($('#feed-count').textContent, '14');
+  assert.doesNotMatch($('#main').textContent, /[\u4e00-\u9fff]/u);
+  const target = sample.events.find(x=>x.id.startsWith('eonet:'));
+  form(doc,'#search',target.title);
+  for (const code of ['en','zh-CN','ar','hi','ko','ja','de','fr','es','pt','zh-TW']) {
+    form(doc,'#language-select',code);
+    assert.equal($('#detail-title').textContent,target.title);
+    assert.equal($('#detail .detail-links').querySelector('a').href,target.reports[0].url);
+  }
 });

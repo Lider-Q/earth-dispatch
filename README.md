@@ -1,59 +1,58 @@
-# 地球快讯 · Earth Dispatch
+# Earth Dispatch
 
-**看见世界各地发生的事，再点回原始来源。** 一个可 fork 的轻量事件地图：静态前端 + 无第三方依赖的 Python 采集器，不用账号、付费地图或 AI API。由部署者决定接哪些公开来源。它不是全球新闻供应商或紧急预警系统。
+[简体中文](README.zh-CN.md) · [Data and credits](docs/DATA.md) · [Deployment](docs/DEPLOY.md) · [Verification](docs/VERIFICATION.md)
 
-## 在地球上读快讯
+Spin the globe, follow an event back to its source, and see how precisely its location is known. Earth Dispatch is a static site with an optional Python collector. You don't need an account, a map token or a translation service. **It is not an emergency alert system.**
 
-拖动地球看另一面，用 ＋／－ 放大缩小，或选中地球后按方向键。点右侧一条快讯，地球会停下并转向事发地；点亮点也能反查列表。带数字的亮点会展开相邻事件。手机首屏先显示地球，点「查看详情」看时间、精度与原文。国家、范围和未知位置只出现在列表；NASA EONET 点表示来源提供的近似观测位置，不是精确事发点。
+## Open the map
 
-## 先打开看看
+Unzip the release and double-click **Preview.html**. Everything needed for the demo and archive is inside that file. You can move it on its own. Source links still need internet access.
 
-解压后直接双击 **`Preview.html`**，不需要 Python 或网络即可看演示和实源静态快照。想用完整的采集视图，Windows 双击 `Start-Earth.cmd`，或用 **Python 3.10+** 在项目根目录运行：
+- **Demo** has 12 fictional events. Eleven are visible in the initial 24-hour window. Choose *All dates* for the older story.
+- **Archive** has 14 saved observations and events from USGS and NASA EONET. It does not update.
+- **Latest snapshot** is available on the served site only. It reads your own collector's output. If that file is missing, the site says so instead of quietly showing fictional data.
+
+Drag the globe, use the camera controls or focus the globe and use the arrow keys. Select a story to rotate to its location. Pick a pin to find the corresponding story or open a cluster. **Details** shows time, location precision and sources. Export the filtered results as CSV, or link to a specific event on a shared deployment.
+
+## Languages
+
+The first visit opens in English, regardless of the browser language. Choose **English** in the top bar to switch to 简体中文, 繁體中文, Español, Français, Deutsch, Português, العربية, 日本語, 한국어 or हिन्दी. Arabic uses a right-to-left layout; the globe is never mirrored. The interface, controls, generated labels and all 12 fictional stories are available offline in every language.
+
+The selector keeps your current view, including search terms, filters, sort order and selected event. Preferences are saved locally when the browser allows it. Some browsers restrict storage for local files or private browsing. Search matches the localized demo titles and place names across languages. Publisher headlines, author names, custom feed labels and source URLs stay in the original language. No remote translation or font services are used. Timestamps follow your browser's time zone; date-only observations use UTC.
+
+## Run your own feed
+
+On Windows, run **Start-Earth.cmd** or open a terminal here with Python 3.10+:
 
 ```sh
 python -m tooling.serve
 ```
 
-在浏览器打开终端显示的地址。默认不访问外网。三个视图始终分开：
-
-| 视图 | 数据是什么 |
-| --- | --- |
-| 演示地图 | 虚构事件，用于试用缩放、筛选、搜索和信息卡 |
-| 实源静态快照 | 已保存的 USGS 地震与 NASA EONET 自然事件记录，不再更新 |
-| 采集快照 | 你运行采集器后生成的滚动数据；没有文件就提示，不用假数据补 |
-
-## 接真实来源
+Open the printed address. The default server does not collect external data. To fetch a snapshot first:
 
 ```sh
 python -m tooling.collect --strict
 python -m tooling.serve
 ```
 
-切换到「采集快照」。默认源是 USGS 地震目录和 NASA EONET（火情、风暴、火山分类的限定窗口）。`sources.json` 有关闭的 Global Voices 英文 RSS 和自定义 RSS/Atom 示例，部署者验证联网、有相应使用权后再启用。带 `--live` 启动预览服务可由本机后台定时采集；也可用 [GitHub Pages 与可选工作流](docs/DEPLOY.md) 部署，无需把电脑一直开着。
+Choose *Latest snapshot*. To run periodic collection locally, pass `--live` to `tooling.serve`. Static hosting with GitHub Pages and an optional workflow is described in [DEPLOY.md](docs/DEPLOY.md). The browser rechecks the site snapshot once a minute in this mode, not the upstream feeds. An unsuccessful refresh retains previous results within the retention window. Refresh timing is not guaranteed.
 
-- **地图位置有依据。** USGS 采用震中坐标，EONET 标来源观测位置且标注近似；普通新闻不拿提到的地名当事件地点。国家级、范围和未确认事件留在列表。
-- **报道不是事件。** 官方事件 ID 和相同文章链接去重；跨来源同一事件可显式合并，每条原始链接仍可查。
-- **失败不清空。** 一次抓取失败就显示异常，保留上次结果到窗口期结束。抓取时间与发生时间分开。
-- **好带走。** 支持分享某条事件的地址、导出当前筛选的 CSV、离线示例和移动端查看。分享链接用同一份可访问的站点及数据才能打开；本地地址没法分享给别人。
+The enabled adapters in `sources.json` cover the USGS earthquake catalog and a limited set of NASA EONET observations (fires, severe storms and volcanoes). Global Voices and a custom RSS/Atom example are disabled until you verify access and usage rights. Only explicit coordinates and observation points appear on the globe. EONET points may be approximate and an observation date is not an event start time. Country-level reports, tracks, areas and unconfirmed locations stay in the list. Official IDs and matching article links are deduplicated; manual cross-source merges retain the original reports.
 
-数据和筛选口径见 [DATA.md](docs/DATA.md)，验证与开发历史见 [VERIFICATION.md](docs/VERIFICATION.md) 和 [CHANGELOG.md](CHANGELOG.md)。
-
-## 开发
+## Develop
 
 ```sh
 python -m unittest discover -s tests -v
 node --test tests/core.test.mjs tests/app.integration.mjs
-python -m tooling.real_sample      # 从随包真实原件重建历史快照
-python -m tooling.offline          # 可复建 Preview.html
+python -m tooling.real_sample
+python -m tooling.offline
 ```
 
-基础测试不联网。浏览器检查可选：装 Playwright 和 Chromium 后运行 `node tooling/browser-check.cjs`，也可设置 `PW_BROWSER_PATH` 指定已有 Chromium。运行截图和导出写到 `.release/`；不提交个人数据、运行缓存或安装包。
+The tests use offline fixtures. Rebuild Preview.html after edits. The optional local browser suite needs Playwright and Chromium: `node tooling/browser-check.cjs`. Set `PW_BROWSER_PATH` if necessary. Screenshots and exports go to `.release/`. Keep generated feeds and personal files out of Git.
 
-| 目录 | 用途 |
-| --- | --- |
-| `site/` | 可静态托管的 HTML/CSS/JS 与标明口径的样本 |
-| `tooling/` | 采集、整理、轻量预览和浏览器验证 |
-| `tests/` | 离线合成用例、官方捕获样本及验证 |
-| `docs/` | 数据说明、部署和验证记录 |
+- `site/`: static app, language catalogs and labeled fixtures. Edit `interface-text.mjs`, `detail-text.mjs` and `demo-text.mjs` together. The locale order is defined in `i18n.mjs`.
+- `tooling/`: adapters, collector, local server, packaging and browser checks.
+- `tests/`: synthetic cases, archived source inputs and regression tests.
+- `docs/`: source handling, deployment and verification notes in Chinese. [Changelog](CHANGELOG.md).
 
-原创源码采用 [MIT](LICENSE)。地表影像来自 [NASA Blue Marble](https://svs.gsfc.nasa.gov/2915/)，非 MIT 代码，完整署名及变更说明见 [DATA.md](docs/DATA.md)。USGS 与日后接入的来源按各自权属和使用条款署名。没有新闻正文和配图入仓；没有部署、公开仓库或账号连接。
+Original code is [MIT licensed](LICENSE). The [NASA Blue Marble](https://svs.gsfc.nasa.gov/2915/) imagery is not MIT code. See [data credits](docs/DATA.md) for attribution and modifications. USGS, NASA EONET and any additional feeds retain their respective rights and terms. No news article bodies or press photographs are bundled. This release does not create or publish a remote repository.

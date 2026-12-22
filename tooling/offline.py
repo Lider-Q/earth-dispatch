@@ -30,7 +30,7 @@ def build():
     assets["texture"] = "data:image/jpeg;base64," + b64encode((SITE / "assets" / "blue-marble.jpg").read_bytes()).decode("ascii")
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
-    for file in ("core.mjs", "orbit.mjs", "map.mjs", "app.mjs"):
+    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "orbit.mjs", "map.mjs", "app.mjs"):
         source = (SITE / file).read_text(encoding="utf-8")
         source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export ", "", source, flags=re.M)
@@ -44,9 +44,9 @@ def build():
                   lambda found: found[1] + policy + found[2], html, count=1)
     html = html.replace('href="assets/brand.svg"', 'href="' + icon + '"').replace('src="assets/brand.svg"', 'src="' + icon + '"')
     html = html.replace('<link rel="stylesheet" href="style.css">', '<style>' + style + '</style>')
-    html = html.replace('<option value="live">采集快照</option>', '')
+    html = re.sub(r'<option value="live"[^>]*>[^<]*</option>', '', html)
     html = html.replace('<script src="app.mjs" type="module"></script>', '<script type="module">' + script + '</script>')
-    html = html.replace('href="./" aria-label="地球快讯首页"', 'href="#main" aria-label="地球快讯首页"')
+    html = html.replace('href="./"', 'href="#main"')
     return html
 
 

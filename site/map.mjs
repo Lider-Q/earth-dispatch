@@ -1,3 +1,4 @@
+import { t } from './i18n.mjs';
 import { cluster, markerPoint } from './core.mjs';
 import { PlanetPixels, orbitProject, wrapLongitude } from './orbit.mjs';
 
@@ -23,6 +24,8 @@ export class AtlasMap {
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.auto = !this.reduced.matches;
     this.intro = true; this.phase = 0;
+    this.callout = document.createElement('canvas').getContext?.('2d');
+    if (this.callout) this.callout.font = '600 14px "Microsoft YaHei",sans-serif';
     this.width = 800; this.height = 550;
     this.scale = 1; [this.lon, this.lat] = START;
     this.pan = null; this.pointer = null; this.id = null;
@@ -101,7 +104,7 @@ export class AtlasMap {
     const icon = svgNode('svg', {viewBox:'0 0 24 24', 'aria-hidden':'true'});
     icon.append(svgNode('path', {d: on ? 'M8 6v12m8-12v12' : 'M7 5v14l12-7Z'}));
     this.spin.replaceChildren(icon);
-    this.spin.setAttribute('title', on ? '暂停旋转' : '恢复旋转');
+    this.spin.setAttribute('title', t(on ? '暂停旋转' : '恢复旋转'));
     if (on) this.pan = null;
     this.schedule();
   }
@@ -223,7 +226,7 @@ export class AtlasMap {
       const marker = svgNode('g', {
         class: 'marker ' + (multi ? 'multi' : single.category) + (active ? ' is-selected' : ''),
         tabindex: -1, role: 'button', 'data-focus-id': focusId,
-        'aria-label': multi ? group.items.length + ' 个事件，展开' : single.title,
+        'aria-label': multi ? t('展开') + ' · ' + t('邻近事件') + ' · ' + group.items.length : single.title,
       });
       marker.append(svgNode('title', {}, multi ? group.items.map(e => e.title).slice(0, 4).join(' / ') : single.title));
       marker.append(svgNode('circle', { r: 16, fill: 'transparent' }));
@@ -251,9 +254,19 @@ export class AtlasMap {
         const curr = group.items.find(i => i.id === this.id) || single;
         const raw = String(curr.location.label || '').split(' · ').at(-1);
         const place = raw.replace(/^.+? of /i, '').trim();
-        const name = place.length > 14 ? place.slice(0, 13) + '…' : place;
+        const glyphs = typeof Intl.Segmenter === 'function'
+          ? [...new Intl.Segmenter().segment(place)].map(g => g.segment) : [...place];
+        // Measure shaped text, not bytes or code points: Arabic and Indic labels
+        // often contain many characters but need very little horizontal space.
+        const measure = text => this.callout?.measureText?.(text).width ??
+          Array.from(text).reduce((w,c) => w + (c.codePointAt(0) < 128 ? 9 : 14.8), 0);
+        let name = place;
+        if (measure(place) > 136) {
+          let end = Math.min(32, glyphs.length);
+          do { name = glyphs.slice(0, --end).join('').trim() + '…'; } while (end > 1 && measure(name) > 136);
+        }
         if (name) {
-          row.tipWidth = Math.max(63, Math.ceil(Array.from(name).reduce((w,c) => w + (c.codePointAt(0) < 128 ? 9 : 14.8),19)));
+          row.tipWidth = Math.max(63, Math.ceil(measure(name)) + 26);
           row.tip = svgNode('g', {class:'map-callout','aria-hidden':'true'});
           row.line = svgNode('path', {});
           row.box = svgNode('rect', {width:row.tipWidth,height:30,rx:9});

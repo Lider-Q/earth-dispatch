@@ -67,10 +67,11 @@ export class AtlasMap {
     globalThis.addEventListener?.('online',()=>this.flat?.networkChanged(true));
     globalThis.addEventListener?.('offline',()=>this.flat?.networkChanged(false));
     this.orbits = document.querySelector('#orbits');
-    this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'), document.querySelector('#globe-hd'), () => {
+    this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'), document.querySelector('#globe-hd'), changedRenderer => {
+      if(changedRenderer)this.syncUltra();
       if (this.mode === 'globe' && !this.pixels?.gpu && !this.returnGate && this.scale > 3.2) { this.syncUltra(); this.zoom(3.2); }
-      else this.paint();
-    });
+      else this.queuePaint();
+    },()=>Boolean(this.pointer||this.pan||this.wheeling));
     this.spin = document.querySelector('#spin-toggle');
     this.readout = document.querySelector('#orbit-coords');
     this.level = document.querySelector('#orbit-level');
@@ -110,7 +111,11 @@ export class AtlasMap {
     this.intro = true; this.phase = 0;
     this.callout = document.createElement('canvas').getContext?.('2d');
     if (this.callout) this.callout.font = '600 14px "Microsoft YaHei",sans-serif';
-    this.width = 800; this.height = 550;
+    const rect=this.svg.getBoundingClientRect?.();
+    this.width=rect?.width||800;this.height=rect?.height||550;
+    this.mapRect=rect?.width?rect:null;
+    globalThis.addEventListener?.('scroll',()=>{this.mapRect=null;},{capture:true,passive:true});
+    globalThis.addEventListener?.('resize',()=>{this.mapRect=null;},{passive:true});
     this.scale = 1; [this.lon, this.lat] = START;
     this.pan = null; this.pointer = null; this.contacts = new Map(); this.id = null;
     this.events = []; this.nodes = [];
@@ -156,7 +161,7 @@ export class AtlasMap {
       this.observer = new ResizeObserver(([entry]) => {
         const { width, height } = entry.contentRect;
         if (width > 0 && height > 0 && (Math.abs(width-this.width)>.15||Math.abs(height-this.height)>.15)) {
-          this.width = width; this.height = height; this.sky(this.mode==='globe');
+          this.width = width; this.height = height; this.mapRect=null; this.sky(this.mode==='globe');
           if(this.mode === 'flat') this.fitFlat();
           this.paint();
         }
@@ -237,6 +242,9 @@ export class AtlasMap {
     const { width, height } = this, [cx, cy, r] = this.geometry(1);
     this.svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
     if(!starsVisible)return;
+    const key=width+':'+height;
+    if(this.skyKey===key)return;
+    this.skyKey=key;
     document.querySelector('#night-sky').setAttribute('viewBox', '0 0 ' + width + ' ' + height);
     const stars = [];
     let rng = 127481;
@@ -337,6 +345,7 @@ export class AtlasMap {
     // Coalesce the CSS stage resize with the renderer hand-off rather than
     // presenting one frame at the old stage dimensions and one at the new.
     const rect=this.svg.getBoundingClientRect?.();
+    this.mapRect=rect?.width?rect:null;
     if(rect?.width>0&&rect.height>0){this.width=rect.width;this.height=rect.height;}
     if(touch&&rect) {
       this.contacts=new Map(touch.map(([id,[x,y]])=>[id,[x-rect.left,y-rect.top]]));
@@ -465,7 +474,7 @@ export class AtlasMap {
   frame(t) {
     this.raf = 0;
     const gpuReady = Boolean(this.pixels?.gpu?.width);
-    if (t - (this.last ?? 0) < (this.pan || gpuReady ? 25 : 46)) { this.schedule(); return; }
+    if (t - (this.last ?? 0) < (gpuReady ? 15.2 : this.pan ? 23 : 39)) { this.schedule(); return; }
     const dt = Math.min(t - (this.last ?? t), 75);
     this.last = t;
     if (this.pan) {
@@ -489,7 +498,7 @@ export class AtlasMap {
     this.schedule();
   }
   local(e) {
-    const box = this.svg.getBoundingClientRect();
+    const box=this.mapRect??(this.mapRect=this.svg.getBoundingClientRect());
     return [(e.clientX-box.left) * this.width / box.width, (e.clientY-box.top) * this.height / box.height];
   }
   allowPointer(x, y) {
@@ -720,7 +729,7 @@ export class AtlasMap {
         for(const [key,value] of Object.entries({cx,cy,r})) this.hit.setAttribute(key,value);
       }
       this.camera.removeAttribute('data-map-zoom');
-      this.pixels.draw(this.width, this.height, cx, cy, r, this.lon, this.lat, Boolean(this.auto || this.pan || this.pointer || this.wheeling), this.scale);
+      this.pixels.draw(this.width, this.height, cx, cy, r, this.lon, this.lat, Boolean(this.auto || this.pan || this.pointer || this.wheeling), this.scale, Boolean(this.pan||this.pointer||this.wheeling));
     }
     this.camera.setAttribute('data-zoom', String(this.scale));
     this.camera.setAttribute('data-center',[this.lon,this.lat].map(n=>n.toFixed(7)).join(','));

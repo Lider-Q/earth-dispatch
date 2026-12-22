@@ -16,7 +16,7 @@ Unzip the archive and double-click **Preview.html** for a completely offline sta
 
 Drag the globe, hover over it and scroll to zoom without clicking, or focus it and use the arrow keys. The first scroll pauses auto-rotation. The point under the pointer stays in place when possible; at the rim or poles, the closest feasible view is used. On a touch screen, drag or pinch. Select a story to rotate to its location. Pick a pin to find the corresponding story or open a cluster. **Details** shows time, location precision and sources. Export the filtered results as CSV, or link to a specific event on a shared deployment.
 
-The globe uses an offline 5400 × 2700 NASA texture and hardware WebGL2 when available. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
+The globe first paints a small NASA overview, then restores the full offline 5400 × 2700 texture once the browser can upload it. It uses hardware WebGL2 when available. No lower-resolution setting is saved. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
 
 Use **+** to zoom in. With WebGL2, the offline NASA globe uses 21600 × 10800 imagery from 5.2× and normally stops at 11×. Without WebGL2 the Canvas mode supports 3.2×. The roughly 20.9 MB **Preview.html** is self-contained and makes no network requests by default.
 

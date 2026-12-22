@@ -18,38 +18,78 @@ export function orbitUnproject(x, y, z, lon, lat) {
 }
 
 export class PlanetPixels {
-  constructor(canvas, hdCanvas, repaint) {
+  constructor(canvas, hdCanvas, repaint, busy = () => false) {
     this.canvas = canvas;
     this.ctx = canvas?.getContext?.('2d', { alpha: true }) ?? null;
     this.texture = null;
     this.rows = new Map();
+    this.hdCanvas=hdCanvas;this.repaint=repaint;this.busy=busy;
+  }
+
+  async initGpu() {
+    const hdCanvas=this.hdCanvas,repaint=this.repaint;
     try {
-      this.gpu = new GlobeGL(hdCanvas,repaint);
+      const gpu = new GlobeGL(hdCanvas,repaint);
+      await gpu.ready;
+      this.gpu=gpu;
+      this.useImage(this.decoded,this.fullTexture);
       hdCanvas.addEventListener('webglcontextlost', () => {
         hdCanvas.hidden = true;
         this.gpu?.ultra.enable(false);
         this.gpu = null;
-        if (this.decoded) this.prepareFallback();
-        repaint();
+        if (this.decoded) this.prepareFallback(true);
+        repaint(true);
       });
-    } catch { /* No hardware WebGL2: use software sampling. */ }
+      repaint(true);
+    } catch { /* No hardware WebGL2: the software overview remains usable. */ }
+    finally {this.gpuSettled=true;}
 
+  }
+  async readImage(id, mime, path, priority) {
+    const image = new Image(), source=document.getElementById(id);
+    image.decoding='async';image.fetchPriority=priority;
+    image.src=source?'data:image/'+mime+';base64,'+source.content.textContent.trim():path;
+    await image.decode();
+    return image;
+  }
+  useImage(image, full) {
+    this.decoded=image;this.fullTexture=full;
+    if(this.gpu) {
+      try { this.gpu.load(image); }
+      catch {this.gpu.canvas.hidden=true;this.gpu=null;}
+    }
+    if(!this.gpu)this.prepareFallback(true);
+    this.describeTexture();
+  }
+  describeTexture() {
+    const image=this.gpu?.width?this.gpu:this.texture;
+    if(image)this.canvas.setAttribute('data-texture-size',image.width+'x'+image.height);
+    this.canvas.setAttribute('data-texture-quality',this.fullTexture?'full':'preview');
   }
   async load() {
     if (!this.ctx) return;
-    const image = new Image();
-    image.decoding = 'async';
-    image.src = globalThis.__EARTH_OFFLINE_BUNDLE__?.texture || './assets/blue-marble.jpg';
-    await image.decode();
-    this.decoded = image;
-    if (this.gpu) {
-      try { this.gpu.load(image); return; }
-      catch { this.gpu.canvas.hidden = true; this.gpu = null; }
-    }
-    this.prepareFallback();
+    const full=()=>this.readImage('globe-texture','jpeg','./assets/blue-marble.jpg','low');
+    const quick=await this.readImage('globe-overview','webp','./assets/globe-overview.webp','high').catch(()=>null);
+    this.useImage(quick||await full(),!quick);
+    // Show the actual overview first. Compilation starts after that paint,
+    // rather than holding up input and news behind a driver round-trip.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>void this.initGpu()));
+    if(!quick)return;
+    const decodeFull=()=>void full().then(art=>{
+      const install=()=>{
+        if(!this.gpuSettled||this.busy()){setTimeout(install,120);return;}
+        // A measured per-stripe GPU upload introduced more long frame gaps on
+        // this renderer than a single idle swap, so retain one complete upload.
+        this.useImage(art,true);this.repaint();
+      };
+      if(typeof requestIdleCallback==='function')requestIdleCallback(install,{timeout:850});
+      else setTimeout(install,100);
+    }).catch(()=>{ /* Keep the already visible NASA overview if full decode fails. */ });
+    if(typeof requestIdleCallback==='function')requestIdleCallback(decodeFull,{timeout:650});
+    else setTimeout(decodeFull,120);
   }
-  prepareFallback() {
-    if (this.texture || !this.ctx) return;
+  prepareFallback(replace=false) {
+    if ((!replace&&this.texture)||!this.ctx) return;
     const image = this.decoded;
     const source = document.createElement('canvas');
     source.width = Math.min(4096, image.width);
@@ -57,14 +97,16 @@ export class PlanetPixels {
     const ctx = source.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(image, 0, 0, source.width, source.height);
     this.texture = ctx.getImageData(0, 0, source.width, source.height);
+    // Cached coordinates were sampled for the previous source height.
+    for (const frame of this.rows.values()) frame.lat=null;
   }
-  draw(width, height, cx, cy, radius, lon, lat, moving = false, zoom=1) {
+  draw(width, height, cx, cy, radius, lon, lat, moving = false, zoom=1, active=moving) {
     if (!this.ctx) return;
     const gpu = this.gpu?.width ? this.gpu : null;
     const ratio = rasterRatio(width,height,window.devicePixelRatio,Boolean(gpu),moving);
     const haloKey = [width,height,cx,cy,radius,ratio].join(':');
     if (gpu && this.haloKey === haloKey) {
-      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom,moving);
+      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom,moving,active);
       return;
     }
 
@@ -94,8 +136,16 @@ export class PlanetPixels {
     this.canvas.setAttribute('data-render-scale', String(ratio));
     if (gpu) {
       this.rim(ctx,cx,cy,radius);
-      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom,moving);
+      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom,moving,active);
       return;
+    }
+    if(!this.texture) {
+      // No per-pixel software buffer, FP trigonometry or large allocation while
+      // there is no actual image to sample.
+      const disc=ctx.createRadialGradient(cx-radius*.22,cy-radius*.28,radius*.07,cx,cy,radius);
+      disc.addColorStop(0,'#3177a4');disc.addColorStop(.72,'#17416e');disc.addColorStop(1,'#12365b');
+      ctx.fillStyle=disc;ctx.beginPath();ctx.arc(cx,cy,radius,0,TAU);ctx.fill();
+      this.rim(ctx,cx,cy,radius);return;
     }
 
     const dest = radius * edge;

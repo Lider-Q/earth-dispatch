@@ -86,7 +86,6 @@ export class GlobeGL {
     const shader = (type, code) => {
       const s = gl.createShader(type);
       gl.shaderSource(s,code); gl.compileShader(s);
-      if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       return s;
     };
     const vertex = shader(gl.VERTEX_SHADER,GLOBE_VERTEX), fragment = shader(gl.FRAGMENT_SHADER,GLOBE_FRAGMENT);
@@ -94,7 +93,23 @@ export class GlobeGL {
     gl.attachShader(program,vertex); gl.attachShader(program,fragment);
     gl.linkProgram(program);
     gl.deleteShader(vertex); gl.deleteShader(fragment);
-    if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    this.ready=this.finishProgram(program,repaint);
+  }
+
+  async finishProgram(program,repaint) {
+    const {gl}=this;
+    // Link status synchronizes all shader compilation on some hardware/driver
+    // combinations. Never ask during the first interactive frame.
+    const parallel=gl.getExtension('KHR_parallel_shader_compile');
+    if(parallel) {
+      while(!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)) {
+        if(gl.isContextLost())throw Error('Globe context lost during startup');
+        await new Promise(resolve=>setTimeout(resolve,16));
+      }
+    } else {
+      await new Promise(resolve=>setTimeout(resolve,80));
+    }
+    if(gl.isContextLost()||!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)||'Globe program unavailable');
     gl.useProgram(program);
     const vertices = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
@@ -118,6 +133,8 @@ export class GlobeGL {
   }
   load(image) {
     const {gl} = this;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D,this.image);
     const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     let texture = image;
     if (image.width > max) {
@@ -136,7 +153,7 @@ export class GlobeGL {
     this.width = texture.width; this.height = texture.height;
     this.canvas.hidden = false;
   }
-  draw(width, height, cx, cy, r, lon, lat, ratio, zoom=1, moving=false) {
+  draw(width, height, cx, cy, r, lon, lat, ratio, zoom=1, moving=false, active=moving) {
     const {gl, canvas, uniforms:u} = this;
     const w = Math.max(1,Math.round(width*ratio)), h = Math.max(1,Math.round(height*ratio));
     if (canvas.width !== w) canvas.width=w;
@@ -160,7 +177,7 @@ export class GlobeGL {
     canvas.setAttribute('data-ultra-requests',String(this.ultra.sent));
     canvas.setAttribute('data-ultra-visible',String(micro.visible));
     canvas.setAttribute('data-ultra-wanted',String(this.ultra.wanted.length));
-    const count=this.detail.visible(width,height,cx,cy,r,lon,lat,zoom);
+    const count=this.detail.visible(width,height,cx,cy,r,lon,lat,zoom,active);
     gl.uniform1i(u.detailActive,zoom>=DETAIL_MIN_ZOOM && count>0 ? 1 : 0);
     canvas.setAttribute('data-detail-ready',String(count));
     canvas.setAttribute('data-detail-wanted',String(this.detail.want.length));

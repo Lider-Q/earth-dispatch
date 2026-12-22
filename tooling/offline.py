@@ -30,7 +30,6 @@ def build():
         path.stem: json.loads(path.read_text(encoding="utf-8"))
         for path in (SITE / "data" / "demo.json", SITE / "data" / "sample.json")
     }
-    assets["texture"] = "data:image/jpeg;base64," + b64encode((SITE / "assets" / "blue-marble.jpg").read_bytes()).decode("ascii")
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
     for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "place-data.mjs", "place-finder.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "region-pack.mjs", "region-actions.mjs", "globe-gl.mjs", "orbit.mjs", "gesture.mjs", "flat-map.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
@@ -58,6 +57,10 @@ def build():
                     for path in tile_files)
     mercator = (SITE / "assets" / "flat-blue-marble.webp").read_bytes()
     flat = f'<template id="flat-texture">{b64encode(mercator).decode("ascii")}</template>\n'
+    # Keep large image bytes out of the executable script parser.
+    for name, filename in (("globe-overview", "globe-overview.webp"), ("globe-texture", "blue-marble.jpg")):
+        art = b64encode((SITE / "assets" / filename).read_bytes()).decode("ascii")
+        flat += f'<template id="{name}">{art}</template>\n'
     # Inert DOM until a camera needs a specific tile; no script/base64 parse at boot.
     regional = (SITE / "assets" / "regional" / "wuxi-s2-2016.jpg").read_bytes()
     local_pack = f'<template id="regional-wuxi">{b64encode(regional).decode("ascii")}</template>\n'

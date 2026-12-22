@@ -207,13 +207,24 @@ function fmStroke(ctx, feature, size) {
     if (feature.type === 3) ctx.closePath();
   }
 }
+const fmPaths = new WeakMap();
+function fmPath(ctx,f) {
+  if(typeof Path2D==='undefined'){ctx.beginPath();fmStroke(ctx,f,1);return null;}
+  let path=fmPaths.get(f);
+  if(!path){path=new Path2D();fmStroke(path,f,1);fmPaths.set(f,path);}
+  return path;
+}
+const fmLabelPositions = new WeakMap();
 function fmLabelAnchor(feature, entry) {
-  const p = feature.paths.reduce((a, v) => (v.length > (a?.length ?? 0)) ? v : a, null);
-  if (!p?.length) return null;
-  const index = Math.floor(p.length / 4) * 2;
-  const u = p[index], v = p[index + 1];
-  if (u < 0 || u >= 1 || v < 0 || v >= 1) return null;
-  return { x: entry.left + entry.size * u, y: entry.top + entry.size * v };
+  let anchor=fmLabelPositions.get(feature);
+  if(anchor===undefined){
+    const p=feature.paths.reduce((a,v)=>v.length>(a?.length??0)?v:a,null);
+    const index=p?.length?Math.floor(p.length/4)*2:0;
+    const u=p?.[index],v=p?.[index+1];
+    anchor=u>=0&&u<1&&v>=0&&v<1?[u,v]:null;
+    fmLabelPositions.set(feature,anchor);
+  }
+  return anchor?{x:entry.left+entry.size*anchor[0],y:entry.top+entry.size*anchor[1]}:null;
 }
 
 export class FlatMap {
@@ -222,6 +233,7 @@ export class FlatMap {
     this.onStatus = onStatus; this.status = 'offline';
     this.lat = 0; this.lon = 0; this.zoom = 0; this.width = 1; this.height = 1; this.ratio = 1;
     this.center = flatMercator(0, 0); this.locale = 'en'; this.texture = null;
+    this.labelWidths=new Map();
     this.online = false; this.cache = new Map(); this.active = new Map(); this.raster = new Map();
     this.failed = new Map(); this.epoch = 0; this.tries = 0; this.consecutive = 0;
     this.tileJSON = null; this.tileLevel = 14;
@@ -271,7 +283,20 @@ export class FlatMap {
   sourceY(y, sourceHeight) {
     return (.5-Math.atan(Math.sinh((.5-fmBound(y,0,1))*2*Math.PI))/Math.PI)*sourceHeight;
   }
-  setLocale(locale) { this.locale = locale || 'en'; }
+  setLocale(locale) {
+    if(this.locale!==(locale||'en'))this.labelWidths.clear();
+    this.locale=locale||'en';
+  }
+  labelWidth(font,text) {
+    const key=font+'\u0000'+text;
+    let width=this.labelWidths.get(key);
+    if(width===undefined){
+      width=this.ctx.measureText(text).width;
+      this.labelWidths.set(key,width);
+      if(this.labelWidths.size>768)this.labelWidths.delete(this.labelWidths.keys().next().value);
+    }
+    return width;
+  }
   setView({lat = this.lat, lon = this.lon, zoom = this.zoom}) {
     if (![lat, lon, zoom].every(Number.isFinite)) return this.view();
     const next = flatMercator(lat, lon);
@@ -570,10 +595,10 @@ export class FlatMap {
     const viewport = this.getViewport();
     const metersPerPixel=flatMetersPerPixel(this.zoom,this.lat);
     const streetBlend=this.online?streetScaleBlend(metersPerPixel):0;
-    this.paintOffline(viewport);
-    this.drawHighLocal(viewport,this.streetsFadeAt!==null?0:streetBlend);
     if(streetBlend<1) {this.streetsSealed=false;this.streetsFadeAt=null;}
     if (!streetBlend) {
+      this.paintOffline(viewport);
+      this.drawHighLocal(viewport,0);
       if(this.streetVisible)this.stopRequests(true);
       this.streetVisible=false;
       this.canvas.setAttribute('data-basemap','satellite');
@@ -604,6 +629,16 @@ export class FlatMap {
           else this.streetsFadeAt=null;
         }
       }
+    }
+    // Complete opaque street geometry covers the entire plane. Drawing a
+    // satellite backdrop (especially the row-warped high detail) is redundant
+    // there, but remains mandatory for partial tiles and off-world margins.
+    if(opacity<1||!entries.length||drawn.length!==entries.length||viewport.oy>0||viewport.oy+viewport.size<this.height) {
+      this.paintOffline(viewport);
+      this.drawHighLocal(viewport,0);
+    } else {
+      this.localWanted.clear();
+      this.canvas.setAttribute('data-flat-detail','0');
     }
     ctx.save();ctx.globalAlpha=opacity;
     for(const e of drawn)if(this.earlyReady.delete(e.id))this.firstEarlyVisible++;
@@ -670,23 +705,26 @@ export class FlatMap {
     ctx.translate(left, top);
     ctx.fillStyle = '#f2f3ed'; ctx.fillRect(-1, -1, size + 2, size + 2);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    // Reuse normalized native paths across pan, tile baking and vector overzoom.
+    ctx.scale(size,size);
+    const lineScale=strokeScale/size;
     const fill = (layer, color) => {
       ctx.fillStyle = color;
       for (const f of layers[layer] || []) {
         if (f.type !== 3) continue;
-        ctx.beginPath(); fmStroke(ctx, f, size); ctx.fill('evenodd');
+        const path=fmPath(ctx,f);if(path)ctx.fill(path,'evenodd');else ctx.fill('evenodd');
       }
     };
     fill('landcover', '#e1ebd7'); fill('landuse', '#efece7'); fill('park', '#d8e8ce');
     fill('water', '#beddec');
     if(zoom>=13) fill('building', '#e1ded6');
     for (const layer of ['waterway', 'boundary', 'aeroway']) {
-      if (layer === 'boundary') ctx.setLineDash([3 * strokeScale, 3 * strokeScale]);
+      if (layer === 'boundary') ctx.setLineDash([3*lineScale,3*lineScale]);
       for (const f of layers[layer] || []) {
         ctx.strokeStyle = layer === 'waterway' ? '#a3cce0' : layer === 'boundary' ? '#b6b5b0' : '#bdc1ce';
-        ctx.lineWidth = (layer === 'waterway' ? 1.15 : .8)*strokeScale;
+        ctx.lineWidth = (layer === 'waterway' ? 1.15 : .8)*lineScale;
         if(layer==='boundary'&&zoom<10&&Number(f.attrs.admin_level)>4)continue;
-        ctx.beginPath();fmStroke(ctx,f,size);ctx.stroke();
+        const path=fmPath(ctx,f);if(path)ctx.stroke(path);else ctx.stroke();
       }
       if(layer==='boundary')ctx.setLineDash([]);
     }
@@ -703,10 +741,10 @@ export class FlatMap {
     }
     const drawRoad=f=>{
       const [color,width,casing]=style(f);
-      const w=width*fmBound(.85+(zoom-12)*.105,.47,1.6)*strokeScale;
-      ctx.beginPath();fmStroke(ctx,f,size);
-      if(casing){ctx.strokeStyle=casing;ctx.lineWidth=w+1.05*strokeScale;ctx.stroke();}
-      ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();
+      const w=width*fmBound(.85+(zoom-12)*.105,.47,1.6)*lineScale;
+      const path=fmPath(ctx,f),stroke=()=>path?ctx.stroke(path):ctx.stroke();
+      if(casing){ctx.strokeStyle=casing;ctx.lineWidth=w+1.05*lineScale;stroke();}
+      ctx.strokeStyle=color;ctx.lineWidth=w;stroke();
     };
     for(const batch of batches)for(const road of batch)drawRoad(road);
     ctx.restore();
@@ -720,7 +758,7 @@ export class FlatMap {
       if(city[3]>maxRank)break;
       const {x,y}=this.project(city[2],city[1]);
       if(x<25||x>this.width-25||y<33||y>this.height-20)continue;
-      const name=placeName(city,this.locale),w=Math.min(125,ctx.measureText(name).width)/2+9;
+      const name=placeName(city,this.locale),w=Math.min(125,this.labelWidth(ctx.font,name))/2+9;
       if(x-w<8||x+w>this.width-8||picks.some(row=>Math.abs(row[0]-x)<row[2]+w&&Math.abs(row[1]-y)<22))continue;
       picks.push([x,y,w]);
       ctx.fillStyle='#edf9ff';ctx.strokeStyle='#243848';ctx.lineWidth=1.4;
@@ -753,7 +791,7 @@ export class FlatMap {
     for (const l of labels.sort((a, b) => a.priority - b.priority).slice(0, 850)) {
       const major = l.priority < 13;
       ctx.font = (major ? '680 13px ' : '550 11.5px ') + 'system-ui, sans-serif';
-      const width = Math.min(180, ctx.measureText(l.label).width), half = width / 2 + 5;
+      const width = Math.min(180, this.labelWidth(ctx.font,l.label)), half = width / 2 + 5;
       if (l.x - half < 4 || l.x + half > this.width - 4 || l.y < 10 || l.y > this.height - 10) continue;
       if (picked.some(a => (Math.abs(a.x - l.x) < a.half + half && Math.abs(a.y - l.y) < 18) ||
         (a.label === l.label && (a.x - l.x) ** 2 + (a.y - l.y) ** 2 < 115 ** 2))) continue;

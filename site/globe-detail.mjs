@@ -45,13 +45,16 @@ export class GlobeDetailCache {
     gl.texImage2D(T,0,gl.R8UI,DETAIL_COLS,DETAIL_ROWS,0,gl.RED_INTEGER,gl.UNSIGNED_BYTE,this.table);
     gl.activeTexture(gl.TEXTURE0);
   }
-  visible(width,height,cx,cy,r,lon,lat,zoom) {
+  visible(width,height,cx,cy,r,lon,lat,zoom,active=false) {
     if (zoom<DETAIL_MIN_ZOOM || this.disabled) {
       this.want=[];
       return 0;
     }
+    // Do not synchronously allocate a 55 MiB atlas for a transient wheel frame.
+    // Keep previously resident detail drawn, and settle the new view after input.
     this.want=visibleGlobeTiles(width,height,cx,cy,r,lon,lat);
-    this.pump();
+    this.interacting=active;
+    if(!active)this.pump();
     return this.want.filter(id=>this.table[id]!==255).length;
   }
   pause() { this.want=[]; }
@@ -66,7 +69,7 @@ export class GlobeDetailCache {
     return this.ready;
   }
   pump() {
-    if(!this.want.length || !this.allocate() || this.gl.isContextLost())return;
+    if(this.interacting||!this.want.length||this.gl.isContextLost()||!this.allocate())return;
     for (const id of this.want) {
       if(this.pending.size>=3)return;
       if(this.failed.has(id)||this.pending.has(id)||this.table[id]!==255)continue;
@@ -83,7 +86,7 @@ export class GlobeDetailCache {
       image.src=offline ? 'data:image/webp;base64,'+offline.content.textContent.trim()
                         : './assets/detail/'+String(id).padStart(3,'0')+'.webp';
       await image.decode();
-      if(!this.want.includes(id)||gl.isContextLost())return;
+      if(this.interacting||!this.want.includes(id)||gl.isContextLost())return;
       let slot=this.slots.indexOf(null);
       if(slot<0)slot=this.slots.findIndex(old=>!this.want.includes(old));
       if(slot<0 || image.width!==textureSize || image.height!==textureSize)throw new Error('Invalid detail tile');

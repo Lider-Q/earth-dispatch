@@ -1,5 +1,5 @@
 import { languages, locale, t } from './i18n.mjs';
-import { mapPlaces } from './place-data.mjs';
+import { listPlaces } from './place-data.mjs';
 
 const placeNorm = (text) => text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/g,' ');
 let placeIndex;
@@ -8,7 +8,7 @@ export function findPlaces(query,lang=locale) {
   const key=placeNorm(query);
   // Latin prefixes need two characters; a CJK first character is meaningful.
   if(!key || (key.length===1 && /[a-z0-9]/.test(key))) return [];
-  placeIndex??=mapPlaces.map(row=>[row,[row[0],...Object.values(row[6])].map(placeNorm)]);
+  placeIndex??=listPlaces().map(row=>[row,[row[0],...Object.values(row[6])].map(placeNorm)]);
   const hits=[];
   for(const [row,names] of placeIndex) {
     let match=99;

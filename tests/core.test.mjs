@@ -501,3 +501,16 @@ test('an interactive paint has one deadline, and rAF and the deadline never pres
     assert.equal(draws,2);
   } finally {Object.assign(globalThis,old);}
 });
+
+test('tile-backed Mercator overview crops the actual viewport and wraps the 180-degree seam', () => {
+  const map=Object.create(FlatMap.prototype),calls=[];
+  map.width=512;map.height=320;
+  map.ctx={drawImage:(...a)=>calls.push(a)};
+  map.textureCells=Array.from({length:64},(_,i)=>({image:i,dx:i%8?2:0,dy:i>7?2:0}));
+  assert.equal(map.paintViewportCells(4096,185,100),true);
+  assert.deepEqual(calls.map(a=>a[0]),[7,0]);
+  assert.deepEqual(calls[0].slice(5),[0,100,185,220]);
+  assert.deepEqual(calls[1].slice(5),[185,100,327,220]);
+  for(const a of calls)assert.equal(a[3]*2,a[7]);
+  assert.equal(map.paintViewportCells(256,0,0),false);
+});

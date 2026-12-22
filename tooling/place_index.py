@@ -59,7 +59,7 @@ def build(archive):
              f"// Source ZIP SHA256: {sha256(archive.read_bytes()).hexdigest()}", f"// {LICENCE}",
              "export const mapPlaces = ["]
     lines.extend(minify(row) + "," for row in rows)
-    return "\n".join(lines) + "\n];\n"
+    return "\n".join(lines) + "\n];\nexport const listPlaces = () => mapPlaces;\n"
 
 
 def main():

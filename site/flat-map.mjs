@@ -1,5 +1,6 @@
+import { packagedAsset } from './local-start.mjs';
 /** Flat, wrapping Web Mercator stage. NASA Blue Marble and scale-based OpenFreeMap vectors. */
-import { mapPlaces } from './place-data.mjs';
+import { listPlaces } from './place-data.mjs';
 import { placeName } from './place-finder.mjs';
 import { DETAIL_COLS, DETAIL_ROWS, DETAIL_SIZE, DETAIL_PAD } from './globe-detail.mjs';
 import { StreetDecodeQueue } from './street-decode.mjs';
@@ -136,15 +137,40 @@ export class FlatMap {
     void (async()=>{
       try {
         const flat=new Image();flat.decoding='async';flat.fetchPriority='low';
-        const packed=document.getElementById('flat-texture');
+        const packed=await packagedAsset('flat-texture');
         flat.src=packed?'data:image/webp;base64,'+packed.content.textContent.trim():'./assets/flat-blue-marble.webp';
         await flat.decode();
         if(token!==this.textureToken||flat.width!==2048||flat.height!==2048)return;
         this.texture=flat;
+        if(typeof createImageBitmap==='function'){
+          try{
+            const source=await createImageBitmap(flat);
+            if(token!==this.textureToken){source.close();return;}
+            // Hand the worker decoded image pixels, not URLs or map data.
+            const warmed=typeof OffscreenCanvas==='function'&&typeof Worker==='function'?
+              await this.decoder.warmTexture(source,new AbortController().signal):{bitmap:source};
+            if(token!==this.textureToken){
+              warmed.bitmap.close();for(const c of warmed.cells||[])c.image.close();return;
+            }
+            this.texture=warmed.bitmap;
+            this.textureCells=warmed.cells?.length===64?warmed.cells:null;
+            this.canvas.setAttribute('data-flat-warm','pixels');
+          }catch{/* The independent source image remains available. */}
+        }
         this.canvas.setAttribute('data-flat-overview','ready');
-        if(!this.suspended)this.draw();
+        if(!this.suspended)this.onPaint();
       } catch { /* The original NASA image remains an independent fallback. */ }
     })();
+  }
+  reserveSurface(width,height,pixelRatio){
+    if(!this.ctx||!this.suspended||!(width>0&&height>0))return;
+    const mark=width+':'+height+':'+pixelRatio;
+    if(this.reserveKey===mark)return;
+    this.reserveKey=mark;
+    this.resize(width,height,pixelRatio);
+    // Force allocation of the local canvas backing, not a render or fetch of
+    // any off-screen tiles. Switching reuses the same resolution.
+    this.ctx.fillRect(0,0,1,1);
   }
   sourceY(y, sourceHeight) {
     return (.5-Math.atan(Math.sinh((.5-fmBound(y,0,1))*2*Math.PI))/Math.PI)*sourceHeight;
@@ -266,6 +292,7 @@ export class FlatMap {
     if (!this.texture&&!this.source) return;
     const tileY = Math.max(0, oy), bottom = Math.min(this.height, oy + size);
     if (bottom <= tileY) return;
+    if(this.textureCells&&this.paintViewportCells(size,ox,oy))return;
     for (let k = Math.floor(-ox / size); k < (this.width - ox) / size; k++) {
       const tileLeft = ox + k * size, left = Math.max(0, tileLeft), right = Math.min(this.width, tileLeft + size);
       if (right <= left) continue;
@@ -283,6 +310,25 @@ export class FlatMap {
         }
       }
     }
+  }
+  paintViewportCells(size,ox,oy){
+    const part=size/8,ctx=this.ctx;
+    const x0=Math.floor(-ox/part),x1=Math.ceil((this.width-ox)/part);
+    const y0=Math.max(0,Math.floor(-oy/part)),y1=Math.min(8,Math.ceil((this.height-oy)/part));
+    if((x1-x0)*Math.max(0,y1-y0)>16)return false;
+    // Work in CSS pixels; padded crop coordinates preserve sampling at
+    // internal tile boundaries, including wrapped parts of the viewport.
+    const source=256/part;
+    for(let row=y0;row<y1;row++){
+      const top=oy+row*part,t=Math.max(0,top),b=Math.min(this.height,top+part);
+      for(let col=x0;col<x1;col++){
+        const left=ox+col*part,l=Math.max(0,left),r=Math.min(this.width,left+part);
+        const cell=this.textureCells[row*8+((col%8)+8)%8];
+        if(r>l&&b>t)ctx.drawImage(cell.image,cell.dx+(l-left)*source,
+          cell.dy+(t-top)*source,(r-l)*source,(b-t)*source,l,t,r-l,b-t);
+      }
+    }
+    return true;
   }
   highLocalEntries({size,ox,oy}) {
     const choices=[];
@@ -348,7 +394,7 @@ export class FlatMap {
       this.localPending.add(id);
       void (async()=>{
         try{
-          const art=new Image(),blob=document.getElementById('detail-tile-'+id);art.decoding='async';art.fetchPriority='low';
+          const art=new Image(),blob=await packagedAsset('detail-tile-'+id);art.decoding='async';art.fetchPriority='low';
           art.src=blob?'data:image/webp;base64,'+blob.content.textContent.trim():'./assets/detail/'+String(id).padStart(3,'0')+'.webp';
           await art.decode();
           if(art.width!==DETAIL_SIZE+2*DETAIL_PAD||art.height!==art.width)throw Error('Unexpected detail tile size');
@@ -486,13 +532,23 @@ export class FlatMap {
       if (this.online && !this.suspended && this.epoch === epoch) this.wake(35);
     }
   }
-  draw() {
+  draw(firstProjection=false) {
     const ctx = this.ctx;
     if (!ctx||this.suspended) return;
     ctx.setTransform(this.canvas.width / this.width, 0, 0, this.canvas.height / this.height, 0, 0);
     const viewport = this.getViewport();
     const metersPerPixel=flatMetersPerPixel(this.zoom,this.lat);
     const streetBlend=this.online?streetScaleBlend(metersPerPixel):0;
+    if(firstProjection&&!this.cache.size){
+      // Give the new camera a complete, accurately projected satellite
+      // frame first. Font glyphs and the detail overlay are not needed for
+      // that frame and can be painted on the following display refresh.
+      this.paintOffline(viewport);
+      this.canvas.setAttribute('data-basemap','satellite');
+      if(streetBlend){this.streetVisible=true;this.requests(this.streetTiles(viewport));this.report('loading');}
+      this.wake(0);
+      return;
+    }
     if(streetBlend<1) {this.streetsSealed=false;this.streetsFadeAt=null;}
     if (!streetBlend) {
       this.paintOffline(viewport);
@@ -650,7 +706,7 @@ export class FlatMap {
     const picks=[],limit=this.zoom<4?35:55;
     ctx.font=(this.zoom<4?'600 12px':'640 13px')+' system-ui,sans-serif';
     ctx.textBaseline='middle';ctx.textAlign='center';
-    for(const city of mapPlaces) {
+    for(const city of listPlaces()) {
       if(city[3]>maxRank)break;
       const {x,y}=this.project(city[2],city[1]);
       if(x<25||x>this.width-25||y<33||y>this.height-20)continue;

@@ -1,3 +1,4 @@
+import { packagedAsset } from './local-start.mjs';
 // Global equidistant grid: columns start at 180°W; rows start at the north pole.
 export const DETAIL_COLS=20, DETAIL_ROWS=10, DETAIL_SIZE=1080, DETAIL_PAD=8, DETAIL_SLOTS=12;
 export const DETAIL_MIN_ZOOM=5.2, DETAIL_MAX_ZOOM=11;
@@ -82,7 +83,7 @@ export class GlobeDetailCache {
     try {
       const image=new Image();
       image.decoding='async';
-      const offline=document.getElementById('detail-tile-'+id);
+      const offline=await packagedAsset('detail-tile-'+id);
       image.src=offline ? 'data:image/webp;base64,'+offline.content.textContent.trim()
                         : './assets/detail/'+String(id).padStart(3,'0')+'.webp';
       await image.decode();

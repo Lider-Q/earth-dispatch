@@ -32,8 +32,25 @@ def build():
     }
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
-    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "place-data.mjs", "place-finder.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "region-pack.mjs", "region-actions.mjs", "globe-gl.mjs", "orbit.mjs", "gesture.mjs", "street-vector.mjs", "street-paint.mjs", "street-decode.mjs", "flat-map.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
+    packed_places = ""
+    for file in ("local-start.mjs", "interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "place-data.mjs", "place-finder.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "region-pack.mjs", "region-actions.mjs", "globe-gl.mjs", "orbit.mjs", "gesture.mjs", "street-vector.mjs", "street-paint.mjs", "street-decode.mjs", "flat-map.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
         source = (SITE / file).read_text(encoding="utf-8")
+        if file == "place-data.mjs":
+            # Materialize the city index only when flat mode first needs it.
+            raw_places = re.search(r"export const mapPlaces = (\[.*?\n\]);", source, re.S)[1]
+            places = json.loads(re.sub(r",\s*\]$", "]", raw_places))
+            packed_places = '<template id="place-data-local">' + safe_json(places).replace("&", "&amp;") + '</template>\n'
+            script += """let packedPlaceRows;
+function listPlaces() {
+  if (!packedPlaceRows) {
+    const data=document.getElementById?.('place-data-local');
+    if (!data) return [];
+    packedPlaceRows=JSON.parse(data.content.textContent);
+  }
+  return packedPlaceRows;
+}
+"""
+            continue
         source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export \{.*?\} from .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export ", "", source, flags=re.M)
@@ -41,7 +58,20 @@ def build():
             # These modules have no multiline user-visible literals. Keep
             # their full comments in the served modules and source tree.
             source = re.sub(r"^[ \t]*//[^\n]*\n", "", source, flags=re.M)
-        script += source + "\n"
+        if file == "app.mjs":
+            script += "function launchEarthDispatch(){\n" + source + """
+}
+if(document.readyState!=='loading'||document.getElementById?.('earth-ui-end'))launchEarthDispatch();
+else if(typeof MutationObserver==='function'){
+  const boot=new MutationObserver(()=>{
+    if(!document.getElementById('earth-ui-end'))return;
+    boot.disconnect();launchEarthDispatch();
+  });
+  boot.observe(document.documentElement,{childList:true,subtree:true});
+} else document.addEventListener('DOMContentLoaded',launchEarthDispatch,{once:true});
+"""
+        else:
+            script += source + "\n"
     if "</script" in script.lower() or "</style" in style.lower():
         raise ValueError("embedded asset would terminate a raw HTML element")
     icon = "data:image/svg+xml;base64," + b64encode((SITE / "assets" / "brand.svg").read_bytes()).decode("ascii")
@@ -52,7 +82,7 @@ def build():
     html = html.replace('href="assets/brand.svg"', 'href="' + icon + '"').replace('src="assets/brand.svg"', 'src="' + icon + '"')
     html = html.replace('<link rel="stylesheet" href="style.css">', '<style>' + style + '</style>')
     html = re.sub(r'<option value="live"[^>]*>[^<]*</option>', '', html)
-    html = html.replace('<script src="app.mjs" type="module"></script>', '<script type="module">' + script + '</script>')
+    html = html.replace("</head>", '<script type="module" async>' + script + "</script>\n</head>", 1)
     html = html.replace('href="./"', 'href="#main"')
     tile_dir = SITE / "assets" / "detail"
     tile_files = list(sorted(tile_dir.glob("*.webp")))
@@ -67,7 +97,7 @@ def build():
         overview = b64encode((SITE / "assets" / asset).read_bytes()).decode("ascii")
         html = html.replace(f'src="./assets/{asset}"', 'src="data:image/webp;base64,' + overview + '"')
     art = b64encode((SITE / "assets" / "blue-marble.jpg").read_bytes()).decode("ascii")
-    flat += f'<template id="globe-texture">{art}</template>\n'
+    high = f'<template id="globe-texture">{art}</template>\n'
     worker_parts = []
     for filename in ("street-vector.mjs", "street-paint.mjs", "street-worker.mjs"):
         code = (SITE / filename).read_text(encoding="utf-8")
@@ -86,7 +116,9 @@ def build():
     # Escape HTML delimiters; imported metadata is never interpreted as markup.
     example_pack = example_pack.replace("&", "&amp;").replace("<", "&lt;")
     demo = f'<template id="regional-example-pack">{example_pack}</template>\n'
-    html = html.replace("</body>", flat + tiles + local_pack + demo + "</body>", 1)
+    ready = flat + packed_places + '<template id="earth-ui-end"></template>'
+    html = html.replace('<script src="app.mjs" type="module"></script>', ready, 1)
+    html = html.replace("</body>", high + tiles + local_pack + demo + "</body>", 1)
     return html
 
 

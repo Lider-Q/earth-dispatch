@@ -1,3 +1,4 @@
+import { afterFirstPaint } from './local-start.mjs';
 import { ULTRA_MAX, WUXI_CENTER, inRegion } from './globe-ultra.mjs';
 import { DETAIL_MAX_ZOOM } from './globe-detail.mjs';
 import { t, locale } from './i18n.mjs';
@@ -115,11 +116,8 @@ export class AtlasMap {
     this.speed = speed;
     this.auto = !this.reduced.matches && speed > 0;
     this.intro = true; this.phase = 0;
-    this.callout = document.createElement('canvas').getContext?.('2d');
-    if (this.callout) this.callout.font = '600 14px "Microsoft YaHei",sans-serif';
-    const rect=this.svg.getBoundingClientRect?.();
-    this.width=rect?.width||800;this.height=rect?.height||550;
-    this.mapRect=rect?.width?rect:null;
+    this.callout=null;
+    this.width=800;this.height=550;this.mapRect=null;this.sizePrimed=false;
     const forgetRects=()=>{this.mapRect=null;this.flatRect=null;};
     globalThis.addEventListener?.('scroll',event=>{if(event.target!==this.scrollGuard)forgetRects();},{capture:true,passive:true});
     globalThis.addEventListener?.('resize',forgetRects,{passive:true});
@@ -127,7 +125,6 @@ export class AtlasMap {
     this.pan = null; this.pointer = null; this.contacts = new Map(); this.id = null;
     this.events = []; this.nodes = [];
     this.onPoint = onPoint; this.onGroup = onGroup;
-    this.svg.setAttribute('tabindex', '0');
     document.querySelector('#zoom-in').addEventListener('click', () => this.zoom(this.scale * (this.mode === 'flat' ? 2 : 1.45), undefined, false, undefined, true));
     document.querySelector('#zoom-out').addEventListener('click', () => this.zoom(this.scale / (this.mode === 'flat' ? 2 : 1.45),undefined,false,undefined,true));
     document.querySelector('#zoom-reset').addEventListener('click', () => this.reset());
@@ -164,13 +161,20 @@ export class AtlasMap {
         e.preventDefault(); const gain=this.mode === 'flat' ? 2 : 1.45; this.zoom(this.scale * (e.key === '+' ? gain : 1 / gain),undefined,false,undefined,true);
       } else if (e.key === 'Home') { e.preventDefault(); this.reset(); }
     });
+    // Expose a focusable control only once every first-gesture handler is wired.
+    this.svg.setAttribute('tabindex','0');
     if (typeof ResizeObserver !== 'undefined') {
       this.observer = new ResizeObserver(entries => {
         for(const entry of entries){
-          if(entry.target===this.flatGauge){this.flatRect=this.flatGauge.getBoundingClientRect();continue;}
+          if(entry.target===this.flatGauge){
+            this.flatRect=this.flatGauge.getBoundingClientRect();
+            this.reserveFlatCanvas();continue;
+          }
           const {width,height}=entry.contentRect;
           if(width>0&&height>0&&(Math.abs(width-this.width)>.15||Math.abs(height-this.height)>.15)){
-            this.width=width;this.height=height;this.mapRect=null;this.sky(this.mode==='globe');
+            this.width=width;this.height=height;this.mapRect=null;this.sizePrimed=true;
+            if(this.initialScene)this.sky(this.mode==='globe');else this.hitViewport();
+
             if(this.mode==='flat')this.fitFlat();
             this.queuePaint();
           }
@@ -179,11 +183,29 @@ export class AtlasMap {
       this.observer.observe(this.svg);
       if(this.flatGauge)this.observer.observe(this.flatGauge);
     }
-    this.sky();
-    this.setStreetOnline(this.initialStreetSetting());
-    this.paint();
-    this.setSpin(this.auto);
-    this.labelMap();
+    const prepareHit=()=>{this.primeSize();this.hitViewport();};
+    if(typeof requestAnimationFrame==='function')requestAnimationFrame(prepareHit);
+    else prepareHit();
+    afterFirstPaint(()=>{
+      this.initialScene=true;
+      this.primeSize();this.sky(this.mode==='globe');
+      if(!this.streetConfigured)this.setStreetOnline(this.initialStreetSetting());
+      this.paint();this.setSpin(this.auto);this.labelMap();
+    });
+  }
+  primeSize(){
+    if(this.sizePrimed)return;
+    const box=this.svg.getBoundingClientRect?.();
+    if(box?.width>0&&box.height>0){
+      this.width=box.width;this.height=box.height;this.mapRect=box;this.sizePrimed=true;
+    }
+  }
+  hitViewport(){
+    this.svg.setAttribute('viewBox','0 0 '+this.width+' '+this.height);
+    if(this.mode==='globe'){
+      const [cx,cy,r]=this.geometry();
+      this.hit.setAttribute('cx',cx);this.hit.setAttribute('cy',cy);this.hit.setAttribute('r',r);
+    }
   }
   async renderLand() {
     this.ensureFlat().warm();
@@ -200,6 +222,18 @@ export class AtlasMap {
     if(this.bootstrap)this.bootstrap.hidden=true;
     this.noTerrain=true;
     if(this.pendingView)this.switchView(this.pendingView);
+  }
+  reserveFlatCanvas(){
+    if(this.flatReserveTask||this.mode!=='globe')return;
+    const idle=()=>{
+      this.flatReserveTask=0;
+      if(this.mode!=='globe')return;
+      if(this.pointer||this.wheeling||this.pan){this.reserveFlatCanvas();return;}
+      const target=this.flatRect??this.flatGauge?.getBoundingClientRect?.();
+      this.flat?.reserveSurface(target?.width,target?.height,globalThis.devicePixelRatio);
+    };
+    this.flatReserveTask=typeof requestIdleCallback==='function'?
+      requestIdleCallback(idle,{timeout:500}):setTimeout(idle,170);
   }
   ensureFlat() {
     if(!this.flat) {
@@ -226,6 +260,7 @@ export class AtlasMap {
     return online;
   }
   setStreetOnline(enabled, remember=false) {
+    this.streetConfigured=true;
     if(remember)try {
       const {area,key}=this.streetPreference();
       globalThis[area]?.setItem(key,enabled?'on':'off');
@@ -401,6 +436,7 @@ export class AtlasMap {
     }
     this.labelMap();
     if(seam){
+      this.firstFlatFrame=planar;
       this.markerDirty=true;
       this.queuePaint(false,true);
       this.featherClusters();
@@ -536,6 +572,7 @@ export class AtlasMap {
     this.schedule();
   }
   local(e) {
+    this.primeSize();
     const box=this.mapRect??(this.mapRect=this.svg.getBoundingClientRect());
     return [(e.clientX-box.left) * this.width / box.width, (e.clientY-box.top) * this.height / box.height];
   }
@@ -672,7 +709,7 @@ export class AtlasMap {
     if(this.recluster){this.recluster=false;this.drawPoints();} else this.paint();
   }
   zoom(scale, anchor, wheel=false, observed, gesture=false) {
-    this.stopGlide();
+    this.primeSize();this.stopGlide();
     if(this.handoffAnimations&&!this.handoffHurry){
       this.handoffHurry=true;
       for(const animation of this.handoffAnimations)animation.updatePlaybackRate?.(3);
@@ -792,7 +829,8 @@ export class AtlasMap {
     const planar=this.mode==='flat';
     this.drawScale();
     if(planar) {
-      this.flat.draw();
+      const first=this.firstFlatFrame;this.firstFlatFrame=false;
+      this.flat.draw(first);
       if(this.lastMapZoom!==this.flat.zoom){
         this.lastMapZoom=this.flat.zoom;this.camera.setAttribute('data-map-zoom',String(this.flat.zoom));
       }
@@ -913,6 +951,10 @@ export class AtlasMap {
         const place = raw.replace(/^.+? of /i, '').trim();
         const glyphs = typeof Intl.Segmenter === 'function'
           ? [...new Intl.Segmenter().segment(place)].map(g => g.segment) : [...place];
+        if(!this.callout){
+          this.callout=document.createElement('canvas').getContext?.('2d')??null;
+          if(this.callout)this.callout.font='600 14px "Microsoft YaHei",sans-serif';
+        }
         // Measure shaped text, not bytes or code points: Arabic and Indic labels
         // often contain many characters but need very little horizontal space.
         const measure = text => this.callout?.measureText?.(text).width ??

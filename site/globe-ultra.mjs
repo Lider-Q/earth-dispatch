@@ -1,3 +1,4 @@
+import { packagedAsset } from './local-start.mjs';
 // EOX 2016 Sentinel-2 (CC BY 4.0), WGS84, WMTS matrix 9; see docs/DATA.md.
 export const ULTRA_MAX=110, ULTRA_WEB_START=78, ULTRA_LOCAL_START=32;
 export const ULTRA_COLS=1024, ULTRA_ROWS=512, ULTRA_SLOTS=40;
@@ -70,7 +71,7 @@ export class GlobeUltra {
     try {
       const image=new Image();
       image.decoding='async';
-      const offline=document.getElementById('regional-wuxi');
+      const offline=await packagedAsset('regional-wuxi');
       image.src=offline?'data:image/jpeg;base64,'+offline.content.textContent.trim():'./assets/regional/wuxi-s2-2016.jpg';
       await image.decode();
       if(epoch!==this.regionEpoch)return;

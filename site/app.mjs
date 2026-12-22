@@ -1,3 +1,4 @@
+import { afterFirstPaint } from './local-start.mjs';
 import { installRegionActions } from './region-actions.mjs';
 import { t, locale, restoreLanguage, useLanguage, localizeControls, translateSnapshot, observationDate } from './i18n.mjs';
 import { categories, csvText, dateBasis, displayTime, filterEvents, markerPoint, safeLink, sanitizeSnapshot, sourceHealth } from './core.mjs';
@@ -17,22 +18,22 @@ const state = {
   search: '', oldest: false, error: '', seq: 0, pending: false, groups: [], limit: 125, shown: [],
 };
 restoreLanguage();
-localizeControls(document);
 const appearancePrefs = readAppearance();
 const atlas = new AtlasMap(id => chooseEvent(id, 'map'), items => {
   state.groups = items;
   selectionOverlay();
 }, appearancePrefs.speed);
+afterFirstPaint(()=>localizeControls(document));
 const appearance = setupAppearance(document, atlas, appearancePrefs);
 const regions = installRegionActions(document,atlas);
 const selectMode = $('#mode-select');
 selectMode.value = state.mode;
-atlas.renderLand().catch(() => {
+afterFirstPaint(()=>atlas.renderLand().catch(() => {
   atlas.terrainFailed();
   const hint = $('#map-hint'); hint.classList.add('unavailable');
   hint.setAttribute('data-t', '底图读取失败；仍可用事件列表。');
   hint.textContent = t('底图读取失败；仍可用事件列表。');
-});
+}));
 
 function elem(tag, cls = '', content) {
   const node = document.createElement(tag);
@@ -423,4 +424,4 @@ globalThis.addEventListener?.('pageshow', () => {
   });
 });
 $('#period').value = String(state.range);
-loadMode();
+afterFirstPaint(()=>{if(!state.pending&&!state.data)loadMode();});

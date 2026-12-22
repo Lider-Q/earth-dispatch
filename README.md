@@ -1,6 +1,6 @@
-# Earth Dispatch · v1.5.0
+# Earth Dispatch · v1.6.0
 
-[Open the public map](https://lider-q.github.io/earth-dispatch/) · [Download the offline release](https://github.com/Lider-Q/earth-dispatch/releases/tag/v1.5.0)
+[Open the public map](https://lider-q.github.io/earth-dispatch/) · [Download the offline release](https://github.com/Lider-Q/earth-dispatch/releases/tag/v1.6.0)
 
 [简体中文](README.zh-CN.md) · [Data and credits](docs/DATA.md) · [Deployment](docs/DEPLOY.md) · [Verification](docs/VERIFICATION.md)
 
@@ -8,7 +8,7 @@ Spin the globe, follow an event back to its source, and see how precisely its lo
 
 ## Open the map
 
-Unzip the archive and double-click **Preview.html** for a completely offline start. Everything needed for the demo and archive is inside that file. To prepare the street map immediately, double-click **Open-Online.html** beside it in the local development version. Neither shortcut requires Python or a local server. Source links still need internet access.
+Unzip the archive and double-click **Preview.html** for a completely offline start. Everything needed for the demo and archive is inside that file. To prepare the street map immediately, double-click **Open-Online.html** beside it in the release archive. Neither shortcut requires Python or a local server. Source links still need internet access.
 
 - **Demo** has 12 fictional events. Eleven are visible in the initial 24-hour window. Choose *All dates* for the older story.
 - **Archive** has 14 saved observations and events from USGS and NASA EONET. It does not update.
@@ -16,9 +16,9 @@ Unzip the archive and double-click **Preview.html** for a completely offline sta
 
 Drag the globe, hover over it and scroll to zoom without clicking, or focus it and use the arrow keys. The first scroll pauses auto-rotation. The point under the pointer stays in place when possible; at the rim or poles, the closest feasible view is used. On a touch screen, drag or pinch. Select a story to rotate to its location. Pick a pin to find the corresponding story or open a cluster. **Details** shows time, location precision and sources. Export the filtered results as CSV, or link to a specific event on a shared deployment.
 
-The globe first paints a small NASA overview, then restores the full offline 5400 × 2700 texture once the browser can upload it. It uses hardware WebGL2 when available. No lower-resolution setting is saved. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
+The globe first shows a NASA-based view while its controls are wired, then restores the full offline 5400 × 2700 texture once the browser can upload it. It uses hardware WebGL2 when available. No lower-resolution setting is saved. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
 
-Use **+** to zoom in. With WebGL2, the offline NASA globe uses 21600 × 10800 imagery from 5.2× and normally stops at 11×. Without WebGL2 the Canvas mode supports 3.2×. The roughly 20.9 MB **Preview.html** is self-contained and makes no network requests by default.
+Use **+** to zoom in. With WebGL2, the offline NASA globe uses 21600 × 10800 imagery from 5.2× and normally stops at 11×. Without WebGL2 the Canvas mode supports 3.2×. The approximately 21 MB **Preview.html** is self-contained and makes no network requests by default.
 
 Open the gear and choose **Explore Wuxi offline · 110×**. This shows Wuxi and Lake Taihu in 2016–17 Sentinel-2 imagery, with approximately 88 × 106 m output sampling. Offline detail covers 119.5–121.4°E and 30.7–32.4°N, not the whole planet.
 
@@ -26,11 +26,11 @@ For other regions, opt in to **Online satellite detail**. At 78× and higher, th
 
 ### A familiar 2D map
 
-In the local development preview after v1.5.0, keep zooming from 3D to automatically enter 2D at a regional scale. The point under your pointer or between your fingers stays in place, and the same gesture keeps working. The 2D view then uses the same bundled NASA detail where available. Click **3D globe** to stay in 3D for that close-up; zoom farther out or reset to arm the automatic transition again. The 110× satellite shortcuts stay in 3D. If you entered 2D by zooming, zoom out of the same 100 km scale band to return to the globe. Reverse direction to re-enter at that same scale. Offline automatic conversion uses its original regional scale. Choosing **2D map** explicitly keeps it flat.
+Keep zooming from 3D to automatically enter 2D at a regional scale. The point under your pointer or between your fingers stays in place, and the same gesture keeps working. The 2D view then uses the same bundled NASA detail where available. Click **3D globe** to stay in 3D for that close-up; zoom farther out or reset to arm the automatic transition again. The 110× satellite shortcuts stay in 3D. If you entered 2D by zooming, zoom out of the same 100 km scale band to return to the globe. Reverse direction to re-enter at that same scale. Offline automatic conversion uses its original regional scale. Choosing **2D map** explicitly keeps it flat.
 
 Choose **2D map** to make the map the main workspace. Use **Find a city** to jump to one of 1,989 bundled Natural Earth cities without a connection. It does not search streets, addresses or businesses. The **Dispatches** button opens the event list when you need it; selecting a news pin opens the same list. Panning can coast briefly after release unless system reduced-motion is on. Scroll, double-click, double-tap or pinch to zoom, using the pointer or gesture as the zoom anchor. The map uses Web Mercator, wraps east–west and has a local metric scale. The event list, map pins and selected story are shared with the globe. Returning to 3D keeps the location, with zoom limited to available 3D imagery. Mercator does not cover the polar caps beyond about 85°.
 
-In this local development revision, the 3D globe and wide 2D view use NASA imagery. When you keep zooming, the same ground-scale bar carries across the two projections. At the **100 km** scale, the visible area switches to actual OpenFreeMap roads and names, with a satellite-backed preview just before the change. A regular web page prepares the service descriptor as it opens (no map coordinates yet); it fetches road tiles only when those tiles are needed for the visible preview or street view. **Online streets** can be turned off in either view; the preference is saved in this browser where supported. The downloaded **Preview.html** starts offline in a fresh tab. **Open-Online.html** starts the local copy with streets on. In a local tab, switching the layer off stays off across a reload, without changing the other shortcut. Already browsed tiles can be reused from memory. No offscreen scans, timed refreshes, or street tile exports. OpenFreeMap receives your IP and, for tile requests, the visible area; no account, API key, news text, cookies or referrer is sent. If the service is unavailable, NASA imagery remains usable. Labels use the selected language where available. [Provider and data credits](docs/DATA.md).
+The 3D globe and wide 2D view use NASA imagery. When you keep zooming, the same ground-scale bar carries across the two projections. At the **100 km** scale, the visible area switches to actual OpenFreeMap roads and names, with a satellite-backed preview just before the change. A regular web page prepares the service descriptor as it opens (no map coordinates yet); it fetches road tiles only when those tiles are needed for the visible preview or street view. **Online streets** can be turned off in either view; the preference is saved in this browser where supported. The downloaded **Preview.html** starts offline in a fresh tab. **Open-Online.html** starts the local copy with streets on. In a local tab, switching the layer off stays off across a reload, without changing the other shortcut. Already browsed tiles can be reused from memory. No offscreen scans, timed refreshes, or street tile exports. OpenFreeMap receives your IP and, for tile requests, the visible area; no account, API key, news text, cookies or referrer is sent. If the service is unavailable, NASA imagery remains usable. Labels use the selected language where available. [Provider and data credits](docs/DATA.md).
 
 ### Portable offline region packs
 

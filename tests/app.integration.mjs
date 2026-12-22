@@ -85,6 +85,7 @@ function fixtureDocument() {
     stack.at(-1).append(node);
     if (!voids.has(tag) && !attrs.endsWith('/')) stack.push(node);
   }
+  document.getElementById = id => document.querySelector('#'+id);
   document.createElement = tag => new TestElement(tag);
   document.createElementNS = (_, tag) => new TestElement(tag);
   document.createDocumentFragment = () => new TestElement('#fragment');
@@ -105,8 +106,7 @@ function boot(requestURI, fixture, phone = false) {
 }
 
 function previewModule(preview) {
-  const tag='<script type="module">', begin=preview.indexOf(tag)+tag.length;
-  return preview.slice(begin, preview.indexOf('</script>',begin));
+  return preview.match(/<script type="module"(?: async)?>([\s\S]*?)<\/script>/)[1];
 }
 const ok = body => ({ ok: true, json: async () => structuredClone(body) });
 const wait = async () => { for (let i = 0; i < 3; i++) await new Promise(resolve => setImmediate(resolve)); };
@@ -301,6 +301,9 @@ test('map modes retain selection and the downloaded file starts without street r
   globalThis.__EARTH_OFFLINE_BUNDLE__={demo,sample};
   try {
     const preview=await fs.readFile(new URL('../Preview.html', site),'utf8');
+    const places=new TestElement('template','place-data-local');
+    places.content={textContent:preview.match(/<template id="place-data-local">([\s\S]*?)<\/template>/)[1].replaceAll('&amp;','&')};
+    doc.body.append(places);
     await import('data:text/javascript;base64,' + Buffer.from(previewModule(preview)+'\n// map modes').toString('base64'));
     await wait();
     const by=(name)=>doc.querySelector('#'+name);

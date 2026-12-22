@@ -1,3 +1,4 @@
+import { packagedAsset } from './local-start.mjs';
 import { t } from './i18n.mjs';
 import { PACK_MAX_BYTES,PACK_MAX_FILE,makeEarthPack,parseRegionBounds,readEarthPack,regionCenter } from './region-pack.mjs';
 
@@ -46,7 +47,7 @@ export function installRegionActions(doc,atlas) {
   });
   el('region-demo').addEventListener('click',()=>{
     void run(async()=>{
-      const embedded=doc.getElementById('regional-example-pack');
+      const embedded=await packagedAsset('regional-example-pack',doc);
       let text;
       if(embedded)text=embedded.content.textContent.trim();
       else {

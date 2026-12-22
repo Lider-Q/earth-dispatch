@@ -2,7 +2,7 @@
 // Optional Windows/Chromium development benchmark; not an app dependency.
 const {chromium}=require(process.env.EARTH_PLAYWRIGHT||'playwright-core');
 const path=require('node:path'),assert=require('node:assert/strict'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
-const args=process.argv.slice(2), narrow=args.includes('--narrow'), noNet=args.includes('--offline'), fixture=!noNet&&!args.includes('--live');
+const args=process.argv.slice(2), narrow=args.includes('--narrow'), noNet=args.includes('--offline'), fixture=!noNet&&!args.includes('--live'), cadence=args.includes('--cadence');
 const exe=process.env.EARTH_BROWSER||'C:/Program Files/Google/Chrome/Application/chrome.exe', tag=process.env.EARTH_RUN||'before';
 const root=path.resolve(__dirname,'..');
 const repeats=Math.max(1,Math.min(5,Number(process.env.EARTH_REPEATS)||1)), dir=path.resolve(root,'.release','performance');
@@ -46,12 +46,15 @@ async function run(b,file){
   });
  }
  await p.addInitScript(()=>{
-  const P=performance, base={raf:[],visual:[],latency:[],inputQueue:[],long:[],longFrame:[],startup:{},tag:'boot'}, traces=window.__PERF=base;
+  const P=performance, base={raf:[],visual:[],latency:[],inputQueue:[],gestures:[],long:[],longFrame:[],startup:{},tag:'boot'}, traces=window.__PERF=base;
   let priorGlobal=0,latestInput=null,lastSig='',camera=null;
   for(const type of ['pointermove','wheel'])document.addEventListener(type,e=>{
     if(e.target.closest?.('#world-map')){
       latestInput={t:e.timeStamp,tag:base.tag};
-      base.inputQueue.push([base.tag,Math.max(0,P.now()-e.timeStamp)]);
+      const delivered=P.now();
+      base.inputQueue.push([base.tag,Math.max(0,delivered-e.timeStamp)]);
+      if(type==='wheel'||e.currentTarget.querySelector('#world-map')?.classList.contains('dragging'))
+        base.gestures.push([base.tag,e.timeStamp,delivered,type]);
     }
   },{capture:true,passive:true});
   try{new PerformanceObserver(list=>{for(const e of list.getEntries())base.long.push([e.startTime,e.duration]);}).observe({type:'longtask',buffered:true});}catch{}
@@ -119,11 +122,26 @@ async function run(b,file){
   const worker=await p.locator('#flat-pixels').getAttribute('data-street-decoder');
   const refinement=await p.locator('#globe-pixels').getAttribute('data-refinement');
   state=await details(p);rect=await box();x=Math.round(rect.x+rect.width*.55);y=Math.round(rect.y+rect.height*.45);
+  const drive=async (client,size,interval,fields)=>{
+   const promises=[],t0=performance.now();
+   for(let i=0;i<size;i++){
+    const until=t0+i*interval-performance.now();
+    if(until>0)await new Promise(resolve=>setTimeout(resolve,until));
+    promises.push(client.send('Input.dispatchMouseEvent',fields(i)));
+   }
+   await Promise.all(promises);
+  };
+  const sender=cadence?await p.context().newCDPSession(p):null;
   await mark('flatPan');await p.mouse.move(x,y);await p.mouse.down();
-  for(let i=1;i<=105;i++){await p.mouse.move(x+Math.sin(i/26)*140,y+Math.sin(i/22)*88);await wait(9);}
+  if(sender)await drive(sender,105,12,i=>({type:'mouseMoved',button:'left',buttons:1,x:x+Math.sin((i+1)/26)*140,y:y+Math.sin((i+1)/22)*88}));
+  else for(let i=1;i<=105;i++){await p.mouse.move(x+Math.sin(i/26)*140,y+Math.sin(i/22)*88);await wait(9);}
   await p.mouse.up();await wait(150);
   await mark('flatZoom');
-  for(let i=0;i<31;i++){await p.mouse.wheel(0,i<15?-96:88);await wait(14);}
+  if(sender){
+    await p.mouse.move(x,y);
+    await drive(sender,31,18,i=>({type:'mouseWheel',x,y,deltaX:0,deltaY:i<15?-96:88}));
+    await sender.detach();
+  } else for(let i=0;i<31;i++){await p.mouse.wheel(0,i<15?-96:88);await wait(14);}
   await wait(150);
   await mark('reverse');
   for(let i=0;i<65;i++){
@@ -134,11 +152,17 @@ async function run(b,file){
   for(let i=0;i<8;i++){await p.mouse.wheel(0,82);await wait(16);}
   await wait(350);await mark('done');
   const data=await p.evaluate(()=>({...__PERF,set:undefined}));
-  const result={u,fixture,narrow,noNet,worker,refinement,initialRenderer:state.renderer,readyWall,startup:data.startup,long:data.long,longFrames:data.longFrame,requests:network.length,crossed,errors:error,phases:{}};
+  const result={u,fixture,narrow,noNet,cadence,worker,refinement,initialRenderer:state.renderer,readyWall,startup:data.startup,long:data.long,longFrames:data.longFrame,requests:network.length,crossed,errors:error,phases:{}};
   for(const k of ['boot','spin','globeDrag','forward','networkWait','flatPan','flatZoom','reverse']){
    const v=data.visual.filter(([tag])=>tag===k).map(([,t])=>t);
+   const frameGaps=v.slice(1).map((t,i)=>[v[i],t]).filter(([a,b])=>b-a>50).map(([a,b])=>{
+    const gestures=data.gestures.filter(([tag,at,received])=>tag===k&&at>a&&received<b);
+    return {start:+a.toFixed(1),gap:+(b-a).toFixed(1),inputs:gestures.length,
+      longestRequest:gestures.length?+(b-gestures[0][1]).toFixed(1):0,
+      longestDelivered:gestures.length?+(b-gestures[0][2]).toFixed(1):0};
+   });
    result.phases[k]={raf:stats(data.raf.filter(([tag])=>tag===k).map(([,dt])=>dt)),
-                    pictures:stats(v.slice(1).map((t,i)=>t-v[i])),
+                    pictures:stats(v.slice(1).map((t,i)=>t-v[i])), slowPictures:frameGaps,
                     input:stats(data.latency.filter(([tag])=>tag===k).map(([,dt])=>dt)),
                     eventQueue:stats(data.inputQueue.filter(([tag])=>tag===k).map(([,dt])=>dt)),
                     blockedMs:+data.longFrame.filter(([tag])=>tag===k).reduce((n,x)=>n+x[3],0).toFixed(1)};

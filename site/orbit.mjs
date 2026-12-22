@@ -1,3 +1,4 @@
+import { packagedAsset } from './local-start.mjs';
 import { GlobeGL, rasterRatio } from './globe-gl.mjs';
 
 const RAD = Math.PI / 180;
@@ -20,12 +21,16 @@ export function orbitUnproject(x, y, z, lon, lat) {
 export class PlanetPixels {
   constructor(canvas, hdCanvas, repaint, busy = () => false) {
     this.canvas = canvas;
-    this.ctx = canvas?.getContext?.('2d', { alpha: true }) ?? null;
+    this.canvasContext=undefined;
     this.texture = null;
     this.rows = new Map();
     this.hdCanvas=hdCanvas;this.repaint=repaint;this.busy=busy;
   }
 
+  get ctx(){
+    if(this.canvasContext===undefined)this.canvasContext=this.canvas?.getContext?.('2d',{alpha:true})??null;
+    return this.canvasContext;
+  }
   async initGpu() {
     const hdCanvas=this.hdCanvas,repaint=this.repaint;
     try {
@@ -46,7 +51,7 @@ export class PlanetPixels {
 
   }
   async readImage(id, mime, path, priority) {
-    const image = new Image(), source=document.getElementById(id);
+    const image=new Image(),source=await packagedAsset(id);
     image.decoding='async';image.fetchPriority=priority;
     image.src=source?'data:image/'+mime+';base64,'+source.content.textContent.trim():path;
     await image.decode();

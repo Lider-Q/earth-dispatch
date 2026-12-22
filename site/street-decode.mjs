@@ -9,9 +9,9 @@ export class StreetDecodeQueue {
       if(built)this.url=URL.createObjectURL(new Blob([atob(built.content.textContent.trim())],{type:'text/javascript'}));
       this.worker=new Worker(this.url||new URL('./street-worker.mjs',location.href),{type:built?'classic':'module',name:'earth-street-decoder'});
       this.worker.addEventListener('message',event=>{
-        const {id,parsed,invalid,bitmap}=event.data,job=this.jobs.get(id);
-        if(!job){bitmap?.close();return;}
-        if(invalid)job.reject(Error('invalid street geometry'));else job.resolve({layers:parsed,bitmap});
+        const {id,parsed,invalid,bitmap,cells}=event.data,job=this.jobs.get(id);
+        if(!job){bitmap?.close();for(const cell of cells||[])cell.image.close();return;}
+        if(invalid)job.reject(Error('invalid street geometry'));else job.resolve({layers:parsed,bitmap,cells});
         this.cleanup(id);
       });
       this.worker.addEventListener('error',()=>{
@@ -54,6 +54,13 @@ export class StreetDecodeQueue {
       signal.addEventListener('abort',abort,{once:true});
       try{this.worker.postMessage({id,...fields},transfer);}
       catch(error){this.cleanup(id);reject(error);}
+    });
+  }
+  warmTexture(source,signal){
+    if(!this.start()||signal.aborted){source.close();return Promise.reject(Error('Map texture worker unavailable'));}
+    return this.submit({source},[source],signal).then(({bitmap,cells})=>{
+      if(!bitmap)throw Error('Missing map texture');
+      return {bitmap,cells};
     });
   }
   async bake(layers,bake,signal){

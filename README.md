@@ -16,6 +16,8 @@ Drag the globe, use the camera controls or focus the globe and use the arrow key
 
 The globe uses an offline 5400 × 2700 NASA texture and hardware WebGL2 when available. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
 
+Use **+** to zoom in. On WebGL2, the globe automatically switches to 21600 × 10800 NASA imagery at 5.2× and zooms up to 11×. High-resolution tiles are part of the same offline `Preview.html` (~17.7 MB); only nearby tiles are decoded on demand. Look for coastlines, big lakes and relief. This is historical satellite imagery at roughly 2 km per sample at the equator, not street maps or live imagery. Without hardware WebGL2, the Canvas2D fallback supports the base map up to 3.2×.
+
 ## Personalize the view
 
 Open **Globe appearance** using the gear next to the camera controls. Set automatic rotation to Off, 0.4×, 1×, 2× or 4×. The original 1× sweep is the default. This changes only automatic rotation, not how fast the globe follows a drag or flies to a story. The pause/play button still works independently; playing while the saved speed is Off restores 1×. System reduced-motion settings take precedence.

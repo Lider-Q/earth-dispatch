@@ -30,7 +30,7 @@ def build():
     assets["texture"] = "data:image/jpeg;base64," + b64encode((SITE / "assets" / "blue-marble.jpg").read_bytes()).decode("ascii")
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
-    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "globe-gl.mjs", "orbit.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
+    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "globe-detail.mjs", "globe-gl.mjs", "orbit.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
         source = (SITE / file).read_text(encoding="utf-8")
         source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export ", "", source, flags=re.M)
@@ -47,6 +47,14 @@ def build():
     html = re.sub(r'<option value="live"[^>]*>[^<]*</option>', '', html)
     html = html.replace('<script src="app.mjs" type="module"></script>', '<script type="module">' + script + '</script>')
     html = html.replace('href="./"', 'href="#main"')
+    tile_dir = SITE / "assets" / "detail"
+    tile_files = list(sorted(tile_dir.glob("*.webp")))
+    if [p.name for p in tile_files] != [f"{i:03}.webp" for i in range(200)]:
+        raise ValueError("Expected the full set of 200 detail tiles")
+    tiles = "".join(f'<template id="detail-tile-{int(path.stem)}">{b64encode(path.read_bytes()).decode("ascii")}</template>\n'
+                    for path in tile_files)
+    # Inert DOM until a camera needs a specific tile; no script/base64 parse at boot.
+    html = html.replace("</body>", tiles + "</body>", 1)
     return html
 
 

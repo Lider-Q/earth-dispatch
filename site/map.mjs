@@ -1,3 +1,4 @@
+import { DETAIL_MAX_ZOOM } from './globe-detail.mjs';
 import { t } from './i18n.mjs';
 import { cluster, markerPoint } from './core.mjs';
 import { PlanetPixels, orbitProject, wrapLongitude } from './orbit.mjs';
@@ -18,7 +19,10 @@ export class AtlasMap {
     this.camera = document.querySelector('#map-camera');
     this.layer = document.querySelector('#map-markers');
     this.orbits = document.querySelector('#orbits');
-    this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'), document.querySelector('#globe-hd'), () => this.paint());
+    this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'), document.querySelector('#globe-hd'), () => {
+      if (!this.pixels?.gpu && this.scale > 3.2) this.zoom(3.2);
+      else this.paint();
+    });
     this.spin = document.querySelector('#spin-toggle');
     this.readout = document.querySelector('#orbit-coords');
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -51,7 +55,7 @@ export class AtlasMap {
       const steps = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] };
       if (Object.hasOwn(steps, e.key)) {
         e.preventDefault(); this.setSpin(false); this.pan = null;
-        this.lon = wrapLongitude(this.lon + steps[e.key][0]); this.lat = bound(this.lat + steps[e.key][1], -90, 90);
+        this.lon = wrapLongitude(this.lon + steps[e.key][0] / this.scale); this.lat = bound(this.lat + steps[e.key][1] / this.scale, -90, 90);
         this.paint();
       } else if (e.key === '+' || e.key === '-') {
         e.preventDefault(); this.zoom(this.scale * (e.key === '+' ? 1.45 : 1 / 1.45));
@@ -178,7 +182,7 @@ export class AtlasMap {
   }
   zoom(scale) {
     this.setSpin(false);
-    this.scale = bound(scale, 1, 3.2);
+    this.scale = bound(scale, 1, this.pixels.gpu?.width ? DETAIL_MAX_ZOOM : 3.2);
     this.drawPoints();
   }
   reset() {
@@ -204,7 +208,7 @@ export class AtlasMap {
   setEvents(events, activeId) { this.events = events; this.id = activeId; this.drawPoints(); }
   paint() {
     const [cx, cy, r] = this.geometry();
-    this.pixels.draw(this.width, this.height, cx, cy, r, this.lon, this.lat, Boolean(this.auto || this.pan || this.pointer));
+    this.pixels.draw(this.width, this.height, cx, cy, r, this.lon, this.lat, Boolean(this.auto || this.pan || this.pointer), this.scale);
     this.camera.setAttribute('data-zoom', String(this.scale));
     const coords = Math.round(Math.abs(this.lat)) + '°' + (this.lat < 0 ? 'S' : 'N') + ' · ' +
       Math.round(Math.abs(this.lon)) + '°' + (this.lon < 0 ? 'W' : 'E');

@@ -1,4 +1,11 @@
 # Verification · Earth Dispatch v1.4.0
+## Later worktree verification · high-zoom offline imagery (no public release)
+
+- Source: same NASA September 2004 global mosaic at 21600 × 10800 instead of 5400 × 2700. Four times the native samples along each map axis, sixteen times the worldwide sample count. Maximum camera scale 11× with hardware WebGL2. Historical regional geography, not street/building imagery.
+- Local Windows Chrome and Edge ran the actual `file://` Preview with no HTTP(S) calls. At 1× both had zero decoded detail tiles; at 11× both loaded all needed tiles for the chosen East Asia view. Chrome screenshot A/B at 31°N, 121°E / 11× kept camera, viewport and DPR fixed. Its control used the same renderer and only the base map; it was not the old UI artificially claimed to support 11×.
+- Chrome also loaded four tiles at about 2°N / the 180° meridian. A 25-move scripted drag crossed to 176°E and all four needed tiles were ready. All 380 horizontal/vertical tile overlaps were checked against their adjacent decoded WebP tiles, including longitude wrapping. Largest per-channel overlap mean error: 3.561 on a 0–255 scale; compression is lossy, not pixel-identical.
+- The detail atlas holds at most 12 resident 1096 × 1096 RGBA layers (~55 MiB GPU) and three pending decodes. Its full allocation is deferred until high zoom, as is all tile decoding. In the sampled current startup Chrome's DOMContentLoaded was ~293 ms and terrain ready by ~466 ms; Edge ~266 ms / ~454 ms. Timing depends on warm caches, browser and machine and is not a universal speed claim. The HTML is ~17.65 MB, largely inert tile markup.
+- With WebGL disabled, the same page still worked with software Canvas, base texture and 3.2× limit. Preserved 14-item Archive and Arabic direction in local browser tests. No live collection, phone hardware or street-map quality tested. No public release, push or tag change.
 
 ## Later worktree verification · sharper globe (no public release)
 

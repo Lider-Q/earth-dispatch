@@ -1,3 +1,5 @@
+import { GlobeDetailCache, DETAIL_COLS, DETAIL_ROWS, DETAIL_SIZE, DETAIL_PAD, DETAIL_MIN_ZOOM } from './globe-detail.mjs';
+
 const GLOBE_VERTEX = `#version 300 es
 in vec2 vertex;
 void main() { gl_Position = vec4(vertex, 0.0, 1.0); }
@@ -5,6 +7,9 @@ void main() { gl_Position = vec4(vertex, 0.0, 1.0); }
 const GLOBE_FRAGMENT = `#version 300 es
 precision highp float;
 uniform sampler2D terrain;
+uniform highp sampler2DArray detailTexture;
+uniform highp usampler2D detailPages;
+uniform bool detailActive;
 uniform vec2 center;
 uniform vec2 pixelToSphere;
 uniform vec2 viewLat;
@@ -24,6 +29,14 @@ void main() {
   vec2 dy = vec2(uy-round(uy), dFdy(v));
   vec3 earth = textureGrad(terrain, vec2(u,v), dx, dy).rgb;
   if (d >= 1.0) discard;
+  if (detailActive) {
+    vec2 grid=vec2(fract(u),clamp(v,0.0,0.9999999))*vec2(${DETAIL_COLS}.0,${DETAIL_ROWS}.0);
+    uint slot=texelFetch(detailPages,ivec2(grid),0).r;
+    if (slot != 255u) {
+      vec2 pTile=(fract(grid)*${DETAIL_SIZE}.0+${DETAIL_PAD}.0)/${DETAIL_SIZE+2*DETAIL_PAD}.0;
+      earth=texture(detailTexture,vec3(pTile,float(slot))).rgb;
+    }
+  }
   vec3 camera = vec3(p,z);
   float sun = max(0.0, dot(camera,vec3(-.53,.59,.65)));
   float light = .41 + .73*sun;
@@ -42,7 +55,7 @@ export function rasterRatio(width, height, dpr, gpu, moving) {
 }
 
 export class GlobeGL {
-  constructor(canvas) {
+  constructor(canvas, repaint) {
     const gl = canvas?.getContext?.('webgl2', { alpha:true, premultipliedAlpha:false,
       depth:false, stencil:false, antialias:false, powerPreference:'default', failIfMajorPerformanceCaveat:true });
     if (!gl) throw new Error('WebGL2 unavailable');
@@ -67,12 +80,15 @@ export class GlobeGL {
     const attr = gl.getAttribLocation(program,'vertex');
     gl.enableVertexAttribArray(attr);
     gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
-    this.uniforms = Object.fromEntries(['center','pixelToSphere','viewLat','viewLon','terrain']
+    this.uniforms = Object.fromEntries(['center','pixelToSphere','viewLat','viewLon','terrain','detailTexture','detailPages','detailActive']
       .map(name => [name,gl.getUniformLocation(program,name)]));
     this.image = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D,this.image);
     gl.uniform1i(this.uniforms.terrain,0);
+    gl.uniform1i(this.uniforms.detailTexture,1);
+    gl.uniform1i(this.uniforms.detailPages,2);
+    this.detail = new GlobeDetailCache(gl,repaint);
   }
   load(image) {
     const {gl} = this;
@@ -94,7 +110,7 @@ export class GlobeGL {
     this.width = texture.width; this.height = texture.height;
     this.canvas.hidden = false;
   }
-  draw(width, height, cx, cy, r, lon, lat, ratio) {
+  draw(width, height, cx, cy, r, lon, lat, ratio, zoom=1) {
     const {gl, canvas, uniforms:u} = this;
     const w = Math.max(1,Math.round(width*ratio)), h = Math.max(1,Math.round(height*ratio));
     if (canvas.width !== w) canvas.width=w;
@@ -107,6 +123,11 @@ export class GlobeGL {
     gl.uniform2f(u.pixelToSphere,1/(r*xRatio),1/(r*yRatio));
     gl.uniform2f(u.viewLat,Math.sin(m),Math.cos(m));
     gl.uniform1f(u.viewLon,.5+lon/360);
+    const count=this.detail.visible(width,height,cx,cy,r,lon,lat,zoom);
+    gl.uniform1i(u.detailActive,zoom>=DETAIL_MIN_ZOOM && count>0 ? 1 : 0);
+    canvas.setAttribute('data-detail-ready',String(count));
+    canvas.setAttribute('data-detail-wanted',String(this.detail.want.length));
+    canvas.setAttribute('data-detail-resident',String(this.detail.slots.filter(x=>x!==null).length));
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   }
 }

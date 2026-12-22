@@ -47,6 +47,7 @@ reviews 的 key 是规范化 URL；采集时会删 `utm_*`、`gclid`、`fbclid`�
 
 - 演示事件是合成数据，没有外部新闻链接；演示模式使用固定参考时间，不显示为正在发生的新闻。
 - 地表影像：NASA Earth Observatory / NASA Goddard Space Flight Center，[Blue Marble: Next Generation with Topography](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/)，2004 年 9 月全球 [5400 × 2700 JPEG](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography/september/world.topo.200409.3x5400x2700.jpg)。素材原封保留，SHA-256：`5f5d16b1c12c7e2e5efc236ed02ce2212c7f9c90d2cbdaafd9d470dd875b6d09`。绘制时施加正射投影、模拟光照和大气晕；非实时卫星观测，不表示当下昼夜和天气。按 [NASA 影像使用说明](https://www.nasa.gov/nasa-brand-center/images-and-media/)署名，不使用 NASA 标识，不表示 NASA 背书；底图不适用代码的 MIT 许可。
+- 高倍底图同源同月：[NASA 21600 × 10800 全球 JPEG](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography/september/world.topo.200409.3x21600x10800.jpg)，SHA-256 `d38f6099976e9ce91d45cfc3a48a24a78ef2a8deb4c0242b75a0b884b76d45fa`。保留原经纬网格和分辨率，不用人工锐化/AI；`python -m tooling.split_globe <原图>` 将其裁为 20 × 10 的 WebP 格网（原图不打包，每片有效区 1080 × 1080，四边含源图周围 8 像素；经度循环、纬度钳位）。PNG/WebP/JPEG 转码均不能补出更小的真实观测尺度。可以用同一个许可证与署名口径再分发。
 - USGS 来源：[GeoJSON Summary Feed](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php)。`tests/fixtures/usgs-significant-capture.json` 是一次公开官方源响应，`site/data/sample.json` 是其规范化静态样本，两者不参与周期更新。记录卡点击可以查看 USGS 原始数据。
 - RSS/Atom 由部署者选择、确认许可、配置最终 URL。源码不抓页面内容、不下载正文/图片、不囤来源原始馈送。站点默认未启用示例 RSS。
 

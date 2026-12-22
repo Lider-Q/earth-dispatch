@@ -24,7 +24,7 @@ export class PlanetPixels {
     this.texture = null;
     this.rows = new Map();
     try {
-      this.gpu = new GlobeGL(hdCanvas);
+      this.gpu = new GlobeGL(hdCanvas,repaint);
       hdCanvas.addEventListener('webglcontextlost', () => {
         hdCanvas.hidden = true;
         this.gpu = null;
@@ -57,13 +57,13 @@ export class PlanetPixels {
     ctx.drawImage(image, 0, 0, source.width, source.height);
     this.texture = ctx.getImageData(0, 0, source.width, source.height);
   }
-  draw(width, height, cx, cy, radius, lon, lat, moving = false) {
+  draw(width, height, cx, cy, radius, lon, lat, moving = false, zoom=1) {
     if (!this.ctx) return;
     const gpu = this.gpu?.width ? this.gpu : null;
     const ratio = rasterRatio(width,height,window.devicePixelRatio,Boolean(gpu),moving);
     const haloKey = [width,height,cx,cy,radius,ratio].join(':');
     if (gpu && this.haloKey === haloKey) {
-      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio);
+      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom);
       return;
     }
 
@@ -93,7 +93,7 @@ export class PlanetPixels {
     this.canvas.setAttribute('data-render-scale', String(ratio));
     if (gpu) {
       this.rim(ctx,cx,cy,radius);
-      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio);
+      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom);
       return;
     }
 

@@ -163,3 +163,16 @@ test('globe raster honors native DPR with GPU and balances CPU motion versus sti
   const ratio=rasterRatio(3900,2100,3,true,false);
   assert.ok(3900*2100*ratio*ratio<=4800000.001);
 });
+
+import { globeTile, visibleGlobeTiles, DETAIL_SLOTS } from '../site/globe-detail.mjs';
+test('detail grid covers adjacent North/South and East/West tiles, including the wrapped antimeridian', () => {
+  assert.equal(globeTile(179.99,0.001),99);
+  assert.equal(globeTile(-179.99,0.001),80);
+  assert.equal(globeTile(180,0.001),80);
+  assert.equal(globeTile(-179.99,-0.001),100);
+  const seen=visibleGlobeTiles(1100,850,550,395,4200,179.999,0);
+  for (const id of [80,99,100,119]) assert.ok(seen.includes(id),String(seen));
+  const eastWest=visibleGlobeTiles(1100,850,550,395,3600,108,36);
+  for (const id of [55,56,75,76]) assert.ok(eastWest.includes(id),String(eastWest));
+  assert.ok(visibleGlobeTiles(1100,850,550,395,4200,0,90).length<=DETAIL_SLOTS);
+});

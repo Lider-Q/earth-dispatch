@@ -104,6 +104,10 @@ function boot(requestURI, fixture, phone = false) {
   return { doc, saved };
 }
 
+function previewModule(preview) {
+  const tag='<script type="module">', begin=preview.indexOf(tag)+tag.length;
+  return preview.slice(begin, preview.indexOf('</script>',begin));
+}
 const ok = body => ({ ok: true, json: async () => structuredClone(body) });
 const wait = async () => { for (let i = 0; i < 3; i++) await new Promise(resolve => setImmediate(resolve)); };
 const form = (doc, id, value) => { const control = doc.querySelector(id); control.value = value; control.send(id === '#search' ? 'input' : 'change'); };
@@ -179,7 +183,7 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
 
 test('single-file offline app starts with no network; narrow-view action and responsive contract (not a rendered width test)', async () => {
   const preview = await fs.readFile(new URL('../Preview.html', import.meta.url), 'utf8');
-  const embedded = preview.match(/<script type="module">([\s\S]+)<\/script>/u)[1];
+  const embedded = previewModule(preview);
   const { doc } = boot('file:///tmp/demo/Preview.html?mode=demo&event=historic-post&range=0', async () => { assert.fail('offline must not contact any source'); }, true);
   new Function(embedded)();
   await wait();
@@ -198,7 +202,7 @@ test('single-file offline app starts with no network; narrow-view action and res
 
 test('all languages preserve selection, search, sort and zoom, including Arabic direction and persistence', async () => {
   const preview = await fs.readFile(new URL('../Preview.html', import.meta.url), 'utf8');
-  const start = new Function(preview.match(/<script type="module">([\s\S]+)<\/script>/u)[1]);
+  const start = new Function(previewModule(preview));
   const saved = new Map();
   globalThis.localStorage = { getItem:k=>saved.get(k), setItem:(k,v)=>saved.set(k,v) };
   const open = () => {

@@ -1,4 +1,4 @@
-/** Flat, wrapping Web Mercator stage. Offline: NASA Blue Marble; opt-in: OpenFreeMap vectors. */
+/** Flat, wrapping Web Mercator stage. NASA Blue Marble and scale-based OpenFreeMap vectors. */
 import { mapPlaces } from './place-data.mjs';
 import { placeName } from './place-finder.mjs';
 import { DETAIL_COLS, DETAIL_ROWS, DETAIL_SIZE, DETAIL_PAD } from './globe-detail.mjs';
@@ -9,6 +9,28 @@ export const FLAT_STREET_ORIGIN = 'https://tiles.openfreemap.org';
 const fmBound = (n, a, b) => Math.max(a, Math.min(b, n));
 const fmWrap = (n) => ((n % 1) + 1) % 1;
 export const flatWorldSize = (zoom) => 256 * 2 ** zoom;
+export const MAP_EARTH_RADIUS = 6378137;
+export const MAP_SCALE_PIXELS = 100;
+export const STREET_SCALE_METERS = 100_000;
+const streetPreviewSpan = 340_000;
+export function flatMetersPerPixel(zoom, latitude) {
+  return 2*Math.PI*MAP_EARTH_RADIUS * Math.cos(fmBound(latitude,-FLAT_MAX_LAT,FLAT_MAX_LAT)*Math.PI/180) / flatWorldSize(zoom);
+}
+export function mapScaleMeters(metersPerPixel) {
+  const limit=metersPerPixel*MAP_SCALE_PIXELS;
+  // The conventional 1–2–5 label must fit the bar, e.g. 100 km once 200 km no longer fits.
+  if(!(limit>0&&Number.isFinite(limit))) return 0;
+  const exponent=10**Math.floor(Math.log10(limit));
+  return (limit>=5*exponent?5:limit>=2*exponent?2:1)*exponent;
+}
+export function streetScaleBlend(metersPerPixel) {
+  const span=metersPerPixel*MAP_SCALE_PIXELS;
+  if(!(span>0&&Number.isFinite(span)))return 0;
+  if(mapScaleMeters(metersPerPixel)<=STREET_SCALE_METERS) return 1;
+  if(span>=streetPreviewSpan)return 0;
+  // The preview is part of the visible map, not a fetch for an offscreen camera.
+  return .25+.59*fmBound((streetPreviewSpan-span)/(streetPreviewSpan-2*STREET_SCALE_METERS),0,1);
+}
 export function flatMercator(lat, lon) {
   const radians = fmBound(lat, -FLAT_MAX_LAT, FLAT_MAX_LAT) * Math.PI / 180;
   return { x: fmWrap((lon + 180) / 360), y: fmBound(.5 - Math.asinh(Math.tan(radians)) / (2 * Math.PI), 0, 1) };
@@ -198,7 +220,8 @@ export class FlatMap {
     this.center = flatMercator(0, 0); this.locale = 'en'; this.texture = null;
     this.online = false; this.cache = new Map(); this.active = new Map(); this.raster = new Map();
     this.failed = new Map(); this.epoch = 0; this.tries = 0; this.consecutive = 0;
-    this.tileJSON = null; this.tileLevel = 14; this.timer = 0; this.nextTick = Infinity;
+    this.tileJSON = null; this.tileLevel = 14;
+    this.networkAvailable=globalThis.navigator?.onLine!==false; this.timer = 0; this.nextTick = Infinity;
     this.open = false; this.stationaryAt = 0; this.retryAfter = 0;
     this.suspended=false;this.earlyTries=0;this.earlyNext=0;this.earlyActive=new Set();
     this.earlyReady=new Set();this.firstEarlyVisible=0;this.textureToken=0;
@@ -282,22 +305,48 @@ export class FlatMap {
     this.cache.clear(); this.raster.clear(); this.failed.clear();
     this.earlyReady.clear();this.earlyTries=0;this.earlyNext=0;this.firstEarlyVisible=0;
     this.tileJSON = null; this.open = false; this.retryAfter = 0; this.tries = 0; this.consecutive = 0;
-    if (online) this.stationaryAt = performance.now() + 160;
-    this.report(online ? 'loading' : 'offline');
+    this.canvas?.setAttribute('data-street-metadata',online?'idle':'off');
+    if (online) {
+      this.stationaryAt = performance.now() + 160;
+      this.prepareStreets();
+    }
+    this.report(online ? 'standby' : 'offline');
+    this.draw();
+  }
+  prepareStreets() {
+    if(!this.online||!this.networkAvailable||this.tileJSON||this.open||this.active.has('tilejson'))return;
+    this.canvas?.setAttribute('data-street-metadata','connecting');
+    // Just the provider descriptor. It contains no coordinate and returns while 3D is on screen.
+    void this.request('tilejson',FLAT_STREET_ORIGIN+'/planet',false,true);
+  }
+  networkChanged(available) {
+    if(available===this.networkAvailable)return;
+    this.networkAvailable=available;
+    if(!this.online)return;
+    if(!available) {
+      this.stopRequests();
+      if(!this.tileJSON)this.canvas?.setAttribute('data-street-metadata','unavailable');
+    } else {
+      this.open=false;this.failed.clear();this.consecutive=0;this.retryAfter=0;
+      this.prepareStreets();
+    }
     this.draw();
   }
   report(status) {
     if (this.status !== status) { this.status = status; this.onStatus(status); }
   }
-  stopRequests() {
-    for(const control of this.active.values())control.abort();
-    this.active.clear();this.earlyActive.clear();
+  stopRequests(keepMetadata=false) {
+    for(const [id,control] of this.active) {
+      if(keepMetadata&&id==='tilejson')continue;
+      control.abort();this.active.delete(id);
+    }
+    this.earlyActive.clear();
     clearTimeout(this.timer);this.timer=0;this.nextTick=Infinity;
   }
   setSuspended(suspended) {
     if(Boolean(suspended)===this.suspended)return;
     this.suspended=Boolean(suspended);
-    if(this.suspended){this.epoch++;this.stopRequests();this.localWanted.clear();}
+    if(this.suspended){this.stopRequests(true);this.localWanted.clear();}
   }
   destroy() { this.setOnline(false); this.textureToken++;this.texture = null; this.source = null; }
   getViewport() {
@@ -347,9 +396,9 @@ export class FlatMap {
     }
     return choices.sort((a,b)=>a.priority-b.priority).slice(0,10);
   }
-  drawHighLocal(viewport) {
+  drawHighLocal(viewport, streetBlend) {
     // The same offline NASA detail set used by the globe, not street tiles.
-    if(this.zoom<5.35||this.online&&this.status==='online'){
+    if(this.zoom<5.35||streetBlend===1&&this.status==='online'){
       this.localWanted.clear();this.canvas.setAttribute('data-flat-detail','0');return;
     }
     const {oy,size}=viewport;
@@ -399,7 +448,12 @@ export class FlatMap {
   }
   streetTiles({ size, ox, oy }) {
     // At large screens lower the request level until the entire visible rectangle costs at most 32 tiles.
-    let z = Math.min(this.tileLevel, Math.floor(this.zoom + .25));
+    // Use one regional source level through the 100 km handoff. Reuse the
+    // painted preview instead of canceling it for sharper tiles at the cutover.
+    // Stay in the current, actually visible rectangle at this level.
+    const regional=flatMetersPerPixel(this.zoom,this.lat)*MAP_SCALE_PIXELS>=135_000;
+    const level=regional?Math.log2(flatMetersPerPixel(0,this.lat)/2400):this.zoom+.25;
+    let z=fmBound(Math.floor(level),0,this.tileLevel);
     let n, width, xmin, xmax, ymin, ymax;
     for (;;) {
       n = 2 ** z; width = size / n;
@@ -425,7 +479,7 @@ export class FlatMap {
     this.timer = setTimeout(() => { this.nextTick = Infinity; this.draw(); }, Math.max(0, delay));
   }
   requests(entries) {
-    if (this.open||this.suspended||!this.online) return;
+    if (this.open||this.suspended||!this.online||!this.networkAvailable) return;
     const now = performance.now(), allowed = fmCacheLimit*2;
     const desired = new Set(entries.map(e => e.id));
     this.canvas.setAttribute('data-street-wanted',Array.from(desired).join(' '));
@@ -433,7 +487,7 @@ export class FlatMap {
     if(!desired.size)return;
     if(now<this.retryAfter) {this.wake(this.retryAfter-now);return;}
     if (!this.tileJSON) {
-      if (!this.active.has('tilejson')) this.request('tilejson', FLAT_STREET_ORIGIN + '/planet');
+      this.prepareStreets();
       return;
     }
     const moving=now<this.stationaryAt;
@@ -452,7 +506,7 @@ export class FlatMap {
       if(earlyMoving)break;
     }
   }
-  async request(id, url, early=false) {
+  async request(id, url, early=false, lowPriority=false) {
     const epoch = this.epoch, control = new AbortController();
     const timeout = setTimeout(() => control.abort('timeout'), 7000);
     this.active.set(id, control);
@@ -462,7 +516,7 @@ export class FlatMap {
     try {
       const response = await fetch(url, {
         signal: control.signal, mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
-        cache:'no-store',priority:early?'low':'high'
+        cache:'no-store',priority:early||lowPriority?'low':'high'
       });
       if (response.status === 429 || response.status === 503) {
         this.retryAfter = performance.now() + Math.max(2000, Math.min(30_000, (Number(response.headers.get('Retry-After')) || 5) * 1000));
@@ -477,6 +531,7 @@ export class FlatMap {
         }
         this.tileJSON = template;
         this.tileLevel = Number.isSafeInteger(info.maxzoom) ? fmBound(info.maxzoom, 0, 14) : 14;
+        this.canvas?.setAttribute('data-street-metadata','ready');
       } else {
         const layers = decodeFlatVectorTile(data);
         this.cache.set(id, layers);
@@ -492,6 +547,7 @@ export class FlatMap {
       if(!early){
         this.failed.set(id, true);
         if (++this.consecutive >= 4 || id === 'tilejson') this.open = true;
+        if(id==='tilejson')this.canvas?.setAttribute('data-street-metadata','unavailable');
       }
     } finally {
       clearTimeout(timeout);
@@ -504,13 +560,24 @@ export class FlatMap {
     if (!ctx||this.suspended) return;
     ctx.setTransform(this.canvas.width / this.width, 0, 0, this.canvas.height / this.height, 0, 0);
     const viewport = this.getViewport();
+    const metersPerPixel=flatMetersPerPixel(this.zoom,this.lat);
+    const streetBlend=this.online?streetScaleBlend(metersPerPixel):0;
     this.paintOffline(viewport);
-    this.drawHighLocal(viewport);
-    if (!this.online) {
+    this.drawHighLocal(viewport,streetBlend);
+    if (!streetBlend) {
+      if(this.streetVisible)this.stopRequests(true);
+      this.streetVisible=false;
+      this.canvas.setAttribute('data-basemap','satellite');
+      this.canvas.setAttribute('data-street-blend','0');
+      this.canvas.setAttribute('data-street-wanted','');
       this.canvas.setAttribute('data-street-tiles','0');this.canvas.setAttribute('data-street-placeholders','0');
-      this.paintOfflinePlaces();return;
+      this.paintOfflinePlaces();
+      this.report(this.online?'standby':'offline');return;
     }
+    this.streetVisible=true;
+    this.canvas.setAttribute('data-street-blend',String(streetBlend));
     const entries = this.streetTiles(viewport);
+    ctx.save();ctx.globalAlpha=streetBlend;
     const drawn = entries.filter(e => this.cache.has(e.id));
     for(const e of drawn)if(this.earlyReady.delete(e.id))this.firstEarlyVisible++;
     this.canvas.setAttribute('data-street-early-visible',String(this.firstEarlyVisible));
@@ -560,10 +627,12 @@ export class FlatMap {
       } else this.paintTile(e, layers);
     }
     if(drawn.length) this.paintLabels(drawn);
-    else if(!covered) this.paintOfflinePlaces();
+    ctx.restore();
+    if(!drawn.length&&!covered)this.paintOfflinePlaces();
+    this.canvas.setAttribute('data-basemap',drawn.length||covered?(streetBlend===1?'streets':'mixed'):'satellite');
     this.requests(entries);
-    if (drawn.length || covered) this.report(drawn.length === entries.length ? 'online' : 'partial');
-    else if (!entries.length || this.open || (!this.active.size &&
+    if (drawn.length || covered) this.report(drawn.length === entries.length ? (streetBlend===1?'online':'preview') : 'partial');
+    else if (!entries.length || this.open || !this.networkAvailable || (!this.active.size &&
       (entries.every(e => this.failed.has(e.id)) || this.tries >= fmCacheLimit * 2))) this.report('unavailable');
     else this.report('loading');
   }
@@ -601,7 +670,8 @@ export class FlatMap {
     const batches=Array.from({length:10},()=>[]);
     for(const r of roads) {
       const level=order(r);
-      if(level<=1&&zoom<13||level===3&&zoom<14||level===4&&zoom<12||level===5&&zoom<10)continue;
+      if(level<=1&&zoom<13||level===3&&zoom<14||level===4&&zoom<12||level===5&&zoom<10||
+         level===6&&zoom<8||level===7&&zoom<6)continue;
       batches[level].push(r);
     }
     const drawRoad=f=>{

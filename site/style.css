@@ -430,6 +430,7 @@ option{color:#f1f6ff;background:#102138}
 .view-choice svg,#street-toggle svg{width:18px;height:18px;stroke-width:1.5}
 #street-controls:not([hidden]){display:flex;gap:7px;align-items:flex-start;flex-wrap:wrap}
 #street-toggle{display:inline-flex}
+.map-window[data-view=globe] #street-status{display:none}
 #street-status{font-size:.73rem;line-height:1.35;color:#f0f4ff;background:#081425ee;align-self:center;border-radius:6px;padding:4px 7px;max-width:min(245px,100%)}
 #street-credit{position:absolute;inset-inline-end:4.5%;inset-block-end:2%;z-index:2;padding:5px 7px;
   font-size:.73rem;line-height:1.45;border-radius:6px;background:#081425f5;color:#e0ecff;max-width:90%;text-align:center}
@@ -465,7 +466,7 @@ option{color:#f1f6ff;background:#102138}
   font-size:.68rem;line-height:1.4;padding:3px 6px;border-radius:5px;background:#fbfcf5ed;color:#263644;text-align:center}
 #offline-city-credit a{text-decoration:underline;text-underline-offset:2px}
 .workspace[data-map-experience=flat] .zoom{inset:auto 16px 74px auto;grid-template-columns:44px;gap:6px}
-[dir=rtl] .workspace[data-map-experience=flat] .zoom{inset-inline-end:16px;inset-inline-start:auto}
+[dir=rtl] .workspace[data-map-experience=flat] .zoom{left:16px;right:auto}
 .workspace[data-map-experience=flat] .zoom > button,.workspace[data-map-experience=flat] .appearance>summary{width:44px;height:44px}
 .workspace[data-map-experience=flat] .appearance-panel{inset:auto calc(100% + 10px) 0 auto;max-height:min(410px,64vh)}
 [dir=rtl] .workspace[data-map-experience=flat] .appearance-panel{inset-inline-start:calc(100% + 10px);inset-inline-end:auto}
@@ -523,8 +524,10 @@ option{color:#f1f6ff;background:#102138}
   .workspace[data-map-experience=flat] .view-tools{inset-inline-start:9px;inset-inline-end:auto;inset-block-end:40px;max-width:calc(100% - 74px)}
   .workspace[data-map-experience=flat] :is(.view-choice button,#street-toggle){padding-inline:8px;font-size:.76rem}
   .workspace[data-map-experience=flat] #street-status{font-size:.64rem;max-width:140px}
-  .workspace[data-map-experience=flat] .zoom,[dir=rtl] .workspace[data-map-experience=flat] .zoom{inset-inline-end:9px;inset-inline-start:auto;inset-block-end:67px}
-  .workspace[data-map-experience=flat] .camera-readout{inset-inline-end:9px;inset-inline-start:auto}
+  .workspace[data-map-experience=flat] .zoom{right:9px;left:auto;bottom:67px}
+  .workspace[data-map-experience=flat] .camera-readout{right:9px;left:auto}
+  /* These two widgets intentionally retain dir=ltr internally. */
+  [dir=rtl] .workspace[data-map-experience=flat] :is(.zoom,.camera-readout){left:9px;right:auto}
   .workspace[data-map-experience=flat] #street-credit,#offline-city-credit{inset-inline-end:9px;font-size:.63rem}
   .workspace[data-map-experience=flat] .cluster-menu{inset-inline-start:9px;top:68px}
 }

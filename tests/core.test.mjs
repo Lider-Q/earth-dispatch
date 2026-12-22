@@ -322,7 +322,7 @@ test('early street rendering stays within the visible shortlist and suspension s
   assert.equal(map.cache.has('10/20/30'),true);
 });
 
-import { flatScaleForOrbit, globeHandoffScale, placeFlatAnchor } from '../site/gesture.mjs';
+import { flatScaleForOrbit, globeHandoffScale, placeFlatAnchor, placeFlatHandoff } from '../site/gesture.mjs';
 
 test('automatic globe handoff follows ground scale and accommodates narrow or software-limited views', () => {
   assert.ok(globeHandoffScale(325,11)>6 && globeHandoffScale(325,11)<6.5);
@@ -350,4 +350,57 @@ test('flat offline detail uses the existing wrapped NASA tiles only inside the v
   assert.ok(entries.length<=10 && entries.length>1);
   assert.ok(entries.some(tile=>tile.id%20===0)&&entries.some(tile=>tile.id%20===19));
   assert.ok(entries.every(tile=>tile.top>=0&&tile.bottom<=650&&tile.x0>=0&&tile.x1<=960));
+});
+
+import { flatMetersPerPixel, mapScaleMeters, streetScaleBlend } from '../site/flat-map.mjs';
+
+test('street handoff follows the first 100 km scale-bar label, not a fixed zoom or height', () => {
+  for (const lat of [0,31.57,68,83,-45]) {
+    const edge = Math.log2(flatMetersPerPixel(0,lat) / 2000);
+    for (const [dz,label] of [[-.03,200000],[.03,100000],[.8,100000],[1.05,50000]]) {
+      const m=flatMetersPerPixel(edge+dz,lat);
+      assert.equal(mapScaleMeters(m), label);
+      assert.equal(streetScaleBlend(m)===1, label<=100000);
+    }
+    assert.equal(streetScaleBlend(flatMetersPerPixel(edge-1,lat)),0);
+    assert.ok(streetScaleBlend(flatMetersPerPixel(edge-.45,lat))>=.25);
+  }
+});
+
+test('web bootstrap may warm metadata in globe mode but queues no hidden tile coordinates', () => {
+  const map=new FlatMap({getContext:()=>null,setAttribute:()=>{}});
+  map.setSuspended(true);
+  const got=[];
+  map.request=(id,url,early,low)=>got.push([id,url,early,low]);
+  map.setOnline(true);
+  map.requests([{id:'8/5/10'}]);
+  assert.deepEqual(got,[['tilejson','https://tiles.openfreemap.org/planet',false,true]]);
+  map.setOnline(false);
+  map.prepareStreets();
+  assert.equal(got.length,1);
+});
+
+test('high-latitude handoff never widens the displayed scale or moves the pointer', () => {
+  const radius=1450,geo=[120,69],x=210,y=131,width=390,height=700;
+  const flat=new FlatMap({getContext:()=>null,setAttribute:()=>{}});
+  flat.resize(width,height);
+  flat.setView(placeFlatHandoff(geo,x,y,width,height,radius,1,18));
+  assert.ok(flatMetersPerPixel(flat.zoom,flat.lat)<6378137/radius*1.0002);
+  const recovered=flat.unproject(x,y);
+  assert.ok(Math.abs(recovered.lat-geo[1])+Math.abs(recovered.lon-geo[0])<1e-8);
+});
+
+test('the visible regional street source level stays stable through 100 km', () => {
+  const flat=new FlatMap({getContext:()=>null,setAttribute:()=>{}});
+  flat.resize(1300,800);
+  for(const lat of [15,26,66,-50]) {
+    const switchZoom=Math.log2(flatMetersPerPixel(0,lat)/2000);
+    const level=(zoom)=>{
+      flat.setView({lat,lon:105,zoom});
+      const ids=flat.streetTiles(flat.getViewport()).map(tile=>Number(tile.id.split('/')[0]));
+      return Math.max(...ids);
+    };
+    assert.equal(level(switchZoom-.28),level(switchZoom+.2));
+    assert.ok(level(switchZoom+1.4)>level(switchZoom+.2));
+  }
 });

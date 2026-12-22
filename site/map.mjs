@@ -1,10 +1,10 @@
 import { ULTRA_MAX, WUXI_CENTER, inRegion } from './globe-ultra.mjs';
 import { DETAIL_MAX_ZOOM } from './globe-detail.mjs';
 import { t, locale } from './i18n.mjs';
-import { FlatMap, FLAT_MAX_LAT, FLAT_MAX_ZOOM, flatWorldSize } from './flat-map.mjs';
+import { FlatMap, FLAT_MAX_LAT, FLAT_MAX_ZOOM, MAP_EARTH_RADIUS, flatMetersPerPixel, mapScaleMeters } from './flat-map.mjs';
 import { cluster, markerPoint } from './core.mjs';
 import { PlanetPixels, orbitProject, wrapLongitude } from './orbit.mjs';
-import { flatScaleForOrbit, globeHandoffScale, placeFlatAnchor, placeOrbitAnchor, screenToOrbit, zoomWheelFactor } from './gesture.mjs';
+import { globeHandoffScale, placeFlatHandoff, placeOrbitAnchor, screenToOrbit, zoomWheelFactor } from './gesture.mjs';
 import { PlaceFinder } from './place-finder.mjs';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -43,7 +43,6 @@ export class AtlasMap {
     document.querySelector('.skip').addEventListener('click',()=>this.showDispatches(true));
     this.switchGlobe = document.querySelector('#view-globe');
     this.switchFlat = document.querySelector('#view-flat');
-    this.streetControls = document.querySelector('#street-controls');
     this.streetToggle = document.querySelector('#street-toggle');
     this.streetStatus = document.querySelector('#street-status');
     this.streetCredit = document.querySelector('#street-credit');
@@ -59,11 +58,9 @@ export class AtlasMap {
       }
     });
     this.switchFlat.addEventListener('click', () => this.switchView('flat'));
-    this.streetToggle.addEventListener('click', () => {
-      if (!this.flat || this.mode !== 'flat') return;
-      this.flat.setOnline(!this.flat.online);
-      this.streetToggle.setAttribute('aria-pressed', String(this.flat.online));
-    });
+    this.streetToggle.addEventListener('click', () => this.setStreetOnline(!this.ensureFlat().online,true));
+    globalThis.addEventListener?.('online',()=>this.flat?.networkChanged(true));
+    globalThis.addEventListener?.('offline',()=>this.flat?.networkChanged(false));
     this.orbits = document.querySelector('#orbits');
     this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'), document.querySelector('#globe-hd'), () => {
       if (this.mode === 'globe' && !this.pixels?.gpu && this.scale > 3.2) { this.syncUltra(); this.zoom(3.2); }
@@ -95,7 +92,7 @@ export class AtlasMap {
     document.querySelector('#appearance-reset').addEventListener('click', () => {
       this.onlineDetails.checked=false;
       this.pixels.gpu?.ultra.enable(false);
-      this.syncUltra(); this.flat?.setOnline(false); this.streetToggle.setAttribute('aria-pressed','false'); this.paint();
+      this.syncUltra(); this.paint();
     });
     this.wuxiButton.addEventListener('click', () => {
       if (!this.pixels.gpu?.width) return;
@@ -162,6 +159,7 @@ export class AtlasMap {
       this.observer.observe(this.svg);
     }
     this.sky();
+    this.setStreetOnline(this.initialStreetSetting());
     this.paint();
     this.setSpin(this.auto);
     this.labelMap();
@@ -186,6 +184,21 @@ export class AtlasMap {
       this.flat.setSuspended(this.mode!=='flat');
     }
     return this.flat;
+  }
+  initialStreetSetting() {
+    try {
+      const saved=localStorage.getItem('earth-dispatch.online-streets');
+      if(saved==='on'||saved==='off')return saved==='on';
+    } catch { /* Some browsers deny storage in a local file context. */ }
+    return location.protocol==='http:'||location.protocol==='https:';
+  }
+  setStreetOnline(enabled, remember=false) {
+    if(remember)try {
+      localStorage.setItem('earth-dispatch.online-streets',enabled?'on':'off');
+    } catch { /* The setting remains active for the current tab. */ }
+    const flat=this.ensureFlat();
+    flat.setOnline(enabled);
+    this.streetToggle.setAttribute('aria-pressed',String(flat.online));
   }
   focusOffline(lon,lat) {
     this.handoffLocked=true;
@@ -272,7 +285,7 @@ export class AtlasMap {
     let restoreMapZoom=null;
     if(mode === 'flat') {
       if(this.flatReturn && Math.abs(this.scale-this.flatReturn.bridge)<1e-6) restoreMapZoom=this.flatReturn.zoom;
-      // Switching view doesn't authorize sharing the camera with a second service.
+      // Keep the same session and camera when the selected street layer becomes visible.
       this.ensureFlat().setTexture(this.pixels.decoded);
       this.pixels.gpu?.ultra.clear();
       this.pixels.gpu?.detail.pause();
@@ -292,9 +305,8 @@ export class AtlasMap {
     this.placeFinder.setVisible(planar);
     this.switchGlobe.setAttribute('aria-pressed',String(!planar));
     this.switchFlat.setAttribute('aria-pressed',String(planar));
-    this.flatCanvas.hidden=!planar;this.streetControls.hidden=!planar;
-    this.scaleRule.hidden=!planar;
-    if(planar) this.scaleRule.removeAttribute('hidden'); else this.scaleRule.setAttribute('hidden','');
+    this.flatCanvas.hidden=!planar;
+    this.scaleRule.hidden=false;
     if(planar) {if(!touch)this.hit.setAttribute('hidden','');this.flatHit.removeAttribute('hidden');}
     else {this.hit.removeAttribute('hidden');this.flatHit.setAttribute('hidden','');}
     // Coalesce the CSS stage resize with the renderer hand-off rather than
@@ -310,8 +322,8 @@ export class AtlasMap {
       if(restoreMapZoom!==null)this.scale=2**(Math.max(restoreMapZoom,this.flatStart())-this.flatStart());
       this.fitFlat();
       if(seam&&rect){
-        const zoom=bound(flatScaleForOrbit(seam.radius,seam.geo[1]),this.flatStart(),FLAT_MAX_ZOOM);
-        this.takeFlatView(this.flat.setView(placeFlatAnchor(seam.geo,seam.x-rect.left,seam.y-rect.top,this.width,this.height,zoom)));
+        this.takeFlatView(this.flat.setView(placeFlatHandoff(seam.geo,seam.x-rect.left,seam.y-rect.top,
+          this.width,this.height,seam.radius,this.flatStart(),FLAT_MAX_ZOOM)));
         this.fadeProjection(seam.from,rect);
         this.window.setAttribute('data-automatic-handoff','true');
         this.handoffStatus.textContent=t('近距离自动切换到二维地图');
@@ -341,8 +353,8 @@ export class AtlasMap {
     this.drawPoints();
   }
   streetStyle(state) {
-    const key={offline:'街道图关闭提示',loading:'正在加载街道图',partial:'街道图加载部分',online:'街道图已就绪',unavailable:'街道地图暂不可用'}[state];
-    this.streetCredit.hidden=this.mode!=='flat'||!['online','partial'].includes(state);
+    const key={offline:'街道图关闭提示',standby:'放大到100公里街道图',preview:'街道图预览',loading:'正在加载街道图',partial:'街道图加载部分',online:'街道图已就绪',unavailable:'街道地图暂不可用'}[state];
+    this.streetCredit.hidden=this.mode!=='flat'||!['online','partial','preview'].includes(state);
     this.offlineCredit.hidden=this.mode!=='flat'||!this.streetCredit.hidden;
     this.streetStatus.setAttribute('data-street',state);
     this.streetStatus.textContent=t(key);
@@ -365,16 +377,17 @@ export class AtlasMap {
       (preserve && this.mode==='globe' && this.scale>DETAIL_MAX_ZOOM) ? ULTRA_MAX : DETAIL_MAX_ZOOM) : 3.2;
   }
   drawScale() {
-    const metersPerPixel = 40075016.686 * Math.cos(this.lat*Math.PI/180) / flatWorldSize(this.flat.zoom);
-    const limitMeters=metersPerPixel*100, exponent=10**Math.floor(Math.log10(limitMeters));
-    const meters=(limitMeters/exponent>=5?5:limitMeters/exponent>=2?2:1)*exponent;
+    const metersPerPixel=this.mode==='flat'?flatMetersPerPixel(this.flat.zoom,this.lat):MAP_EARTH_RADIUS/this.geometry()[2];
+    const meters=mapScaleMeters(metersPerPixel);
+    if(!meters)return;
     const x=(108-meters/metersPerPixel).toFixed(1);
-    const key=meters+':'+x+':'+locale;
-    if(this.scaleKey===key) return;
+    if(this.scalePathKey!==x) {this.scalePathKey=x;this.scaleLine.setAttribute('d','M'+x+' 14v5H108v-5');}
+    const key=meters+':'+locale;
+    if(this.scaleKey===key)return;
     this.scaleKey=key;
+    this.scaleRule.setAttribute('data-scale-meters',String(meters));
     this.scaleValue.textContent=new Intl.NumberFormat(locale,{style:'unit',unit:meters>=1000?'kilometer':'meter',
       unitDisplay:'short',maximumFractionDigits:1}).format(meters>=1000?meters/1000:meters);
-    this.scaleLine.setAttribute('d','M'+x+' 14v5H108v-5');
   }
   geometry(zoom = this.scale) {
     const small = this.width < 525;
@@ -638,9 +651,9 @@ export class AtlasMap {
   paint() {
     const [cx, cy, r] = this.geometry();
     const planar=this.mode==='flat';
+    this.drawScale();
     if(planar) {
       this.flat.draw();
-      this.drawScale();
       this.camera.setAttribute('data-map-zoom',String(this.flat.zoom));
     } else {
       const hitGeometry=cx+':'+cy+':'+r;

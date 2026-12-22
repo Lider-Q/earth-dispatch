@@ -1,5 +1,5 @@
 import { orbitUnproject, wrapLongitude } from './orbit.mjs';
-import { FLAT_MAX_LAT, flatMercator, flatGeographic, flatWorldSize } from './flat-map.mjs';
+import { FLAT_MAX_LAT, MAP_EARTH_RADIUS, flatMercator, flatGeographic, flatWorldSize } from './flat-map.mjs';
 
 const toRad = Math.PI / 180;
 const gClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -38,11 +38,10 @@ export function placeOrbitAnchor(geo, x, y, geometry, oldLat) {
   return [lon, lat];
 }
 
-const globeEarthRadius = 6378137;
 export function globeHandoffScale(baseRadius, cap) {
   // Approximately 3.15 km/CSS px at the spherical center. A narrow
   // viewport or a software renderer can use its natural limit earlier.
-  return Math.min(cap * .9, Math.max(4.7, globeEarthRadius / (Math.max(1,baseRadius) * 3150)));
+  return Math.min(cap * .9, Math.max(4.7, MAP_EARTH_RADIUS / (Math.max(1,baseRadius) * 3150)));
 }
 export function flatScaleForOrbit(radius, latitude) {
   return Math.log2(Math.max(256,2*Math.PI*radius*Math.cos(gClamp(latitude,-FLAT_MAX_LAT,FLAT_MAX_LAT)*toRad))/256);
@@ -50,4 +49,18 @@ export function flatScaleForOrbit(radius, latitude) {
 export function placeFlatAnchor(geo, x, y, width, height, zoom) {
   const {x:u,y:v}=flatMercator(geo[1],geo[0]), world=flatWorldSize(zoom);
   return {...flatGeographic(u+(width/2-x)/world,v+(height/2-y)/world), zoom};
+}
+
+// Reconcile the scale-bar's new center after an anchored projection change.
+// Near the poles that center may be many degrees from the cursor. A zoom-in
+// must not suddenly show a wider scale there just because the projection changed.
+export function placeFlatHandoff(geo,x,y,width,height,radius,minZoom,maxZoom) {
+  let zoom=gClamp(flatScaleForOrbit(radius,geo[1]),minZoom,maxZoom);
+  for(let n=0;n<6;n++) {
+    const view=placeFlatAnchor(geo,x,y,width,height,zoom);
+    const next=gClamp(flatScaleForOrbit(radius,view.lat),minZoom,maxZoom);
+    if(next<=zoom+1e-5)return view;
+    zoom=next;
+  }
+  return placeFlatAnchor(geo,x,y,width,height,zoom);
 }

@@ -6,7 +6,7 @@
 <meta name="application-version" content="1.5.0">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8jqONkCV3Wuouh1GznlfFy4JcExUlhMwzU2UQfXkXJg='; style-src 'sha256-QI9xTNEZ3RVw88bnZ4QHuzWu6fNy6JkHSrf/YcibW6w='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R6ytL4Q219Pnkk8kcJvH3ed3R0psbof8C0SIouVcAVE='; style-src 'sha256-9LvnIrr0IXXhvHnK5muVxkxr9dBWTlTF8OgsJ758CKs='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Earth Dispatch</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJlYXJ0aCIgeDE9IjgiIHkxPSI5IiB4Mj0iMzQiIHkyPSIzOSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiNhNmViZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzNzdjZWUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KICA8Y2lyY2xlIGN4PSIyMyIgY3k9IjI0IiByPSIxNi41IiBmaWxsPSJ1cmwoI2VhcnRoKSIvPgogIDxwYXRoIGQ9Ik04IDMxIFEyMSAzMyAzOSAxNiBMNDAgMjEgUTI5IDMzIDExIDM1WiIgZmlsbD0iIzA2MTAyMSIvPgogIDxwYXRoIGQ9Ik05IDIyIEMtOSAzOSAxOSA0MCAzOCAyMSBDNDYgMTMgNDYgOSAzNyAxMSIgc3Ryb2tlPSIjZjJmYmZmIiBzdHJva2Utd2lkdGg9IjIuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzciIGN5PSIxMSIgcj0iMy4zIiBmaWxsPSIjZmZkNmFjIi8+Cjwvc3ZnPgo=" type="image/svg+xml">
 <style>:root{
@@ -441,6 +441,7 @@ option{color:#f1f6ff;background:#102138}
 .view-choice svg,#street-toggle svg{width:18px;height:18px;stroke-width:1.5}
 #street-controls:not([hidden]){display:flex;gap:7px;align-items:flex-start;flex-wrap:wrap}
 #street-toggle{display:inline-flex}
+.map-window[data-view=globe] #street-status{display:none}
 #street-status{font-size:.73rem;line-height:1.35;color:#f0f4ff;background:#081425ee;align-self:center;border-radius:6px;padding:4px 7px;max-width:min(245px,100%)}
 #street-credit{position:absolute;inset-inline-end:4.5%;inset-block-end:2%;z-index:2;padding:5px 7px;
   font-size:.73rem;line-height:1.45;border-radius:6px;background:#081425f5;color:#e0ecff;max-width:90%;text-align:center}
@@ -476,7 +477,7 @@ option{color:#f1f6ff;background:#102138}
   font-size:.68rem;line-height:1.4;padding:3px 6px;border-radius:5px;background:#fbfcf5ed;color:#263644;text-align:center}
 #offline-city-credit a{text-decoration:underline;text-underline-offset:2px}
 .workspace[data-map-experience=flat] .zoom{inset:auto 16px 74px auto;grid-template-columns:44px;gap:6px}
-[dir=rtl] .workspace[data-map-experience=flat] .zoom{inset-inline-end:16px;inset-inline-start:auto}
+[dir=rtl] .workspace[data-map-experience=flat] .zoom{left:16px;right:auto}
 .workspace[data-map-experience=flat] .zoom > button,.workspace[data-map-experience=flat] .appearance>summary{width:44px;height:44px}
 .workspace[data-map-experience=flat] .appearance-panel{inset:auto calc(100% + 10px) 0 auto;max-height:min(410px,64vh)}
 [dir=rtl] .workspace[data-map-experience=flat] .appearance-panel{inset-inline-start:calc(100% + 10px);inset-inline-end:auto}
@@ -534,8 +535,10 @@ option{color:#f1f6ff;background:#102138}
   .workspace[data-map-experience=flat] .view-tools{inset-inline-start:9px;inset-inline-end:auto;inset-block-end:40px;max-width:calc(100% - 74px)}
   .workspace[data-map-experience=flat] :is(.view-choice button,#street-toggle){padding-inline:8px;font-size:.76rem}
   .workspace[data-map-experience=flat] #street-status{font-size:.64rem;max-width:140px}
-  .workspace[data-map-experience=flat] .zoom,[dir=rtl] .workspace[data-map-experience=flat] .zoom{inset-inline-end:9px;inset-inline-start:auto;inset-block-end:67px}
-  .workspace[data-map-experience=flat] .camera-readout{inset-inline-end:9px;inset-inline-start:auto}
+  .workspace[data-map-experience=flat] .zoom{right:9px;left:auto;bottom:67px}
+  .workspace[data-map-experience=flat] .camera-readout{right:9px;left:auto}
+  /* These two widgets intentionally retain dir=ltr internally. */
+  [dir=rtl] .workspace[data-map-experience=flat] :is(.zoom,.camera-readout){left:9px;right:auto}
   .workspace[data-map-experience=flat] #street-credit,#offline-city-credit{inset-inline-end:9px;font-size:.63rem}
   .workspace[data-map-experience=flat] .cluster-menu{inset-inline-start:9px;top:68px}
 }
@@ -638,16 +641,16 @@ option{color:#f1f6ff;background:#102138}
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2ZM9 4v14m6-12v14"/></svg><span data-t="二维地图">2D map</span>
             </button>
           </div>
-          <div id="street-controls" hidden>
+          <div id="street-controls">
             <button id="street-toggle" type="button" aria-pressed="false" aria-describedby="street-privacy">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 5 21m10-18 4 18M12 4v3m0 3v3m0 3v4"/></svg><span data-t="在线街道图">Online streets</span>
             </button>
-            <span id="street-privacy" class="sr" data-t="街道图联网说明">Sends requests for the visible area to OpenFreeMap. Off by default.</span>
+            <span id="street-privacy" class="sr" data-t="街道图联网说明">Web pages prepare OpenFreeMap on opening. The downloadable file stays offline unless you turn this on. Only visible areas request tiles.</span>
             <p id="street-status" role="status"></p>
           </div>
         </div>
         <p id="street-credit" dir="ltr" hidden><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · © <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></p>
-        <div class="camera-readout" dir="ltr" aria-hidden="true"><strong id="orbit-coords">26°N · 104°E</strong><small id="orbit-level">1×</small><svg id="map-scale" viewBox="0 0 112 22" width="112" height="22" hidden><text id="map-scale-value" x="108" y="10" text-anchor="end"></text><path id="map-scale-line"></path></svg></div>
+        <div class="camera-readout" dir="ltr"><strong id="orbit-coords" aria-hidden="true">26°N · 104°E</strong><small id="orbit-level" aria-hidden="true">1×</small><svg id="map-scale" role="img" aria-labelledby="map-scale-value" viewBox="0 0 112 22" width="112" height="22"><text id="map-scale-value" x="108" y="10" text-anchor="end"></text><path id="map-scale-line"></path></svg></div>
         <div class="imagery-info">
           <p id="imagery-note" role="status"></p>
           <p id="sentinel-credit" hidden><a href="https://s2maps.eu/" target="_blank" rel="noopener noreferrer">Sentinel-2 cloudless</a> · <a href="https://eox.at/" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> · Contains modified Copernicus Sentinel data 2016 &amp; 2017</p>
@@ -877,7 +880,9 @@ const interfaceText = {
   "三维地球": ["3D globe", "3D 地球", "3D 地球", "Globo 3D", "Globe 3D", "3D-Globus", "Globo 3D", "كرة أرضية 3D", "3D 地球儀", "3D 지구본", "3D ग्लोब"],
   "二维地图": ["2D map", "2D 地图", "2D 地圖", "Mapa 2D", "Carte 2D", "2D-Karte", "Mapa 2D", "خريطة 2D", "2D 地図", "2D 지도", "2D मानचित्र"],
   "在线街道图": ["Online streets", "在线街道图", "線上街道圖", "Calles en línea", "Rues en ligne", "Online-Straßenkarte", "Ruas online", "شوارع عبر الإنترنت", "オンライン道路地図", "온라인 도로 지도", "ऑनलाइन सड़कें"],
-  "街道图联网说明": ["Sends requests for the visible area to OpenFreeMap. Off by default.", "开启后向 OpenFreeMap 请求当前可见区域的街道数据。默认关闭。", "開啟後向 OpenFreeMap 請求目前可見區域的街道資料。預設關閉。", "Consulta la zona visible en OpenFreeMap. Desactivado de forma predeterminada.", "Transmet la zone visible à OpenFreeMap. Désactivé par défaut.", "Fragt den sichtbaren Bereich bei OpenFreeMap ab. Standardmäßig aus.", "Consulta a área visível no OpenFreeMap. Desativado por padrão.", "يرسل طلبات المنطقة الظاهرة إلى OpenFreeMap. متوقف افتراضيًا.", "表示範囲を OpenFreeMap にリクエストします。初期設定では無効です。", "보이는 영역을 OpenFreeMap에 요청합니다. 기본값은 꺼짐입니다.", "दिख रहे क्षेत्र का डेटा OpenFreeMap से माँगता है। डिफ़ॉल्ट रूप से बंद है।"],
+  "街道图联网说明": ["Web pages prepare OpenFreeMap on opening. The downloadable file stays offline unless you turn this on. Only visible areas request tiles.", "网页打开即准备 OpenFreeMap；离线文件默认不联网。只有当前可见的区域会请求瓦片。", "網頁開啟即準備 OpenFreeMap；離線檔預設不連網。只有目前可見的區域會請求圖磚。", "La web prepara OpenFreeMap al abrirse. El archivo descargado no se conecta salvo que lo actives. Solo se piden teselas visibles.", "Le site prépare OpenFreeMap au démarrage. Le fichier téléchargé reste hors ligne par défaut. Seules les tuiles visibles sont demandées.", "Die Website bereitet OpenFreeMap beim Start vor. Die lokale Datei bleibt ohne Freigabe offline. Nur sichtbare Kacheln werden geladen.", "O site prepara o OpenFreeMap ao abrir. O arquivo baixado fica offline até você ativar a opção. Só são solicitados blocos visíveis.", "يهيّئ الموقع OpenFreeMap عند فتحه. ويظل الملف المنزّل بلا اتصال إلا إذا فعّلته. تُطلب البلاطات الظاهرة فقط.", "ウェブ版は起動時に OpenFreeMap を準備します。ダウンロード版はオンにするまでオフラインです。表示範囲のタイルだけを取得します。", "웹 페이지는 열릴 때 OpenFreeMap을 준비합니다. 다운로드 파일은 직접 켜기 전까지 오프라인입니다. 화면에 보이는 타일만 요청합니다.", "वेबसाइट खुलते ही OpenFreeMap तैयार करती है। डाउनलोड की गई फ़ाइल में इसे चालू करने तक इंटरनेट का उपयोग नहीं होता। केवल दिखने वाले टाइल माँगे जाते हैं।"],
+  "放大到100公里街道图": ["Zoom to the 100 km scale for streets", "放大到 100 公里比例尺后切换街道图", "放大到 100 公里比例尺後切換街道圖", "Acércate a la escala de 100 km para ver calles", "Zoomez jusqu’à l’échelle de 100 km pour voir les rues", "Bis zum 100-km-Maßstab für Straßen hineinzoomen", "Amplie até a escala de 100 km para ver as ruas", "كبّر إلى مقياس ١٠٠ كم لعرض الشوارع", "100 km スケールまで拡大すると道路地図に切り替わります", "100 km 축척으로 확대하면 도로 지도로 전환됩니다", "सड़कें देखने के लिए 100 किमी के पैमाने तक ज़ूम करें"],
+  "街道图预览": ["Street preview · satellite underneath", "街道预览 · 卫星底图", "街道預覽 · 衛星底圖", "Vista previa de calles sobre el satélite", "Aperçu des rues sur le fond satellite", "Straßenvorschau auf Satellitenbild", "Prévia das ruas sobre o satélite", "معاينة الشوارع فوق صورة القمر الصناعي", "衛星画像に道路をプレビュー表示中", "위성 영상 위에 도로 미리보기", "उपग्रह चित्र पर सड़कों का पूर्वावलोकन"],
   "街道图关闭提示": ["Offline imagery · streets need internet", "离线卫星底图 · 街道图需联网", "離線衛星底圖 · 街道圖需連網", "Imagen sin conexión · calles en línea", "Image hors ligne · rues en ligne", "Offline-Bild · Straßen nur online", "Imagem offline · ruas online", "صور بلا اتصال · الشوارع تتطلب الإنترنت", "オフライン画像 · 道路は要接続", "오프라인 이미지 · 도로는 인터넷 필요", "ऑफ़लाइन चित्र · सड़कों के लिए इंटरनेट चाहिए"],
   "正在加载街道图": ["Loading streets…", "正在加载街道图…", "正在載入街道圖…", "Cargando calles…", "Chargement des rues…", "Straßen werden geladen…", "Carregando ruas…", "جارٍ تحميل الشوارع…", "道路地図を読み込み中…", "도로 지도 불러오는 중…", "सड़कें लोड हो रही हैं…"],
   "街道图加载部分": ["Some street tiles are still unavailable", "部分街道图尚不可用", "部分街道圖尚無法使用", "Aún faltan zonas del mapa", "Certaines zones restent indisponibles", "Einige Straßendaten fehlen noch", "Algumas áreas ainda não carregaram", "بعض مربعات الشوارع غير متاحة بعد", "一部の道路地図はまだ利用できません", "일부 도로 영역은 아직 사용할 수 없습니다", "कुछ सड़क क्षेत्र अभी उपलब्ध नहीं हैं"],
@@ -4335,11 +4340,10 @@ function placeOrbitAnchor(geo, x, y, geometry, oldLat) {
   return [lon, lat];
 }
 
-const globeEarthRadius = 6378137;
 function globeHandoffScale(baseRadius, cap) {
   // Approximately 3.15 km/CSS px at the spherical center. A narrow
   // viewport or a software renderer can use its natural limit earlier.
-  return Math.min(cap * .9, Math.max(4.7, globeEarthRadius / (Math.max(1,baseRadius) * 3150)));
+  return Math.min(cap * .9, Math.max(4.7, MAP_EARTH_RADIUS / (Math.max(1,baseRadius) * 3150)));
 }
 function flatScaleForOrbit(radius, latitude) {
   return Math.log2(Math.max(256,2*Math.PI*radius*Math.cos(gClamp(latitude,-FLAT_MAX_LAT,FLAT_MAX_LAT)*toRad))/256);
@@ -4349,7 +4353,21 @@ function placeFlatAnchor(geo, x, y, width, height, zoom) {
   return {...flatGeographic(u+(width/2-x)/world,v+(height/2-y)/world), zoom};
 }
 
-/** Flat, wrapping Web Mercator stage. Offline: NASA Blue Marble; opt-in: OpenFreeMap vectors. */
+// Reconcile the scale-bar's new center after an anchored projection change.
+// Near the poles that center may be many degrees from the cursor. A zoom-in
+// must not suddenly show a wider scale there just because the projection changed.
+function placeFlatHandoff(geo,x,y,width,height,radius,minZoom,maxZoom) {
+  let zoom=gClamp(flatScaleForOrbit(radius,geo[1]),minZoom,maxZoom);
+  for(let n=0;n<6;n++) {
+    const view=placeFlatAnchor(geo,x,y,width,height,zoom);
+    const next=gClamp(flatScaleForOrbit(radius,view.lat),minZoom,maxZoom);
+    if(next<=zoom+1e-5)return view;
+    zoom=next;
+  }
+  return placeFlatAnchor(geo,x,y,width,height,zoom);
+}
+
+/** Flat, wrapping Web Mercator stage. NASA Blue Marble and scale-based OpenFreeMap vectors. */
 const FLAT_MAX_LAT = 85.0511287798066;
 const FLAT_MIN_ZOOM = 0;
 const FLAT_MAX_ZOOM = 18;
@@ -4357,6 +4375,28 @@ const FLAT_STREET_ORIGIN = 'https://tiles.openfreemap.org';
 const fmBound = (n, a, b) => Math.max(a, Math.min(b, n));
 const fmWrap = (n) => ((n % 1) + 1) % 1;
 const flatWorldSize = (zoom) => 256 * 2 ** zoom;
+const MAP_EARTH_RADIUS = 6378137;
+const MAP_SCALE_PIXELS = 100;
+const STREET_SCALE_METERS = 100_000;
+const streetPreviewSpan = 340_000;
+function flatMetersPerPixel(zoom, latitude) {
+  return 2*Math.PI*MAP_EARTH_RADIUS * Math.cos(fmBound(latitude,-FLAT_MAX_LAT,FLAT_MAX_LAT)*Math.PI/180) / flatWorldSize(zoom);
+}
+function mapScaleMeters(metersPerPixel) {
+  const limit=metersPerPixel*MAP_SCALE_PIXELS;
+  // The conventional 1–2–5 label must fit the bar, e.g. 100 km once 200 km no longer fits.
+  if(!(limit>0&&Number.isFinite(limit))) return 0;
+  const exponent=10**Math.floor(Math.log10(limit));
+  return (limit>=5*exponent?5:limit>=2*exponent?2:1)*exponent;
+}
+function streetScaleBlend(metersPerPixel) {
+  const span=metersPerPixel*MAP_SCALE_PIXELS;
+  if(!(span>0&&Number.isFinite(span)))return 0;
+  if(mapScaleMeters(metersPerPixel)<=STREET_SCALE_METERS) return 1;
+  if(span>=streetPreviewSpan)return 0;
+  // The preview is part of the visible map, not a fetch for an offscreen camera.
+  return .25+.59*fmBound((streetPreviewSpan-span)/(streetPreviewSpan-2*STREET_SCALE_METERS),0,1);
+}
 function flatMercator(lat, lon) {
   const radians = fmBound(lat, -FLAT_MAX_LAT, FLAT_MAX_LAT) * Math.PI / 180;
   return { x: fmWrap((lon + 180) / 360), y: fmBound(.5 - Math.asinh(Math.tan(radians)) / (2 * Math.PI), 0, 1) };
@@ -4546,7 +4586,8 @@ class FlatMap {
     this.center = flatMercator(0, 0); this.locale = 'en'; this.texture = null;
     this.online = false; this.cache = new Map(); this.active = new Map(); this.raster = new Map();
     this.failed = new Map(); this.epoch = 0; this.tries = 0; this.consecutive = 0;
-    this.tileJSON = null; this.tileLevel = 14; this.timer = 0; this.nextTick = Infinity;
+    this.tileJSON = null; this.tileLevel = 14;
+    this.networkAvailable=globalThis.navigator?.onLine!==false; this.timer = 0; this.nextTick = Infinity;
     this.open = false; this.stationaryAt = 0; this.retryAfter = 0;
     this.suspended=false;this.earlyTries=0;this.earlyNext=0;this.earlyActive=new Set();
     this.earlyReady=new Set();this.firstEarlyVisible=0;this.textureToken=0;
@@ -4630,22 +4671,48 @@ class FlatMap {
     this.cache.clear(); this.raster.clear(); this.failed.clear();
     this.earlyReady.clear();this.earlyTries=0;this.earlyNext=0;this.firstEarlyVisible=0;
     this.tileJSON = null; this.open = false; this.retryAfter = 0; this.tries = 0; this.consecutive = 0;
-    if (online) this.stationaryAt = performance.now() + 160;
-    this.report(online ? 'loading' : 'offline');
+    this.canvas?.setAttribute('data-street-metadata',online?'idle':'off');
+    if (online) {
+      this.stationaryAt = performance.now() + 160;
+      this.prepareStreets();
+    }
+    this.report(online ? 'standby' : 'offline');
+    this.draw();
+  }
+  prepareStreets() {
+    if(!this.online||!this.networkAvailable||this.tileJSON||this.open||this.active.has('tilejson'))return;
+    this.canvas?.setAttribute('data-street-metadata','connecting');
+    // Just the provider descriptor. It contains no coordinate and returns while 3D is on screen.
+    void this.request('tilejson',FLAT_STREET_ORIGIN+'/planet',false,true);
+  }
+  networkChanged(available) {
+    if(available===this.networkAvailable)return;
+    this.networkAvailable=available;
+    if(!this.online)return;
+    if(!available) {
+      this.stopRequests();
+      if(!this.tileJSON)this.canvas?.setAttribute('data-street-metadata','unavailable');
+    } else {
+      this.open=false;this.failed.clear();this.consecutive=0;this.retryAfter=0;
+      this.prepareStreets();
+    }
     this.draw();
   }
   report(status) {
     if (this.status !== status) { this.status = status; this.onStatus(status); }
   }
-  stopRequests() {
-    for(const control of this.active.values())control.abort();
-    this.active.clear();this.earlyActive.clear();
+  stopRequests(keepMetadata=false) {
+    for(const [id,control] of this.active) {
+      if(keepMetadata&&id==='tilejson')continue;
+      control.abort();this.active.delete(id);
+    }
+    this.earlyActive.clear();
     clearTimeout(this.timer);this.timer=0;this.nextTick=Infinity;
   }
   setSuspended(suspended) {
     if(Boolean(suspended)===this.suspended)return;
     this.suspended=Boolean(suspended);
-    if(this.suspended){this.epoch++;this.stopRequests();this.localWanted.clear();}
+    if(this.suspended){this.stopRequests(true);this.localWanted.clear();}
   }
   destroy() { this.setOnline(false); this.textureToken++;this.texture = null; this.source = null; }
   getViewport() {
@@ -4695,9 +4762,9 @@ class FlatMap {
     }
     return choices.sort((a,b)=>a.priority-b.priority).slice(0,10);
   }
-  drawHighLocal(viewport) {
+  drawHighLocal(viewport, streetBlend) {
     // The same offline NASA detail set used by the globe, not street tiles.
-    if(this.zoom<5.35||this.online&&this.status==='online'){
+    if(this.zoom<5.35||streetBlend===1&&this.status==='online'){
       this.localWanted.clear();this.canvas.setAttribute('data-flat-detail','0');return;
     }
     const {oy,size}=viewport;
@@ -4747,7 +4814,12 @@ class FlatMap {
   }
   streetTiles({ size, ox, oy }) {
     // At large screens lower the request level until the entire visible rectangle costs at most 32 tiles.
-    let z = Math.min(this.tileLevel, Math.floor(this.zoom + .25));
+    // Use one regional source level through the 100 km handoff. Reuse the
+    // painted preview instead of canceling it for sharper tiles at the cutover.
+    // Stay in the current, actually visible rectangle at this level.
+    const regional=flatMetersPerPixel(this.zoom,this.lat)*MAP_SCALE_PIXELS>=135_000;
+    const level=regional?Math.log2(flatMetersPerPixel(0,this.lat)/2400):this.zoom+.25;
+    let z=fmBound(Math.floor(level),0,this.tileLevel);
     let n, width, xmin, xmax, ymin, ymax;
     for (;;) {
       n = 2 ** z; width = size / n;
@@ -4773,7 +4845,7 @@ class FlatMap {
     this.timer = setTimeout(() => { this.nextTick = Infinity; this.draw(); }, Math.max(0, delay));
   }
   requests(entries) {
-    if (this.open||this.suspended||!this.online) return;
+    if (this.open||this.suspended||!this.online||!this.networkAvailable) return;
     const now = performance.now(), allowed = fmCacheLimit*2;
     const desired = new Set(entries.map(e => e.id));
     this.canvas.setAttribute('data-street-wanted',Array.from(desired).join(' '));
@@ -4781,7 +4853,7 @@ class FlatMap {
     if(!desired.size)return;
     if(now<this.retryAfter) {this.wake(this.retryAfter-now);return;}
     if (!this.tileJSON) {
-      if (!this.active.has('tilejson')) this.request('tilejson', FLAT_STREET_ORIGIN + '/planet');
+      this.prepareStreets();
       return;
     }
     const moving=now<this.stationaryAt;
@@ -4800,7 +4872,7 @@ class FlatMap {
       if(earlyMoving)break;
     }
   }
-  async request(id, url, early=false) {
+  async request(id, url, early=false, lowPriority=false) {
     const epoch = this.epoch, control = new AbortController();
     const timeout = setTimeout(() => control.abort('timeout'), 7000);
     this.active.set(id, control);
@@ -4810,7 +4882,7 @@ class FlatMap {
     try {
       const response = await fetch(url, {
         signal: control.signal, mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
-        cache:'no-store',priority:early?'low':'high'
+        cache:'no-store',priority:early||lowPriority?'low':'high'
       });
       if (response.status === 429 || response.status === 503) {
         this.retryAfter = performance.now() + Math.max(2000, Math.min(30_000, (Number(response.headers.get('Retry-After')) || 5) * 1000));
@@ -4825,6 +4897,7 @@ class FlatMap {
         }
         this.tileJSON = template;
         this.tileLevel = Number.isSafeInteger(info.maxzoom) ? fmBound(info.maxzoom, 0, 14) : 14;
+        this.canvas?.setAttribute('data-street-metadata','ready');
       } else {
         const layers = decodeFlatVectorTile(data);
         this.cache.set(id, layers);
@@ -4840,6 +4913,7 @@ class FlatMap {
       if(!early){
         this.failed.set(id, true);
         if (++this.consecutive >= 4 || id === 'tilejson') this.open = true;
+        if(id==='tilejson')this.canvas?.setAttribute('data-street-metadata','unavailable');
       }
     } finally {
       clearTimeout(timeout);
@@ -4852,13 +4926,24 @@ class FlatMap {
     if (!ctx||this.suspended) return;
     ctx.setTransform(this.canvas.width / this.width, 0, 0, this.canvas.height / this.height, 0, 0);
     const viewport = this.getViewport();
+    const metersPerPixel=flatMetersPerPixel(this.zoom,this.lat);
+    const streetBlend=this.online?streetScaleBlend(metersPerPixel):0;
     this.paintOffline(viewport);
-    this.drawHighLocal(viewport);
-    if (!this.online) {
+    this.drawHighLocal(viewport,streetBlend);
+    if (!streetBlend) {
+      if(this.streetVisible)this.stopRequests(true);
+      this.streetVisible=false;
+      this.canvas.setAttribute('data-basemap','satellite');
+      this.canvas.setAttribute('data-street-blend','0');
+      this.canvas.setAttribute('data-street-wanted','');
       this.canvas.setAttribute('data-street-tiles','0');this.canvas.setAttribute('data-street-placeholders','0');
-      this.paintOfflinePlaces();return;
+      this.paintOfflinePlaces();
+      this.report(this.online?'standby':'offline');return;
     }
+    this.streetVisible=true;
+    this.canvas.setAttribute('data-street-blend',String(streetBlend));
     const entries = this.streetTiles(viewport);
+    ctx.save();ctx.globalAlpha=streetBlend;
     const drawn = entries.filter(e => this.cache.has(e.id));
     for(const e of drawn)if(this.earlyReady.delete(e.id))this.firstEarlyVisible++;
     this.canvas.setAttribute('data-street-early-visible',String(this.firstEarlyVisible));
@@ -4908,10 +4993,12 @@ class FlatMap {
       } else this.paintTile(e, layers);
     }
     if(drawn.length) this.paintLabels(drawn);
-    else if(!covered) this.paintOfflinePlaces();
+    ctx.restore();
+    if(!drawn.length&&!covered)this.paintOfflinePlaces();
+    this.canvas.setAttribute('data-basemap',drawn.length||covered?(streetBlend===1?'streets':'mixed'):'satellite');
     this.requests(entries);
-    if (drawn.length || covered) this.report(drawn.length === entries.length ? 'online' : 'partial');
-    else if (!entries.length || this.open || (!this.active.size &&
+    if (drawn.length || covered) this.report(drawn.length === entries.length ? (streetBlend===1?'online':'preview') : 'partial');
+    else if (!entries.length || this.open || !this.networkAvailable || (!this.active.size &&
       (entries.every(e => this.failed.has(e.id)) || this.tries >= fmCacheLimit * 2))) this.report('unavailable');
     else this.report('loading');
   }
@@ -4949,7 +5036,8 @@ class FlatMap {
     const batches=Array.from({length:10},()=>[]);
     for(const r of roads) {
       const level=order(r);
-      if(level<=1&&zoom<13||level===3&&zoom<14||level===4&&zoom<12||level===5&&zoom<10)continue;
+      if(level<=1&&zoom<13||level===3&&zoom<14||level===4&&zoom<12||level===5&&zoom<10||
+         level===6&&zoom<8||level===7&&zoom<6)continue;
       batches[level].push(r);
     }
     const drawRoad=f=>{
@@ -5055,7 +5143,6 @@ class AtlasMap {
     document.querySelector('.skip').addEventListener('click',()=>this.showDispatches(true));
     this.switchGlobe = document.querySelector('#view-globe');
     this.switchFlat = document.querySelector('#view-flat');
-    this.streetControls = document.querySelector('#street-controls');
     this.streetToggle = document.querySelector('#street-toggle');
     this.streetStatus = document.querySelector('#street-status');
     this.streetCredit = document.querySelector('#street-credit');
@@ -5071,11 +5158,9 @@ class AtlasMap {
       }
     });
     this.switchFlat.addEventListener('click', () => this.switchView('flat'));
-    this.streetToggle.addEventListener('click', () => {
-      if (!this.flat || this.mode !== 'flat') return;
-      this.flat.setOnline(!this.flat.online);
-      this.streetToggle.setAttribute('aria-pressed', String(this.flat.online));
-    });
+    this.streetToggle.addEventListener('click', () => this.setStreetOnline(!this.ensureFlat().online,true));
+    globalThis.addEventListener?.('online',()=>this.flat?.networkChanged(true));
+    globalThis.addEventListener?.('offline',()=>this.flat?.networkChanged(false));
     this.orbits = document.querySelector('#orbits');
     this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'), document.querySelector('#globe-hd'), () => {
       if (this.mode === 'globe' && !this.pixels?.gpu && this.scale > 3.2) { this.syncUltra(); this.zoom(3.2); }
@@ -5107,7 +5192,7 @@ class AtlasMap {
     document.querySelector('#appearance-reset').addEventListener('click', () => {
       this.onlineDetails.checked=false;
       this.pixels.gpu?.ultra.enable(false);
-      this.syncUltra(); this.flat?.setOnline(false); this.streetToggle.setAttribute('aria-pressed','false'); this.paint();
+      this.syncUltra(); this.paint();
     });
     this.wuxiButton.addEventListener('click', () => {
       if (!this.pixels.gpu?.width) return;
@@ -5174,6 +5259,7 @@ class AtlasMap {
       this.observer.observe(this.svg);
     }
     this.sky();
+    this.setStreetOnline(this.initialStreetSetting());
     this.paint();
     this.setSpin(this.auto);
     this.labelMap();
@@ -5198,6 +5284,21 @@ class AtlasMap {
       this.flat.setSuspended(this.mode!=='flat');
     }
     return this.flat;
+  }
+  initialStreetSetting() {
+    try {
+      const saved=localStorage.getItem('earth-dispatch.online-streets');
+      if(saved==='on'||saved==='off')return saved==='on';
+    } catch { /* Some browsers deny storage in a local file context. */ }
+    return location.protocol==='http:'||location.protocol==='https:';
+  }
+  setStreetOnline(enabled, remember=false) {
+    if(remember)try {
+      localStorage.setItem('earth-dispatch.online-streets',enabled?'on':'off');
+    } catch { /* The setting remains active for the current tab. */ }
+    const flat=this.ensureFlat();
+    flat.setOnline(enabled);
+    this.streetToggle.setAttribute('aria-pressed',String(flat.online));
   }
   focusOffline(lon,lat) {
     this.handoffLocked=true;
@@ -5284,7 +5385,7 @@ class AtlasMap {
     let restoreMapZoom=null;
     if(mode === 'flat') {
       if(this.flatReturn && Math.abs(this.scale-this.flatReturn.bridge)<1e-6) restoreMapZoom=this.flatReturn.zoom;
-      // Switching view doesn't authorize sharing the camera with a second service.
+      // Keep the same session and camera when the selected street layer becomes visible.
       this.ensureFlat().setTexture(this.pixels.decoded);
       this.pixels.gpu?.ultra.clear();
       this.pixels.gpu?.detail.pause();
@@ -5304,9 +5405,8 @@ class AtlasMap {
     this.placeFinder.setVisible(planar);
     this.switchGlobe.setAttribute('aria-pressed',String(!planar));
     this.switchFlat.setAttribute('aria-pressed',String(planar));
-    this.flatCanvas.hidden=!planar;this.streetControls.hidden=!planar;
-    this.scaleRule.hidden=!planar;
-    if(planar) this.scaleRule.removeAttribute('hidden'); else this.scaleRule.setAttribute('hidden','');
+    this.flatCanvas.hidden=!planar;
+    this.scaleRule.hidden=false;
     if(planar) {if(!touch)this.hit.setAttribute('hidden','');this.flatHit.removeAttribute('hidden');}
     else {this.hit.removeAttribute('hidden');this.flatHit.setAttribute('hidden','');}
     // Coalesce the CSS stage resize with the renderer hand-off rather than
@@ -5322,8 +5422,8 @@ class AtlasMap {
       if(restoreMapZoom!==null)this.scale=2**(Math.max(restoreMapZoom,this.flatStart())-this.flatStart());
       this.fitFlat();
       if(seam&&rect){
-        const zoom=bound(flatScaleForOrbit(seam.radius,seam.geo[1]),this.flatStart(),FLAT_MAX_ZOOM);
-        this.takeFlatView(this.flat.setView(placeFlatAnchor(seam.geo,seam.x-rect.left,seam.y-rect.top,this.width,this.height,zoom)));
+        this.takeFlatView(this.flat.setView(placeFlatHandoff(seam.geo,seam.x-rect.left,seam.y-rect.top,
+          this.width,this.height,seam.radius,this.flatStart(),FLAT_MAX_ZOOM)));
         this.fadeProjection(seam.from,rect);
         this.window.setAttribute('data-automatic-handoff','true');
         this.handoffStatus.textContent=t('近距离自动切换到二维地图');
@@ -5353,8 +5453,8 @@ class AtlasMap {
     this.drawPoints();
   }
   streetStyle(state) {
-    const key={offline:'街道图关闭提示',loading:'正在加载街道图',partial:'街道图加载部分',online:'街道图已就绪',unavailable:'街道地图暂不可用'}[state];
-    this.streetCredit.hidden=this.mode!=='flat'||!['online','partial'].includes(state);
+    const key={offline:'街道图关闭提示',standby:'放大到100公里街道图',preview:'街道图预览',loading:'正在加载街道图',partial:'街道图加载部分',online:'街道图已就绪',unavailable:'街道地图暂不可用'}[state];
+    this.streetCredit.hidden=this.mode!=='flat'||!['online','partial','preview'].includes(state);
     this.offlineCredit.hidden=this.mode!=='flat'||!this.streetCredit.hidden;
     this.streetStatus.setAttribute('data-street',state);
     this.streetStatus.textContent=t(key);
@@ -5377,16 +5477,17 @@ class AtlasMap {
       (preserve && this.mode==='globe' && this.scale>DETAIL_MAX_ZOOM) ? ULTRA_MAX : DETAIL_MAX_ZOOM) : 3.2;
   }
   drawScale() {
-    const metersPerPixel = 40075016.686 * Math.cos(this.lat*Math.PI/180) / flatWorldSize(this.flat.zoom);
-    const limitMeters=metersPerPixel*100, exponent=10**Math.floor(Math.log10(limitMeters));
-    const meters=(limitMeters/exponent>=5?5:limitMeters/exponent>=2?2:1)*exponent;
+    const metersPerPixel=this.mode==='flat'?flatMetersPerPixel(this.flat.zoom,this.lat):MAP_EARTH_RADIUS/this.geometry()[2];
+    const meters=mapScaleMeters(metersPerPixel);
+    if(!meters)return;
     const x=(108-meters/metersPerPixel).toFixed(1);
-    const key=meters+':'+x+':'+locale;
-    if(this.scaleKey===key) return;
+    if(this.scalePathKey!==x) {this.scalePathKey=x;this.scaleLine.setAttribute('d','M'+x+' 14v5H108v-5');}
+    const key=meters+':'+locale;
+    if(this.scaleKey===key)return;
     this.scaleKey=key;
+    this.scaleRule.setAttribute('data-scale-meters',String(meters));
     this.scaleValue.textContent=new Intl.NumberFormat(locale,{style:'unit',unit:meters>=1000?'kilometer':'meter',
       unitDisplay:'short',maximumFractionDigits:1}).format(meters>=1000?meters/1000:meters);
-    this.scaleLine.setAttribute('d','M'+x+' 14v5H108v-5');
   }
   geometry(zoom = this.scale) {
     const small = this.width < 525;
@@ -5650,9 +5751,9 @@ class AtlasMap {
   paint() {
     const [cx, cy, r] = this.geometry();
     const planar=this.mode==='flat';
+    this.drawScale();
     if(planar) {
       this.flat.draw();
-      this.drawScale();
       this.camera.setAttribute('data-map-zoom',String(this.flat.zoom));
     } else {
       const hitGeometry=cx+':'+cy+':'+r;

@@ -81,16 +81,16 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2ZM9 4v14m6-12v14"/></svg><span data-t="二维地图">2D map</span>
             </button>
           </div>
-          <div id="street-controls" hidden>
+          <div id="street-controls">
             <button id="street-toggle" type="button" aria-pressed="false" aria-describedby="street-privacy">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 5 21m10-18 4 18M12 4v3m0 3v3m0 3v4"/></svg><span data-t="在线街道图">Online streets</span>
             </button>
-            <span id="street-privacy" class="sr" data-t="街道图联网说明">Sends requests for the visible area to OpenFreeMap. Off by default.</span>
+            <span id="street-privacy" class="sr" data-t="街道图联网说明">Web pages prepare OpenFreeMap on opening. The downloadable file stays offline unless you turn this on. Only visible areas request tiles.</span>
             <p id="street-status" role="status"></p>
           </div>
         </div>
         <p id="street-credit" dir="ltr" hidden><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · © <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></p>
-        <div class="camera-readout" dir="ltr" aria-hidden="true"><strong id="orbit-coords">26°N · 104°E</strong><small id="orbit-level">1×</small><svg id="map-scale" viewBox="0 0 112 22" width="112" height="22" hidden><text id="map-scale-value" x="108" y="10" text-anchor="end"></text><path id="map-scale-line"></path></svg></div>
+        <div class="camera-readout" dir="ltr"><strong id="orbit-coords" aria-hidden="true">26°N · 104°E</strong><small id="orbit-level" aria-hidden="true">1×</small><svg id="map-scale" role="img" aria-labelledby="map-scale-value" viewBox="0 0 112 22" width="112" height="22"><text id="map-scale-value" x="108" y="10" text-anchor="end"></text><path id="map-scale-line"></path></svg></div>
         <div class="imagery-info">
           <p id="imagery-note" role="status"></p>
           <p id="sentinel-credit" hidden><a href="https://s2maps.eu/" target="_blank" rel="noopener noreferrer">Sentinel-2 cloudless</a> · <a href="https://eox.at/" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> · Contains modified Copernicus Sentinel data 2016 &amp; 2017</p>

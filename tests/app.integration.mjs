@@ -295,7 +295,7 @@ test('appearance wiring: settings are immediate, restore defaults leaves filters
   delete globalThis.localStorage;
 });
 
-test('map modes retain selection and do not contact a street provider without consent', async () => {
+test('map modes retain selection and the downloaded file starts without street requests', async () => {
   const seen=[];
   const {doc}=boot('file:///Preview-earth.html', async url=>{seen.push(String(url)); return ok(demo);});
   globalThis.__EARTH_OFFLINE_BUNDLE__={demo,sample};
@@ -329,4 +329,28 @@ test('map modes retain selection and do not contact a street provider without co
     assert.equal(by('spin-toggle').getAttribute('aria-pressed'),'false');
     assert.deepEqual(seen,[]);
   } finally { delete globalThis.__EARTH_OFFLINE_BUNDLE__; }
+});
+
+test('regular website warms only its provider descriptor; turning streets off is saved', async () => {
+  const street = 'https://tiles.openfreemap.org/planet';
+  const prefer = new Map();
+  globalThis.localStorage = {getItem:k=>prefer.get(k),setItem:(k,v)=>prefer.set(k,v)};
+  const seen=[];
+  function get(url) {
+    seen.push(url);
+    if(url===street) return new Response(JSON.stringify({tiles:[street+'/fixture/{z}/{x}/{y}.pbf'],maxzoom:14}));
+    return ok(url.endsWith('demo.json')?demo:sample);
+  }
+  try {
+    const {doc}=boot('http://example.test/',get);
+    await import('../site/app.mjs?street-bootstrap');await wait();
+    assert.equal(doc.querySelector('#map-window').getAttribute('data-view'),'globe');
+    assert.equal(doc.querySelector('#street-toggle').getAttribute('aria-pressed'),'true');
+    assert.deepEqual(seen.filter(url=>url.startsWith(street)),[street]);
+    doc.querySelector('#street-toggle').click();
+    const {doc:reloaded}=boot('http://example.test/',get);
+    await import('../site/app.mjs?street-bootstrap-disabled');await wait();
+    assert.equal(reloaded.querySelector('#street-toggle').getAttribute('aria-pressed'),'false');
+    assert.deepEqual(seen.filter(url=>url.startsWith(street)),[street]);
+  } finally {delete globalThis.localStorage;}
 });

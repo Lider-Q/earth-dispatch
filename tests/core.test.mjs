@@ -176,3 +176,18 @@ test('detail grid covers adjacent North/South and East/West tiles, including the
   for (const id of [55,56,75,76]) assert.ok(eastWest.includes(id),String(eastWest));
   assert.ok(visibleGlobeTiles(1100,850,550,395,4200,0,90).length<=DETAIL_SLOTS);
 });
+import { ULTRA_COLS,ULTRA_ROWS,ULTRA_SLOTS,WUXI_CENTER,nearWuxi,ultraTile,ultraTileURL,ultraVisible } from '../site/globe-ultra.mjs';
+test('Sentinel-2 matrix 9 is geographic, handles date line and poles, and never uses other vintage endpoints', () => {
+  assert.equal(ultraTile(-180,90),0);
+  assert.equal(ultraTile(180,90),0);
+  assert.equal(ultraTile(179.99,-90),ULTRA_COLS*ULTRA_ROWS-1);
+  const wuxi=ultraTile(...WUXI_CENTER);
+  assert.ok(nearWuxi(...WUXI_CENTER));
+  assert.equal(ultraTileURL(wuxi),'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless/default/WGS84/9/166/854.jpg');
+  assert.throws(()=>ultraTileURL(ULTRA_COLS*ULTRA_ROWS),RangeError);
+  assert.throws(()=>ultraTileURL(-1),RangeError);
+  const wrapping=ultraVisible(1040,850,520,410,36000,179.99,0);
+  assert.ok(wrapping.some(x=>x%ULTRA_COLS<4)&&wrapping.some(x=>x%ULTRA_COLS>ULTRA_COLS-4));
+  assert.ok(wrapping.length<=ULTRA_SLOTS);
+  assert.ok(ultraVisible(800,662,400,331,42000,...WUXI_CENTER).length<12);
+});

@@ -38,7 +38,10 @@ class OfflineBuild(unittest.TestCase):
         parsed.feed(result)
         self.assertIn(csp_hash(parsed.data["style"]), parsed.csp)
         self.assertIn(csp_hash(parsed.data["script"]), parsed.csp)
-        self.assertIn("connect-src 'none'", parsed.csp)
+        connect = [d.strip() for d in parsed.csp.split(";") if d.strip().startswith("connect-src")]
+        self.assertEqual(connect, ["connect-src https://tiles.maps.eox.at"])
+        self.assertIn('<template id="regional-wuxi">/9j/', result)
+        self.assertIn('<input type="checkbox" id="online-satellite" autocomplete="off" disabled>', result)
         self.assertFalse(parsed.external_assets)
         self.assertIn("data:image/jpeg;base64,/9j/", parsed.data["script"])
         self.assertIn("usgs-us7000u7bn", parsed.data["script"])

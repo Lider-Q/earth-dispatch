@@ -30,7 +30,7 @@ def build():
     assets["texture"] = "data:image/jpeg;base64," + b64encode((SITE / "assets" / "blue-marble.jpg").read_bytes()).decode("ascii")
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
-    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "globe-detail.mjs", "globe-gl.mjs", "orbit.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
+    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "globe-gl.mjs", "orbit.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
         source = (SITE / file).read_text(encoding="utf-8")
         source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export ", "", source, flags=re.M)
@@ -39,7 +39,7 @@ def build():
         raise ValueError("embedded asset would terminate a raw HTML element")
     icon = "data:image/svg+xml;base64," + b64encode((SITE / "assets" / "brand.svg").read_bytes()).decode("ascii")
     policy = ("default-src 'none'; script-src " + csp_hash(script) + "; style-src " + csp_hash(style)
-              + "; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
+              + "; img-src data:; connect-src https://tiles.maps.eox.at; object-src 'none'; base-uri 'none'; form-action 'none'")
     html = re.sub(r'(<meta http-equiv="Content-Security-Policy" content=")[^"]*(">)',
                   lambda found: found[1] + policy + found[2], html, count=1)
     html = html.replace('href="assets/brand.svg"', 'href="' + icon + '"').replace('src="assets/brand.svg"', 'src="' + icon + '"')
@@ -54,7 +54,9 @@ def build():
     tiles = "".join(f'<template id="detail-tile-{int(path.stem)}">{b64encode(path.read_bytes()).decode("ascii")}</template>\n'
                     for path in tile_files)
     # Inert DOM until a camera needs a specific tile; no script/base64 parse at boot.
-    html = html.replace("</body>", tiles + "</body>", 1)
+    regional = (SITE / "assets" / "regional" / "wuxi-s2-2016.jpg").read_bytes()
+    local_pack = f'<template id="regional-wuxi">{b64encode(regional).decode("ascii")}</template>\n'
+    html = html.replace("</body>", tiles + local_pack + "</body>", 1)
     return html
 
 

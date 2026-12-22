@@ -380,3 +380,22 @@ option{color:#f1f6ff;background:#102138}
   [dir=rtl] .appearance-panel{left:0;right:auto}
 }
 @media(max-width:300px){.palette-options{grid-template-columns:repeat(4,1fr)}}
+
+/* Historical satellite detail: credit stays on the actual map, not just in settings. */
+.camera-readout #orbit-level{margin-inline-start:9px;font-size:inherit;color:var(--theme-accent)}
+.imagery-info{position:absolute;inset-block-start:10%;inset-inline-start:4.8%;z-index:2;max-width:min(69%,440px);
+  font-size:.72rem;line-height:1.4;color:#e1e8f4;pointer-events:none}
+.imagery-info #imagery-note:not(:empty),.imagery-info #sentinel-credit:not([hidden]){
+  padding:3px 7px;background:#081425ed;border-radius:5px;margin-bottom:3px;width:fit-content
+}
+.imagery-info a{pointer-events:auto;text-decoration:underline;text-underline-offset:2px}
+.ultra-settings{display:grid;gap:6px;border-top:1px solid #455971;padding-top:10px}
+.appearance-panel #wuxi-sample{width:auto;height:auto;min-height:34px;line-height:1.2;border-radius:8px;padding:5px 9px;
+  margin:0;background:#203753;color:#e8f4ff;text-align:start;justify-content:start}
+.ultra-settings label{display:flex;gap:7px;align-items:center;font-size:.84rem}
+.ultra-settings input{accent-color:var(--theme-accent)}
+.ultra-settings p{font-size:.73rem;line-height:1.35;color:#cbd9e8}
+@media(max-width:670px){
+  .imagery-info{inset-block-start:11%;font-size:.63rem;max-width:80%}
+  .appearance-panel{max-height:min(330px,61vh)}
+}

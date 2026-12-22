@@ -16,7 +16,11 @@ Drag the globe, use the camera controls or focus the globe and use the arrow key
 
 The globe uses an offline 5400 × 2700 NASA texture and hardware WebGL2 when available. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
 
-Use **+** to zoom in. On WebGL2, the globe automatically switches to 21600 × 10800 NASA imagery at 5.2× and zooms up to 11×. High-resolution tiles are part of the same offline `Preview.html` (~17.7 MB); only nearby tiles are decoded on demand. Look for coastlines, big lakes and relief. This is historical satellite imagery at roughly 2 km per sample at the equator, not street maps or live imagery. Without hardware WebGL2, the Canvas2D fallback supports the base map up to 3.2×.
+Use **+** to zoom in. With WebGL2, the offline NASA globe uses 21600 × 10800 imagery from 5.2× and normally stops at 11×. Without WebGL2 the Canvas mode supports 3.2×. The roughly 19.2 MB **Preview.html** is self-contained and makes no network requests by default.
+
+Open the gear and choose **Explore Wuxi offline · 110×**. This shows Wuxi and Lake Taihu in 2016–17 Sentinel-2 imagery, with approximately 88 × 106 m output sampling. Offline detail covers 119.5–121.4°E and 30.7–32.4°N, not the whole planet.
+
+For other regions, opt in to **Online satellite detail**. At 78× and higher, the app requests tiles in the paused view from EOX; the cap is 110×. EOX receives the map area and your IP; no cookies, news context, credentials or referrer are sent. This preference is per page visit. The free public service is best-effort and may have missing coverage. Requests are paced and capped at 75 per page. The NASA fallback remains when tiles fail. This is not a street, navigation, or live imagery map.
 
 ## Personalize the view
 

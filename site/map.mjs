@@ -1,3 +1,4 @@
+import { ULTRA_MAX, WUXI_CENTER, nearWuxi } from './globe-ultra.mjs';
 import { DETAIL_MAX_ZOOM } from './globe-detail.mjs';
 import { t } from './i18n.mjs';
 import { cluster, markerPoint } from './core.mjs';
@@ -20,11 +21,37 @@ export class AtlasMap {
     this.layer = document.querySelector('#map-markers');
     this.orbits = document.querySelector('#orbits');
     this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'), document.querySelector('#globe-hd'), () => {
-      if (!this.pixels?.gpu && this.scale > 3.2) this.zoom(3.2);
+      if (!this.pixels?.gpu && this.scale > 3.2) { this.syncUltra(); this.zoom(3.2); }
       else this.paint();
     });
     this.spin = document.querySelector('#spin-toggle');
     this.readout = document.querySelector('#orbit-coords');
+    this.level = document.querySelector('#orbit-level');
+    this.imagery = document.querySelector('#imagery-note');
+    this.imageryCredit = document.querySelector('#sentinel-credit');
+    this.onlineDetails = document.querySelector('#online-satellite');
+    this.wuxiButton = document.querySelector('#wuxi-sample');
+    this.onlineDetails.addEventListener('change', () => {
+      this.pixels.gpu?.ultra.enable(this.onlineDetails.checked);
+      this.paint();
+    });
+    document.querySelector('#appearance-reset').addEventListener('click', () => {
+      this.onlineDetails.checked=false;
+      this.pixels.gpu?.ultra.enable(false);
+      this.paint();
+    });
+    this.wuxiButton.addEventListener('click', () => {
+      if (!this.pixels.gpu?.width) return;
+      this.onlineDetails.checked=false;
+      this.pixels.gpu.ultra.enable(false);
+      this.setSpin(false); this.pan = null;
+      [this.lon,this.lat] = WUXI_CENTER;
+      this.scale = ULTRA_MAX;
+      document.querySelector('#appearance').removeAttribute('open');
+      this.svg.focus({preventScroll:true});
+      this.drawPoints();
+    });
+
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.speed = speed;
     this.auto = !this.reduced.matches && speed > 0;
@@ -77,7 +104,17 @@ export class AtlasMap {
   async renderLand() {
     await this.pixels.load();
     this.svg.setAttribute('data-terrain', 'ready');
+    this.syncUltra();
+
     this.paint();
+  }
+  syncUltra() {
+    const can=Boolean(this.pixels.gpu?.width);
+    for(const control of [this.onlineDetails,this.wuxiButton]) {
+      if (can) control.removeAttribute('disabled');
+      else control.setAttribute('disabled','');
+    }
+    this.onlineDetails.checked=can && this.pixels.gpu.ultra.allowed;
   }
   sky() {
     const { width, height } = this, [cx, cy, r] = this.geometry(1);
@@ -182,7 +219,11 @@ export class AtlasMap {
   }
   zoom(scale) {
     this.setSpin(false);
-    this.scale = bound(scale, 1, this.pixels.gpu?.width ? DETAIL_MAX_ZOOM : 3.2);
+    const a=this.pixels.gpu;
+    const max=a?.width ? (a.ultra.allowed || nearWuxi(this.lon,this.lat,.18) || this.scale>DETAIL_MAX_ZOOM
+      ? ULTRA_MAX : DETAIL_MAX_ZOOM) : 3.2;
+    this.scale = bound(scale, 1, max);
+
     this.drawPoints();
   }
   reset() {
@@ -210,6 +251,14 @@ export class AtlasMap {
     const [cx, cy, r] = this.geometry();
     this.pixels.draw(this.width, this.height, cx, cy, r, this.lon, this.lat, Boolean(this.auto || this.pan || this.pointer), this.scale);
     this.camera.setAttribute('data-zoom', String(this.scale));
+    const zoomText=Number(this.scale.toFixed(1))+'×';
+    if(this.level.textContent!==zoomText)this.level.textContent=zoomText;
+    const ultra=this.pixels.gpu?.canvas?.getAttribute('data-ultra-state');
+    const title={regional:'无锡离线高清',online:'在线卫星影像',loading:'加载高清影像',budget:'本次在线配额已用完','offline-fallback':'此处使用基础底图'}[ultra];
+    const sourceLabel=title?t(title):'';
+    if(this.imagery.textContent!==sourceLabel)this.imagery.textContent=sourceLabel;
+    this.imageryCredit.hidden=this.pixels.gpu?.canvas?.getAttribute('data-ultra-credited')!=='true';
+
     const coords = Math.round(Math.abs(this.lat)) + '°' + (this.lat < 0 ? 'S' : 'N') + ' · ' +
       Math.round(Math.abs(this.lon)) + '°' + (this.lon < 0 ? 'W' : 'E');
     if (this.readout.textContent !== coords) this.readout.textContent = coords;

@@ -27,6 +27,7 @@ export class PlanetPixels {
       this.gpu = new GlobeGL(hdCanvas,repaint);
       hdCanvas.addEventListener('webglcontextlost', () => {
         hdCanvas.hidden = true;
+        this.gpu?.ultra.enable(false);
         this.gpu = null;
         if (this.decoded) this.prepareFallback();
         repaint();
@@ -63,7 +64,7 @@ export class PlanetPixels {
     const ratio = rasterRatio(width,height,window.devicePixelRatio,Boolean(gpu),moving);
     const haloKey = [width,height,cx,cy,radius,ratio].join(':');
     if (gpu && this.haloKey === haloKey) {
-      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom);
+      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom,moving);
       return;
     }
 
@@ -93,7 +94,7 @@ export class PlanetPixels {
     this.canvas.setAttribute('data-render-scale', String(ratio));
     if (gpu) {
       this.rim(ctx,cx,cy,radius);
-      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom);
+      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom,moving);
       return;
     }
 

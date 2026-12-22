@@ -1,3 +1,4 @@
+import { GlobeUltra, ULTRA_COLS, ULTRA_ROWS, WUXI_BOX } from './globe-ultra.mjs';
 import { GlobeDetailCache, DETAIL_COLS, DETAIL_ROWS, DETAIL_SIZE, DETAIL_PAD, DETAIL_MIN_ZOOM } from './globe-detail.mjs';
 
 const GLOBE_VERTEX = `#version 300 es
@@ -10,6 +11,12 @@ uniform sampler2D terrain;
 uniform highp sampler2DArray detailTexture;
 uniform highp usampler2D detailPages;
 uniform bool detailActive;
+uniform bool regionalActive;
+uniform bool onlineActive;
+uniform vec4 regionalBox;
+uniform sampler2D regionalTexture;
+uniform highp sampler2DArray ultraTexture;
+uniform highp usampler2D ultraPages;
 uniform vec2 center;
 uniform vec2 pixelToSphere;
 uniform vec2 viewLat;
@@ -36,6 +43,21 @@ void main() {
       vec2 pTile=(fract(grid)*${DETAIL_SIZE}.0+${DETAIL_PAD}.0)/${DETAIL_SIZE+2*DETAIL_PAD}.0;
       earth=texture(detailTexture,vec3(pTile,float(slot))).rgb;
     }
+  }
+  if (onlineActive) {
+    vec2 cell=vec2(fract(u),clamp(v,0.0,0.9999999))*vec2(${ULTRA_COLS}.0,${ULTRA_ROWS}.0);
+    uint tile=texelFetch(ultraPages,ivec2(cell),0).r;
+    if(tile!=255u) {
+      vec3 land=texture(ultraTexture,vec3(fract(cell),float(tile))).rgb;
+      if(dot(land,vec3(1.0))>0.025)earth=land;
+    }
+  }
+  if (regionalActive) {
+    vec2 geo=vec2(fract(u)*360.0-180.0,90.0-v*180.0);
+    vec2 uv=vec2((geo.x-regionalBox.x)/(regionalBox.z-regionalBox.x),
+                 (regionalBox.w-geo.y)/(regionalBox.w-regionalBox.y));
+    float edge=min(min(uv.x,1.0-uv.x),min(uv.y,1.0-uv.y));
+    if(edge>0.0)earth=mix(earth,texture(regionalTexture,uv).rgb,smoothstep(0.0,0.012,edge));
   }
   vec3 camera = vec3(p,z);
   float sun = max(0.0, dot(camera,vec3(-.53,.59,.65)));
@@ -80,7 +102,7 @@ export class GlobeGL {
     const attr = gl.getAttribLocation(program,'vertex');
     gl.enableVertexAttribArray(attr);
     gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
-    this.uniforms = Object.fromEntries(['center','pixelToSphere','viewLat','viewLon','terrain','detailTexture','detailPages','detailActive']
+    this.uniforms = Object.fromEntries(['center','pixelToSphere','viewLat','viewLon','terrain','detailTexture','detailPages','detailActive','regionalActive','onlineActive','regionalBox','regionalTexture','ultraTexture','ultraPages']
       .map(name => [name,gl.getUniformLocation(program,name)]));
     this.image = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
@@ -89,6 +111,11 @@ export class GlobeGL {
     gl.uniform1i(this.uniforms.detailTexture,1);
     gl.uniform1i(this.uniforms.detailPages,2);
     this.detail = new GlobeDetailCache(gl,repaint);
+    gl.uniform1i(this.uniforms.regionalTexture,3);
+    gl.uniform1i(this.uniforms.ultraTexture,4);
+    gl.uniform1i(this.uniforms.ultraPages,5);
+    gl.uniform4f(this.uniforms.regionalBox,...WUXI_BOX);
+    this.ultra = new GlobeUltra(gl,repaint);
   }
   load(image) {
     const {gl} = this;
@@ -110,7 +137,7 @@ export class GlobeGL {
     this.width = texture.width; this.height = texture.height;
     this.canvas.hidden = false;
   }
-  draw(width, height, cx, cy, r, lon, lat, ratio, zoom=1) {
+  draw(width, height, cx, cy, r, lon, lat, ratio, zoom=1, moving=false) {
     const {gl, canvas, uniforms:u} = this;
     const w = Math.max(1,Math.round(width*ratio)), h = Math.max(1,Math.round(height*ratio));
     if (canvas.width !== w) canvas.width=w;
@@ -123,6 +150,13 @@ export class GlobeGL {
     gl.uniform2f(u.pixelToSphere,1/(r*xRatio),1/(r*yRatio));
     gl.uniform2f(u.viewLat,Math.sin(m),Math.cos(m));
     gl.uniform1f(u.viewLon,.5+lon/360);
+    const micro=this.ultra.view(width,height,cx,cy,r,lon,lat,zoom,moving);
+    gl.uniform1i(u.regionalActive,micro.local ? 1 : 0);
+    gl.uniform1i(u.onlineActive,micro.web ? 1 : 0);
+    canvas.setAttribute('data-ultra-state',micro.state);
+    canvas.setAttribute('data-ultra-credited',String(micro.local||micro.web));
+    canvas.setAttribute('data-ultra-requests',String(this.ultra.sent));
+    canvas.setAttribute('data-ultra-visible',String(micro.visible));
     const count=this.detail.visible(width,height,cx,cy,r,lon,lat,zoom);
     gl.uniform1i(u.detailActive,zoom>=DETAIL_MIN_ZOOM && count>0 ? 1 : 0);
     canvas.setAttribute('data-detail-ready',String(count));

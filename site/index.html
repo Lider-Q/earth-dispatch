@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://tiles.maps.eox.at; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Earth Dispatch</title>
 <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -51,7 +51,11 @@
           <span id="point-count">Mapped · 0</span>
           <span id="precision-note"></span>
         </div>
-        <div class="camera-readout" dir="ltr" aria-hidden="true"><strong id="orbit-coords">26°N · 104°E</strong></div>
+        <div class="camera-readout" dir="ltr" aria-hidden="true"><strong id="orbit-coords">26°N · 104°E</strong><small id="orbit-level">1×</small></div>
+        <div class="imagery-info">
+          <p id="imagery-note" role="status"></p>
+          <p id="sentinel-credit" hidden><a href="https://s2maps.eu/" target="_blank" rel="noopener noreferrer">Sentinel-2 cloudless</a> · <a href="https://eox.at/" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> · Contains modified Copernicus Sentinel data 2016 &amp; 2017</p>
+        </div>
         <div class="zoom" dir="ltr" role="group" aria-label="Globe controls" data-aria="地球视角">
           <button id="spin-toggle" type="button" aria-pressed="true" aria-label="Auto-rotate" data-aria="自动旋转" title="Auto-rotate" data-tip="自动旋转"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12m8-12v12"/></svg></button>
           <button id="zoom-in" type="button" aria-label="Zoom in" data-aria="放大" title="Zoom in" data-tip="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -69,6 +73,11 @@
               <p class="motion-note" data-t="根据系统已减少动态效果">Automatic rotation is paused by your system’s reduced-motion setting.</p>
               <fieldset class="appearance-themes"><legend data-t="配色">Palette</legend><div id="palette-options" class="palette-options"></div><output id="palette-current" aria-live="polite"></output></fieldset>
               <div class="color-pickers"><label><span data-t="强调色">Accent</span><input type="color" id="accent-color" value="#a0d4ff" autocomplete="off"></label><label><span data-t="背景色">Background</span><input type="color" id="backdrop-color" value="#10213a" autocomplete="off"></label></div>
+              <div class="ultra-settings">
+                <button type="button" class="text-button" id="wuxi-sample" data-t="查看无锡离线样例" disabled>Explore Wuxi offline · 110×</button>
+                <label><input type="checkbox" id="online-satellite" autocomplete="off" disabled><span data-t="启用在线卫星细节">Online satellite detail</span></label>
+                <p data-t="在线卫星隐私说明">Sends your map view to EOX at high zoom; off by default.</p>
+              </div>
               <button type="button" class="text-button" id="appearance-reset" data-t="恢复默认">Restore defaults</button>
             </section>
           </details>

@@ -1,4 +1,11 @@
 # Verification · Earth Dispatch v1.4.0
+## Later worktree verification · 110× satellite detail (no public release)
+
+- Windows Chrome and Edge file previews boot without HTTP(S), support the NASA 11× view, and open Wuxi 110× with zero external requests via the gear. The 110× control image loads all needed 21600 × 10800 NASA tiles; the comparison uses the same GPU raster, DPR, zoom and exact camera (31.52°N, 120.33°E). This is not a claim that the previous UI offered 110×.
+- Checked one corresponding Wuxi tile and provider WGS84 capabilities independently. The browser separately switched on the online option, reached 110×, and rendered a real EOX WMTS response. QA capped the network-success run at two passed requests. Forced failures in both browsers fell back to NASA after four consecutive failures; switching off immediately hid online imagery. With WebGL disabled the base mode retained the 3.2× limit and disabled both detail controls.
+- Checked 390 × 844 Arabic layout, 14-record Archive, attribution, and antimeridian sampling. No complete global visual coverage, street-level, physical-phone, current-world, or service uptime claim.
+- The regional WMS raster uses ~88 × 106 m output sampling near Wuxi instead of ~1.58 × 1.85 km in the NASA source. Online matrix 9 is ~153 m at the equator. Camera magnification and true input sampling were checked independently.
+
 ## Later worktree verification · high-zoom offline imagery (no public release)
 
 - Source: same NASA September 2004 global mosaic at 21600 × 10800 instead of 5400 × 2700. Four times the native samples along each map axis, sixteen times the worldwide sample count. Maximum camera scale 11× with hardware WebGL2. Historical regional geography, not street/building imagery.

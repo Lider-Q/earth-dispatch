@@ -1,4 +1,4 @@
-import { ULTRA_MAX, WUXI_CENTER, nearWuxi } from './globe-ultra.mjs';
+import { ULTRA_MAX, WUXI_CENTER, inRegion } from './globe-ultra.mjs';
 import { DETAIL_MAX_ZOOM } from './globe-detail.mjs';
 import { t } from './i18n.mjs';
 import { cluster, markerPoint } from './core.mjs';
@@ -29,29 +29,30 @@ export class AtlasMap {
     this.level = document.querySelector('#orbit-level');
     this.imagery = document.querySelector('#imagery-note');
     this.imageryCredit = document.querySelector('#sentinel-credit');
+    this.packCredit = document.querySelector('#region-credit');
     this.onlineDetails = document.querySelector('#online-satellite');
     this.wuxiButton = document.querySelector('#wuxi-sample');
+    this.ultraHere = document.querySelector('#zoom-ultra-here');
+    this.ultraHere.addEventListener('click', () => {
+      if (!this.pixels.gpu?.ultra.allowed) return;
+      this.pan=null; this.zoom(ULTRA_MAX);
+      document.querySelector('#appearance').removeAttribute('open');
+      this.svg.focus({preventScroll:true});
+    });
     this.onlineDetails.addEventListener('change', () => {
       this.pixels.gpu?.ultra.enable(this.onlineDetails.checked);
-      this.paint();
+      this.syncUltra(); this.paint();
     });
     document.querySelector('#appearance-reset').addEventListener('click', () => {
       this.onlineDetails.checked=false;
       this.pixels.gpu?.ultra.enable(false);
-      this.paint();
+      this.syncUltra(); this.paint();
     });
     this.wuxiButton.addEventListener('click', () => {
       if (!this.pixels.gpu?.width) return;
-      this.onlineDetails.checked=false;
-      this.pixels.gpu.ultra.enable(false);
-      this.setSpin(false); this.pan = null;
-      [this.lon,this.lat] = WUXI_CENTER;
-      this.scale = ULTRA_MAX;
-      document.querySelector('#appearance').removeAttribute('open');
-      this.svg.focus({preventScroll:true});
-      this.drawPoints();
+      this.pixels.gpu.ultra.useBuiltinRegion();
+      this.focusOffline(...WUXI_CENTER);
     });
-
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.speed = speed;
     this.auto = !this.reduced.matches && speed > 0;
@@ -108,6 +109,12 @@ export class AtlasMap {
 
     this.paint();
   }
+  focusOffline(lon,lat) {
+    this.onlineDetails.checked=false;this.pixels.gpu?.ultra.enable(false);
+    this.syncUltra();this.setSpin(false);this.pan=null;this.lon=lon;this.lat=lat;this.scale=ULTRA_MAX;
+    document.querySelector('#appearance').removeAttribute('open');
+    this.svg.focus({preventScroll:true});this.drawPoints();
+  }
   syncUltra() {
     const can=Boolean(this.pixels.gpu?.width);
     for(const control of [this.onlineDetails,this.wuxiButton]) {
@@ -115,6 +122,7 @@ export class AtlasMap {
       else control.setAttribute('disabled','');
     }
     this.onlineDetails.checked=can && this.pixels.gpu.ultra.allowed;
+    this.ultraHere.disabled=!this.onlineDetails.checked;
   }
   sky() {
     const { width, height } = this, [cx, cy, r] = this.geometry(1);
@@ -220,7 +228,7 @@ export class AtlasMap {
   zoom(scale) {
     this.setSpin(false);
     const a=this.pixels.gpu;
-    const max=a?.width ? (a.ultra.allowed || nearWuxi(this.lon,this.lat,.18) || this.scale>DETAIL_MAX_ZOOM
+    const max=a?.width ? (a.ultra.allowed || inRegion(a.ultra.regionBox,this.lon,this.lat,.18) || this.scale>DETAIL_MAX_ZOOM
       ? ULTRA_MAX : DETAIL_MAX_ZOOM) : 3.2;
     this.scale = bound(scale, 1, max);
 
@@ -254,10 +262,18 @@ export class AtlasMap {
     const zoomText=Number(this.scale.toFixed(1))+'×';
     if(this.level.textContent!==zoomText)this.level.textContent=zoomText;
     const ultra=this.pixels.gpu?.canvas?.getAttribute('data-ultra-state');
-    const title={regional:'无锡离线高清',online:'在线卫星影像',loading:'加载高清影像',budget:'本次在线配额已用完','offline-fallback':'此处使用基础底图'}[ultra];
-    const sourceLabel=title?t(title):'';
+    const title={regional:'无锡离线高清','region-pack':'本地区域包',online:'在线卫星影像','online-partial':'在线影像部分覆盖',loading:'加载高清影像',budget:'本次在线配额已用完','offline-fallback':'此处使用基础底图'}[ultra];
+    const hd=this.pixels.gpu?.canvas;
+    let sourceLabel=title?t(title):'';
+    if(ultra==='online-partial')sourceLabel+=' · '+hd.getAttribute('data-ultra-visible')+'/'+hd.getAttribute('data-ultra-wanted');
     if(this.imagery.textContent!==sourceLabel)this.imagery.textContent=sourceLabel;
-    this.imageryCredit.hidden=this.pixels.gpu?.canvas?.getAttribute('data-ultra-credited')!=='true';
+    this.imageryCredit.hidden=this.pixels.gpu?.canvas?.getAttribute('data-eox-credited')!=='true';
+    const packet=this.pixels.gpu?.ultra.custom;
+    this.packCredit.hidden=this.pixels.gpu?.canvas?.getAttribute('data-pack-credited')!=='true';
+    if(packet&&!this.packCredit.hidden){
+      const credit=packet.attribution+' · '+packet.imageryDate+' · '+packet.license;
+      if(this.packCredit.textContent!==credit)this.packCredit.textContent=credit;
+    }
 
     const coords = Math.round(Math.abs(this.lat)) + '°' + (this.lat < 0 ? 'S' : 'N') + ' · ' +
       Math.round(Math.abs(this.lon)) + '°' + (this.lon < 0 ? 'W' : 'E');

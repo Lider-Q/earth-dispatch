@@ -1,4 +1,4 @@
-import { GlobeUltra, ULTRA_COLS, ULTRA_ROWS, WUXI_BOX } from './globe-ultra.mjs';
+import { GlobeUltra, ULTRA_COLS, ULTRA_ROWS } from './globe-ultra.mjs';
 import { GlobeDetailCache, DETAIL_COLS, DETAIL_ROWS, DETAIL_SIZE, DETAIL_PAD, DETAIL_MIN_ZOOM } from './globe-detail.mjs';
 
 const GLOBE_VERTEX = `#version 300 es
@@ -114,7 +114,6 @@ export class GlobeGL {
     gl.uniform1i(this.uniforms.regionalTexture,3);
     gl.uniform1i(this.uniforms.ultraTexture,4);
     gl.uniform1i(this.uniforms.ultraPages,5);
-    gl.uniform4f(this.uniforms.regionalBox,...WUXI_BOX);
     this.ultra = new GlobeUltra(gl,repaint);
   }
   load(image) {
@@ -152,11 +151,15 @@ export class GlobeGL {
     gl.uniform1f(u.viewLon,.5+lon/360);
     const micro=this.ultra.view(width,height,cx,cy,r,lon,lat,zoom,moving);
     gl.uniform1i(u.regionalActive,micro.local ? 1 : 0);
+    gl.uniform4f(u.regionalBox,...this.ultra.regionBox);
+    canvas.setAttribute('data-pack-credited',String(micro.local && Boolean(this.ultra.custom)));
+    canvas.setAttribute('data-eox-credited',String((micro.local&&!this.ultra.custom)||micro.web));
     gl.uniform1i(u.onlineActive,micro.web ? 1 : 0);
     canvas.setAttribute('data-ultra-state',micro.state);
     canvas.setAttribute('data-ultra-credited',String(micro.local||micro.web));
     canvas.setAttribute('data-ultra-requests',String(this.ultra.sent));
     canvas.setAttribute('data-ultra-visible',String(micro.visible));
+    canvas.setAttribute('data-ultra-wanted',String(this.ultra.wanted.length));
     const count=this.detail.visible(width,height,cx,cy,r,lon,lat,zoom);
     gl.uniform1i(u.detailActive,zoom>=DETAIL_MIN_ZOOM && count>0 ? 1 : 0);
     canvas.setAttribute('data-detail-ready',String(count));

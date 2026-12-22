@@ -55,6 +55,7 @@
         <div class="imagery-info">
           <p id="imagery-note" role="status"></p>
           <p id="sentinel-credit" hidden><a href="https://s2maps.eu/" target="_blank" rel="noopener noreferrer">Sentinel-2 cloudless</a> · <a href="https://eox.at/" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> · Contains modified Copernicus Sentinel data 2016 &amp; 2017</p>
+          <p id="region-credit" hidden></p>
         </div>
         <div class="zoom" dir="ltr" role="group" aria-label="Globe controls" data-aria="地球视角">
           <button id="spin-toggle" type="button" aria-pressed="true" aria-label="Auto-rotate" data-aria="自动旋转" title="Auto-rotate" data-tip="自动旋转"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12m8-12v12"/></svg></button>
@@ -76,8 +77,31 @@
               <div class="ultra-settings">
                 <button type="button" class="text-button" id="wuxi-sample" data-t="查看无锡离线样例" disabled>Explore Wuxi offline · 110×</button>
                 <label><input type="checkbox" id="online-satellite" autocomplete="off" disabled><span data-t="启用在线卫星细节">Online satellite detail</span></label>
+                <button type="button" id="zoom-ultra-here" class="text-button" data-t="在当前地区放大110倍" disabled>Zoom here to 110×</button>
+                <p data-t="在线开启后可直接放大">Turn on online detail first. New tiles fill in after the globe stops.</p>
                 <p data-t="在线卫星隐私说明">Sends your map view to EOX at high zoom; off by default.</p>
               </div>
+              <details id="region-options">
+                <summary data-t="离线区域包">Offline region packs</summary>
+                <p data-t="区域包说明">Keep and reopen a local high-resolution image with its map bounds and credits. No image is uploaded.</p>
+                <button id="region-demo" type="button" class="text-button" data-t="打开太湖区域包">Open Taihu example</button>
+                <label class="region-file"><span data-t="导入区域包">Import a region pack</span><input id="region-open" type="file" accept=".json,application/json"></label>
+                <details class="region-create">
+                  <summary data-t="从本地影像制作">Make a pack from a local image</summary>
+                  <p data-t="区域包底图要求">Use a north-up, equirectangular WGS84 JPEG (256–2048 px per side, up to 3 MB) that you have permission to use.</p>
+                  <label><span data-t="选择授权JPEG">Authorized JPEG</span><input id="region-image" type="file" accept=".jpg,.jpeg,image/jpeg"></label>
+                  <label><span data-t="影像边界顺序">Image bounds: west, south, east, north</span><input id="region-bbox" maxlength="64" dir="ltr" placeholder="120.02, 30.74, 120.80, 31.46"></label>
+                  <label><span data-t="区域名称">Region name</span><input id="region-name" maxlength="76"></label>
+                  <label><span data-t="影像日期">Imagery date</span><input id="region-date" maxlength="36" placeholder="2025-09-16"></label>
+                  <label><span data-t="影像署名">Source / attribution</span><input id="region-attribution" maxlength="240"></label>
+                  <label><span data-t="影像许可">Imagery license</span><input id="region-license" maxlength="130"></label>
+                  <label class="region-rights"><input type="checkbox" id="region-rights"><span data-t="确认有权使用影像">I have permission to use this image.</span></label>
+                  <button id="region-make" type="button" class="text-button" data-t="生成区域包">Create region pack</button>
+                </details>
+                <div id="region-active-name" dir="auto"></div>
+                <p id="region-status" role="status"></p>
+                <button id="region-save" type="button" disabled class="text-button" data-t="下载区域包">Save region pack</button>
+              </details>
               <button type="button" class="text-button" id="appearance-reset" data-t="恢复默认">Restore defaults</button>
             </section>
           </details>

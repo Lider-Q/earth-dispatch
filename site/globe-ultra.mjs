@@ -5,10 +5,11 @@ export const WUXI_BOX=[119.5,30.7,121.4,32.4];
 export const WUXI_CENTER=[120.33,31.52];
 const EOX='https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless/default/WGS84/9/';
 const WEB_BUDGET=75, CADENCE=340;
-export function nearWuxi(lon,lat,pad=0) {
-  const [w,s,e,n]=WUXI_BOX;
+export function inRegion(box,lon,lat,pad=0) {
+  const [w,s,e,n]=box;
   return lon>=w-pad&&lon<=e+pad&&lat>=s-pad&&lat<=n+pad;
 }
+export const nearWuxi=(lon,lat,pad=0)=>inRegion(WUXI_BOX,lon,lat,pad);
 export function ultraTile(lon,lat) {
   const x=Math.floor((((lon+180)%360+360)%360)*ULTRA_COLS/360);
   const y=Math.min(ULTRA_ROWS-1,Math.max(0,Math.floor((90-lat)*ULTRA_ROWS/180)));
@@ -18,7 +19,7 @@ export function ultraTileURL(id) {
   if (!Number.isInteger(id)||id<0||id>=ULTRA_COLS*ULTRA_ROWS) throw new RangeError('WMTS tile range');
   return EOX+Math.floor(id/ULTRA_COLS)+'/'+id%ULTRA_COLS+'.jpg';
 }
-export function ultraVisible(width,height,cx,cy,r,lon,lat) {
+export function ultraVisible(width,height,cx,cy,r,lon,lat,region=WUXI_BOX) {
   const rad=Math.PI/180,m=lat*rad;
   const s=Math.sin(m),c=Math.cos(m),visible=new Map();
   const record=(sx,sy)=>{
@@ -26,7 +27,7 @@ export function ultraVisible(width,height,cx,cy,r,lon,lat) {
     if(d>=1)return;
     const z=Math.sqrt(1-d), lon0=lon+Math.atan2(x,z*c-y*s)/rad;
     const lat0=Math.asin(Math.max(-1,Math.min(1,y*c+z*s)))/rad;
-    if(nearWuxi(lon0,lat0,.012))return; // Regional image takes precedence.
+    if(region&&inRegion(region,lon0,lat0))return; // Regional image takes precedence.
     const id=ultraTile(lon0,lat0);
     visible.set(id,Math.min(visible.get(id)??Infinity,d));
   };
@@ -38,9 +39,9 @@ export class GlobeUltra {
   constructor(gl,repaint) {
     this.gl=gl;this.repaint=repaint;this.allowed=false;this.wanted=[];
     this.pending=new Map();this.failed=new Set();this.slots=new Array(ULTRA_SLOTS).fill(null);
-    this.local='idle';this.sent=0;this.webAllocated=false;this.timer=0;this.retryAfter=0;this.failureRun=0;
+    this.local='idle';this.regionBox=WUXI_BOX;this.custom=null;this.regionEpoch=0;this.sent=0;this.webAllocated=false;this.timer=0;this.retryAfter=0;this.failureRun=0;
     gl.activeTexture(gl.TEXTURE3);
-    const regional=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,regional);
+    this.regionTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.regionTexture);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
@@ -64,6 +65,7 @@ export class GlobeUltra {
   async loadLocal() {
     if(this.local!=='idle')return;
     this.local='loading';
+    const epoch=++this.regionEpoch;
     const {gl}=this;
     try {
       const image=new Image();
@@ -71,14 +73,42 @@ export class GlobeUltra {
       const offline=document.getElementById('regional-wuxi');
       image.src=offline?'data:image/jpeg;base64,'+offline.content.textContent.trim():'./assets/regional/wuxi-s2-2016.jpg';
       await image.decode();
+      if(epoch!==this.regionEpoch)return;
       if(image.width!==2048 || image.height!==1792 || gl.isContextLost())throw new Error('Invalid regional image');
       gl.activeTexture(gl.TEXTURE3);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
       gl.activeTexture(gl.TEXTURE0);
       if(gl.getError()!==gl.NO_ERROR)throw new Error('Upload failed');
       this.local='ready';
-    } catch {this.local='failed'}
+    } catch {if(epoch===this.regionEpoch)this.local='failed'}
     this.repaint();
+  }
+  useBuiltinRegion() {
+    if(!this.custom)return;
+    this.custom=null;this.regionBox=WUXI_BOX;this.regionEpoch++;this.local='idle';
+  }
+  async loadPack(pack) {
+    const {gl}=this, epoch=++this.regionEpoch;
+    if(this.local==='loading')this.local='idle';
+    const image=await createImageBitmap(new Blob([pack.bytes],{type:'image/jpeg'}));
+    let texture=null;
+    try {
+      if(epoch!==this.regionEpoch||gl.isContextLost()||image.width!==pack.width||image.height!==pack.height)
+        throw new Error('Region image could not be opened');
+      texture=gl.createTexture();
+      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+      if(gl.getError()!==gl.NO_ERROR)throw new Error('Region upload failed');
+      gl.deleteTexture(this.regionTexture);this.regionTexture=texture;texture=null;
+      this.custom=pack;this.regionBox=pack.bounds;this.local='ready';
+    } finally {
+      if(texture){gl.deleteTexture(texture);gl.bindTexture(gl.TEXTURE_2D,this.regionTexture);}
+      gl.activeTexture(gl.TEXTURE0);image.close();
+    }
   }
   enable(flag) {
     this.allowed=Boolean(flag);
@@ -94,7 +124,7 @@ export class GlobeUltra {
   }
   view(width,height,cx,cy,r,lon,lat,zoom,moving) {
     const angularReach=Math.asin(Math.min(1,Math.hypot(Math.max(cx,width-cx),Math.max(cy,height-cy))/r))*180/Math.PI;
-    const [w,s,e,n]=WUXI_BOX;
+    const [w,s,e,n]=this.regionBox;
     const lngReach=angularReach/Math.max(.25,Math.cos(lat*Math.PI/180));
     const localInView=zoom>=ULTRA_LOCAL_START&&lon>=w-lngReach&&lon<=e+lngReach&&lat>=s-angularReach&&lat<=n+angularReach;
 
@@ -103,7 +133,7 @@ export class GlobeUltra {
     if(!active || moving) {
       if(this.wanted.length || this.pending.size)this.clear();
     } else {
-      const wanted=ultraVisible(width,height,cx,cy,r,lon,lat);
+      const wanted=ultraVisible(width,height,cx,cy,r,lon,lat,this.local==='ready'?this.regionBox:null);
       if (wanted.join()!==this.wanted.join()) {
         this.wanted=wanted;
         for(const [id,controller] of this.pending)if(!wanted.includes(id))controller.abort();
@@ -114,8 +144,8 @@ export class GlobeUltra {
     if(active) visible=this.wanted.filter(id=>this.slots.includes(id)).length;
     const webReady=active&&this.slots.some(id=>id!==null);
     return {local:localInView&&this.local==='ready',web:webReady,visible,
-      state:localInView&&this.local==='ready'&&nearWuxi(lon,lat)?'regional'
-        :active&&visible>0?'online'
+      state:localInView&&this.local==='ready'&&inRegion(this.regionBox,lon,lat)?(this.custom?'region-pack':'regional')
+        :active&&visible>0?(visible===this.wanted.length?'online':'online-partial')
         :localInView&&this.local==='loading'?'loading'
         :active&&this.failureRun>=4?'offline-fallback'
         :active&&this.wanted.length&&this.wanted.every(id=>this.failed.has(id)||this.slots.includes(id))?'offline-fallback'

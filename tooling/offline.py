@@ -30,7 +30,7 @@ def build():
     assets["texture"] = "data:image/jpeg;base64," + b64encode((SITE / "assets" / "blue-marble.jpg").read_bytes()).decode("ascii")
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
-    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "globe-gl.mjs", "orbit.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
+    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "region-pack.mjs", "region-actions.mjs", "globe-gl.mjs", "orbit.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
         source = (SITE / file).read_text(encoding="utf-8")
         source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export ", "", source, flags=re.M)
@@ -56,7 +56,11 @@ def build():
     # Inert DOM until a camera needs a specific tile; no script/base64 parse at boot.
     regional = (SITE / "assets" / "regional" / "wuxi-s2-2016.jpg").read_bytes()
     local_pack = f'<template id="regional-wuxi">{b64encode(regional).decode("ascii")}</template>\n'
-    html = html.replace("</body>", tiles + local_pack + "</body>", 1)
+    example_pack = (SITE / "assets" / "regional" / "taihu-sentinel.earth-region.json").read_text(encoding="utf-8").strip()
+    # Escape HTML delimiters; imported metadata is never interpreted as markup.
+    example_pack = example_pack.replace("&", "&amp;").replace("<", "&lt;")
+    demo = f'<template id="regional-example-pack">{example_pack}</template>\n'
+    html = html.replace("</body>", tiles + local_pack + demo + "</body>", 1)
     return html
 
 

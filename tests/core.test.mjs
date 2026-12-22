@@ -191,3 +191,31 @@ test('Sentinel-2 matrix 9 is geographic, handles date line and poles, and never 
   assert.ok(wrapping.length<=ULTRA_SLOTS);
   assert.ok(ultraVisible(800,662,400,331,42000,...WUXI_CENTER).length<12);
 });
+
+import { jpegDimensions, makeEarthPack, parseRegionBounds, readEarthPack, regionCenter } from '../site/region-pack.mjs';
+import { readFile as readPackFile } from 'node:fs/promises';
+test('offline region pack retains real Copernicus imagery metadata and rejects tampered bounds or bytes', async () => {
+  const text=await readPackFile(new URL('../site/assets/regional/taihu-sentinel.earth-region.json',import.meta.url),'utf8');
+  const sample=await readEarthPack(text);
+  assert.deepEqual(jpegDimensions(sample.bytes),[1536,1536]);
+  assert.deepEqual(sample.bounds,[120.02,30.74,120.8,31.46]);
+  assert.match(sample.attribution,/Copernicus Sentinel data 2025/);
+  assert.equal(sample.imageryDate,'2025-09-16');
+  const bboxCorruption=JSON.parse(text);bboxCorruption.bounds[0]+=.02;
+  await assert.rejects(readEarthPack(JSON.stringify(bboxCorruption)),/Damaged/);
+  const digestCorruption=JSON.parse(text);digestCorruption.sha256='0'.repeat(64);
+  await assert.rejects(readEarthPack(JSON.stringify(digestCorruption)),/Damaged/);
+  const dimensionCorruption=JSON.parse(text);dimensionCorruption.width=2049;
+  await assert.rejects(readEarthPack(JSON.stringify(dimensionCorruption)),/Damaged/);
+  const custom=await makeEarthPack(sample.bounds,sample.bytes,{source:'user-authorized',label:'User picture',imageryDate:sample.imageryDate,
+      attribution:sample.attribution,license:sample.license});
+  assert.equal((await readEarthPack(JSON.stringify(custom))).label,'User picture');
+  assert.ok(Math.abs(regionCenter(sample.bounds)[0]-120.41)<1e-9);
+});
+test('offline import accepts only small coordinate extents and bounded JPEG headers',()=>{
+  assert.deepEqual(parseRegionBounds('120.02，30.74，120.80，31.46'),[120.02,30.74,120.8,31.46]);
+  assert.throws(()=>parseRegionBounds('179,1,-179,2'),/extent/);
+  assert.throws(()=>parseRegionBounds('0,0,360,180'),/extent/);
+  assert.throws(()=>parseRegionBounds('8e1,3,81,4'),/format/);
+  assert.throws(()=>jpegDimensions(new Uint8Array(999)),/JPEG/);
+});

@@ -1,4 +1,11 @@
 # Verification · Earth Dispatch v1.4.0
+## Later worktree verification · portable offline packs (no public release)
+
+- Windows local Chrome and Edge in emulated offline browser contexts: open file preview, open the included Taihu pack at 110×, save the JSON pack, reload the file and import the saved copy. Also created a pack from the licensed local source JPEG. Each of these checks made zero external HTTP(S) requests. Tampering only with the pack's bounding box caused rejection, leaving the previous active imagery unchanged.
+- Enabled online detail explicitly, selected Paris, Toronto and Nairobi and used the new 110× shortcut. Both browsers rendered actual EOX responses from each location; QA allowed at most two upstream tile requests per city in each browser. Partial coverage was reported rather than claiming full coverage. Turning off stopped the layer; in a separate denied-response test four consecutive failures triggered the NASA fallback.
+- Checked 390px Arabic, attribution and hardware-disabled handling. The approximately 0.95 MB bundled example has 1536 × 1536 output samples, date and Copernicus licence metadata. HTML is approximately 20.13 MB and remains self-contained offline. No cache/export promises beyond manually saved region files, and no physical-phone or global-completeness claim.
+- 29 Python and 23 Node tests passed. Preview rebuilt byte-identically. No push, tag change, release or new remote.
+
 ## Later worktree verification · 110× satellite detail (no public release)
 
 - Windows Chrome and Edge file previews boot without HTTP(S), support the NASA 11× view, and open Wuxi 110× with zero external requests via the gear. The 110× control image loads all needed 21600 × 10800 NASA tiles; the comparison uses the same GPU raster, DPR, zoom and exact camera (31.52°N, 120.33°E). This is not a claim that the previous UI offered 110×.

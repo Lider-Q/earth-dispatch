@@ -16,11 +16,19 @@ Drag the globe, use the camera controls or focus the globe and use the arrow key
 
 The globe uses an offline 5400 × 2700 NASA texture and hardware WebGL2 when available. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
 
-Use **+** to zoom in. With WebGL2, the offline NASA globe uses 21600 × 10800 imagery from 5.2× and normally stops at 11×. Without WebGL2 the Canvas mode supports 3.2×. The roughly 19.2 MB **Preview.html** is self-contained and makes no network requests by default.
+Use **+** to zoom in. With WebGL2, the offline NASA globe uses 21600 × 10800 imagery from 5.2× and normally stops at 11×. Without WebGL2 the Canvas mode supports 3.2×. The roughly 20.1 MB **Preview.html** is self-contained and makes no network requests by default.
 
 Open the gear and choose **Explore Wuxi offline · 110×**. This shows Wuxi and Lake Taihu in 2016–17 Sentinel-2 imagery, with approximately 88 × 106 m output sampling. Offline detail covers 119.5–121.4°E and 30.7–32.4°N, not the whole planet.
 
 For other regions, opt in to **Online satellite detail**. At 78× and higher, the app requests tiles in the paused view from EOX; the cap is 110×. EOX receives the map area and your IP; no cookies, news context, credentials or referrer are sent. This preference is per page visit. The free public service is best-effort and may have missing coverage. Requests are paced and capped at 75 per page. The NASA fallback remains when tiles fail. This is not a street, navigation, or live imagery map.
+
+### Portable offline region packs
+
+Open the gear → **Offline region packs**. **Open Taihu example** loads an included 2025-09-16 Copernicus Sentinel-2 crop at 110×, with source and coverage shown on the map. Reopen the gear and select **Save region pack** to keep the small application file. After restarting the page offline, manually choose that file with **Import a region pack**; nothing is saved silently.
+
+You can create a pack from your own or authorized WGS84 equirectangular, north-up JPEG. Enter the image's actual west, south, east and north boundaries (not just an approximate location), capture date, attribution and license, then check permission. Each side must be 256–2048 px; max image size 3 MB and max region 3° per axis, without crossing the antimeridian. Pack validation checks shape, byte limits, image dimensions, and a checksum over imagery **and** metadata. The checksum detects modification, not the validity of a license or the geographic registration. No local image is uploaded or converted from Web Mercator automatically. The app never exports remote EOX tiles or offers bulk download from its service.
+
+In online mode select **Zoom here to 110×** to inspect the current place. The partial-coverage indicator counts loaded tiles; black or missing source imagery, water and polar gaps still fall back to the NASA layer. Online resolution remains about 153 m/px at the equator. Sample packs have higher resolution only within their small recorded boundary.
 
 ## Personalize the view
 

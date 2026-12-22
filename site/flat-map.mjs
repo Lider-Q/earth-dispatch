@@ -3,7 +3,8 @@ import { mapPlaces } from './place-data.mjs';
 import { placeName } from './place-finder.mjs';
 import { DETAIL_COLS, DETAIL_ROWS, DETAIL_SIZE, DETAIL_PAD } from './globe-detail.mjs';
 import { StreetDecodeQueue } from './street-decode.mjs';
-import { decodeFlatVectorTile, fmMaxBytes } from './street-vector.mjs';
+import { paintStreetTile } from './street-paint.mjs';
+import { fmMaxBytes } from './street-vector.mjs';
 export { decodeFlatVectorTile } from './street-vector.mjs';
 export const FLAT_MAX_LAT = 85.0511287798066;
 export const FLAT_MIN_ZOOM = 0;
@@ -47,6 +48,7 @@ export function flatGeographic(x, y) {
   };
 }
 const fmCacheLimit = 56;
+const fmRasterLimit = 40; // greater than the visible set cap of 32; never churn the same viewport
 const fmActiveLimit = 4;
 const fmEarlyLimit = 18;
 const fmMinMotionGap = 160;
@@ -77,27 +79,6 @@ async function fmLimited(response, limit) {
   for (const part of parts) { bytes.set(part, offset); offset += part.length; }
   return bytes;
 }
-const fmRoadStyles = {
-  motorway:['#ffdd9a',2.55,'#d8bb83'],trunk:['#ffebbb',2.15,'#e0cda1'],primary:['#fff0c9',1.85,'#d9cba9'],
-  secondary:['#fffdf5',1.7,'#d5d2c7'],tertiary:['#fffefa',1.4,'#d5d3cd'],minor:['#fff',1.05,'#d3d5d1'],
-  service:['#fcfcfb',.72,'#d7d8d6'],track:['#b3b9a4',.65],path:['#afbc9e',.53], rail:['#a3a5ad',.60],
-  transit:['#82899b',.64], ferry:['#5c91ae',.64]
-};
-function fmStroke(ctx, feature, size) {
-  for (const p of feature.paths) {
-    if (p.length < 4) continue;
-    ctx.moveTo(p[0] * size, p[1] * size);
-    for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i] * size, p[i + 1] * size);
-    if (feature.type === 3) ctx.closePath();
-  }
-}
-const fmPaths = new WeakMap();
-function fmPath(ctx,f) {
-  if(typeof Path2D==='undefined'){ctx.beginPath();fmStroke(ctx,f,1);return null;}
-  let path=fmPaths.get(f);
-  if(!path){path=new Path2D();fmStroke(path,f,1);fmPaths.set(f,path);}
-  return path;
-}
 const fmLabelPositions = new WeakMap();
 function fmLabelAnchor(feature, entry) {
   let anchor=fmLabelPositions.get(feature);
@@ -112,13 +93,14 @@ function fmLabelAnchor(feature, entry) {
 }
 
 export class FlatMap {
-  constructor(canvas, { onStatus = () => {} } = {}) {
+  constructor(canvas, { onStatus = () => {}, onPaint = () => this.draw() } = {}) {
     this.canvas = canvas; this.ctx = canvas?.getContext?.('2d', { alpha: false }) ?? null;
-    this.onStatus = onStatus; this.status = 'offline';
+    this.onStatus = onStatus; this.onPaint=onPaint; this.status = 'offline';
     this.lat = 0; this.lon = 0; this.zoom = 0; this.width = 1; this.height = 1; this.ratio = 1;
     this.center = flatMercator(0, 0); this.locale = 'en'; this.texture = null;
     this.labelWidths=new Map();this.decoder=new StreetDecodeQueue();
-    this.online = false; this.cache = new Map(); this.active = new Map(); this.raster = new Map();
+    this.online=false;this.cache=new Map();this.active=new Map();this.raster=new Map();
+    this.pendingRaster=new Map();this.rasterUnsupported=false;
     this.failed = new Map(); this.epoch = 0; this.tries = 0; this.consecutive = 0;
     this.tileJSON = null; this.tileLevel = 14;
     this.networkAvailable=globalThis.navigator?.onLine!==false;
@@ -185,10 +167,14 @@ export class FlatMap {
     if (![lat, lon, zoom].every(Number.isFinite)) return this.view();
     const next = flatMercator(lat, lon);
     const nextZoom = fmBound(zoom, FLAT_MIN_ZOOM, FLAT_MAX_ZOOM);
-    if (Math.abs(next.x - this.center.x) > 1e-12 || Math.abs(next.y - this.center.y) > 1e-12 ||
-        Math.abs(nextZoom - this.zoom) > 1e-12) this.stationaryAt = performance.now() + 160;
-    this.center = next; this.zoom = nextZoom;
-    Object.assign(this, flatGeographic(next.x, next.y));
+    return this.setProjected(next.x,next.y,nextZoom);
+  }
+  setProjected(x,y,zoom){
+    const next={x:fmWrap(x),y:fmBound(y,0,1)};
+    if(Math.abs(next.x-this.center.x)>1e-12||Math.abs(next.y-this.center.y)>1e-12||
+       Math.abs(zoom-this.zoom)>1e-12) this.stationaryAt=performance.now()+160;
+    this.center=next;this.zoom=zoom;
+    Object.assign(this,flatGeographic(next.x,next.y));
     return this.view();
   }
   view() { return { lat: this.lat, lon: this.lon, zoom: this.zoom }; }
@@ -203,29 +189,32 @@ export class FlatMap {
   }
   panBy(dx, dy) {
     const size = flatWorldSize(this.zoom);
-    return this.setView({ ...flatGeographic(this.center.x - dx / size, this.center.y - dy / size), zoom: this.zoom });
+    return this.setProjected(this.center.x-dx/size,this.center.y-dy/size,this.zoom);
   }
   zoomAt(zoom, x = this.width / 2, y = this.height / 2) {
     const before = flatWorldSize(this.zoom), next = fmBound(zoom, FLAT_MIN_ZOOM, FLAT_MAX_ZOOM);
     const delta = 1 / before - 1 / flatWorldSize(next);
-    return this.setView({ ...flatGeographic(this.center.x + (x - this.width / 2) * delta,
-      this.center.y + (y - this.height / 2) * delta), zoom: next });
+    return this.setProjected(this.center.x+(x-this.width/2)*delta,this.center.y+(y-this.height/2)*delta,next);
   }
   setOnline(enabled) {
     const online = !!enabled;
     if (online === this.online) return;
     this.online = online;
-    if(!online)this.decoder.dispose();
+    if(!online){this.stopRaster();this.decoder.dispose();}
     this.streetsSealed=false;this.streetsFadeAt=null;
     this.epoch++;
     this.stopRequests();
-    this.cache.clear(); this.raster.clear(); this.failed.clear();
+    this.cache.clear(); this.clearRaster(); this.failed.clear();
     this.earlyReady.clear();this.earlyTries=0;this.earlyNext=0;this.firstEarlyVisible=0;
     this.tileJSON = null; this.open = false; this.retryAfter = 0; this.tries = 0; this.consecutive = 0;
     this.canvas?.setAttribute('data-street-metadata',online?'idle':'off');
     if (online) {
       this.stationaryAt = performance.now() + 160;
       this.prepareStreets();
+      const epoch=this.epoch;
+      const warmDecoder=()=>{if(this.online&&this.epoch===epoch)this.decoder.start();};
+      if(typeof requestIdleCallback==='function')requestIdleCallback(warmDecoder,{timeout:1200});
+      else setTimeout(warmDecoder,260);
     }
     this.report(online ? 'standby' : 'offline');
     this.draw();
@@ -263,7 +252,7 @@ export class FlatMap {
   setSuspended(suspended) {
     if(Boolean(suspended)===this.suspended)return;
     this.suspended=Boolean(suspended);
-    if(this.suspended){this.stopRequests(true);this.localWanted.clear();}
+    if(this.suspended){this.stopRequests(true);this.stopRaster();this.localWanted.clear();}
   }
   destroy() { this.setOnline(false); this.textureToken++;this.texture = null; this.source = null; }
   getViewport() {
@@ -411,7 +400,7 @@ export class FlatMap {
     const next = performance.now() + delay;
     if (this.nextTick <= next) return;
     clearTimeout(this.timer); this.nextTick = next;
-    this.timer = setTimeout(() => { this.nextTick = Infinity; this.draw(); }, Math.max(0, delay));
+    this.timer = setTimeout(() => { this.nextTick = Infinity; this.onPaint(); }, Math.max(0, delay));
   }
   requests(entries) {
     if (this.open||this.suspended||!this.online||!this.networkAvailable) return;
@@ -469,14 +458,18 @@ export class FlatMap {
         this.tileLevel = Number.isSafeInteger(info.maxzoom) ? fmBound(info.maxzoom, 0, 14) : 14;
         this.canvas?.setAttribute('data-street-metadata','ready');
       } else {
-        const layers = await this.decoder.decode(data,control.signal);
-        if(epoch!==this.epoch||control.signal.aborted)return;
+        const tileZoom=Number(id.split('/',1)[0]), bucket=Math.floor(this.zoom);
+        const ratio=512/(flatWorldSize(bucket)/2**tileZoom);
+        const canBake=Math.abs(tileZoom-this.zoom)<1.3;
+        const {layers,bitmap}=await this.decoder.decode(data,control.signal,canBake?{bucket,ratio}:undefined);
+        if(epoch!==this.epoch||control.signal.aborted){bitmap?.close();return;}
+        if(bitmap)this.keepRaster(id,{bucket,canvas:bitmap});
         this.canvas?.setAttribute('data-street-decoder',this.decoder.worker?'worker':'local');
         this.cache.set(id, layers);
         if(early)this.earlyReady.add(id);
         while (this.cache.size > fmCacheLimit) {
           const stale = this.cache.keys().next().value;
-          this.cache.delete(stale); this.raster.delete(stale);this.earlyReady.delete(stale);
+          this.cache.delete(stale); this.forgetRaster(stale);this.earlyReady.delete(stale);
         }
       }
       if(!early)this.consecutive = 0;
@@ -516,7 +509,21 @@ export class FlatMap {
     this.streetVisible=true;
     this.canvas.setAttribute('data-street-blend',String(streetBlend));
     const entries = this.streetTiles(viewport);
-    const drawn = entries.filter(e => this.cache.has(e.id));
+    const bucket=Math.floor(this.zoom),moving=performance.now()<this.stationaryAt;
+    const workerRaster=!!this.decoder.worker&&!this.rasterUnsupported && typeof OffscreenCanvas==='function';
+    const drawn=entries.filter(e=>{
+      const layers=this.cache.get(e.id);
+      if(!layers)return false;
+      if(workerRaster&&e.size<=530){
+        const existing=this.raster.get(e.id);
+        if(existing?.bucket!==bucket)this.buildRaster(e.id,layers,bucket);
+        // The satellite view remains visible until there are actual pixels,
+        // and a previous zoom raster is better than blocking a wheel event.
+        return !!existing;
+      }
+      return true;
+    });
+    const available=new Set(drawn.map(e=>e.id));
     let opacity=streetBlend;
     if(streetBlend===1) {
       const time=performance.now();
@@ -552,7 +559,7 @@ export class FlatMap {
     // Reuse any already-drawn parent tile as a temporary placeholder while the
     // requested zoom arrives. No extra fetch and no sharp level flashes.
     for(const e of entries) {
-      if(this.cache.has(e.id)) continue;
+      if(available.has(e.id)) continue;
       const [z,x,y]=e.id.split('/').map(Number);
       let filling=false;
       for(let step=1;step<=2&&step<=z;step++) {
@@ -578,20 +585,24 @@ export class FlatMap {
     for (const e of drawn) {
       const layers = this.cache.get(e.id);
       this.cache.delete(e.id); this.cache.set(e.id, layers); // Keep visible tiles in the bounded cache.
-      const bucket = Math.floor(this.zoom);
       let raster = this.raster.get(e.id);
-      if (e.size <= 530) {
-        if (raster?.bucket !== bucket) {
-          const canvas = this.canvas.ownerDocument.createElement('canvas');
-          canvas.width = canvas.height = 512;
-          // Bake only vector geometry. Keep labels native and overlay sharp vectors at high overzoom.
-          this.paintTile({ left: 0, top: 0, size: 512 }, layers, canvas.getContext('2d'), bucket, 512 / (flatWorldSize(bucket) / 2 ** Number(e.id.split('/', 1)[0])));
-          raster = { bucket, canvas };
-        } else this.raster.delete(e.id);
-        this.raster.set(e.id, raster);
-        while (this.raster.size > 24) this.raster.delete(this.raster.keys().next().value);
-        ctx.drawImage(raster.canvas, e.left - .28, e.top - .28, e.size + .56, e.size + .56);
-      } else this.paintTile(e, layers);
+      // While zooming, retain any genuinely similar rendered tile. At rest
+      // re-render its exact style, or sharp vectors when above the raster range.
+      if(raster&&e.size<=1024&&(raster.bucket===bucket||moving||workerRaster)&&
+         (e.size<=530||moving)) {
+        this.raster.delete(e.id);this.raster.set(e.id,raster);
+        ctx.drawImage(raster.canvas,e.left-.28,e.top-.28,e.size+.56,e.size+.56);
+        continue;
+      }
+      if(e.size<=530) {
+        const canvas=this.canvas.ownerDocument.createElement('canvas');
+        canvas.width=canvas.height=512;
+        paintStreetTile({left:0,top:0,size:512},layers,canvas.getContext('2d'),bucket,
+          512/(flatWorldSize(bucket)/2**Number(e.id.split('/',1)[0])));
+        raster={bucket,canvas};
+        this.keepRaster(e.id,raster);
+        ctx.drawImage(canvas,e.left-.28,e.top-.28,e.size+.56,e.size+.56);
+      } else paintStreetTile(e,layers,ctx,this.zoom);
     }
     if(drawn.length) this.paintLabels(drawn);
     ctx.restore();
@@ -603,56 +614,36 @@ export class FlatMap {
       (entries.every(e => this.failed.has(e.id)) || this.tries >= fmCacheLimit * 2))) this.report('unavailable');
     else this.report('loading');
   }
-  paintTile({ left, top, size }, layers, ctx = this.ctx, zoom = this.zoom, strokeScale = 1) {
-    ctx.save();
-    ctx.beginPath(); ctx.rect(Math.floor(left), Math.floor(top), Math.ceil(left + size) - Math.floor(left),
-      Math.ceil(top + size) - Math.floor(top)); ctx.clip();
-    ctx.translate(left, top);
-    ctx.fillStyle = '#f2f3ed'; ctx.fillRect(-1, -1, size + 2, size + 2);
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    // Reuse normalized native paths across pan, tile baking and vector overzoom.
-    ctx.scale(size,size);
-    const lineScale=strokeScale/size;
-    const fill = (layer, color) => {
-      ctx.fillStyle = color;
-      for (const f of layers[layer] || []) {
-        if (f.type !== 3) continue;
-        const path=fmPath(ctx,f);if(path)ctx.fill(path,'evenodd');else ctx.fill('evenodd');
-      }
-    };
-    fill('landcover', '#e1ebd7'); fill('landuse', '#efece7'); fill('park', '#d8e8ce');
-    fill('water', '#beddec');
-    if(zoom>=13) fill('building', '#e1ded6');
-    for (const layer of ['waterway', 'boundary', 'aeroway']) {
-      if (layer === 'boundary') ctx.setLineDash([3*lineScale,3*lineScale]);
-      for (const f of layers[layer] || []) {
-        ctx.strokeStyle = layer === 'waterway' ? '#a3cce0' : layer === 'boundary' ? '#b6b5b0' : '#bdc1ce';
-        ctx.lineWidth = (layer === 'waterway' ? 1.15 : .8)*lineScale;
-        if(layer==='boundary'&&zoom<10&&Number(f.attrs.admin_level)>4)continue;
-        const path=fmPath(ctx,f);if(path)ctx.stroke(path);else ctx.stroke();
-      }
-      if(layer==='boundary')ctx.setLineDash([]);
-    }
-    const roads=layers.transportation||[];
-    const rank={'ferry':0,'path':1,'track':1,'rail':2,'transit':2,'service':3,'minor':4,'tertiary':5,'secondary':6,'primary':7,'trunk':8,'motorway':9};
-    const style=f=>Object.hasOwn(fmRoadStyles,f.attrs.class)?fmRoadStyles[f.attrs.class]:fmRoadStyles.minor;
-    const order=f=>Object.hasOwn(rank,f.attrs.class)?rank[f.attrs.class]:4;
-    const batches=Array.from({length:10},()=>[]);
-    for(const r of roads) {
-      const level=order(r);
-      if(level<=1&&zoom<13||level===3&&zoom<14||level===4&&zoom<12||level===5&&zoom<10||
-         level===6&&zoom<8||level===7&&zoom<6)continue;
-      batches[level].push(r);
-    }
-    const drawRoad=f=>{
-      const [color,width,casing]=style(f);
-      const w=width*fmBound(.85+(zoom-12)*.105,.47,1.6)*lineScale;
-      const path=fmPath(ctx,f),stroke=()=>path?ctx.stroke(path):ctx.stroke();
-      if(casing){ctx.strokeStyle=casing;ctx.lineWidth=w+1.05*lineScale;stroke();}
-      ctx.strokeStyle=color;ctx.lineWidth=w;stroke();
-    };
-    for(const batch of batches)for(const road of batch)drawRoad(road);
-    ctx.restore();
+  forgetRaster(id){
+    this.raster.get(id)?.canvas?.close?.();
+    this.raster.delete(id);
+  }
+  clearRaster(){
+    for(const id of this.raster.keys())this.forgetRaster(id);
+  }
+  keepRaster(id,raster){
+    this.forgetRaster(id);this.raster.set(id,raster);
+    while(this.raster.size>fmRasterLimit)this.forgetRaster(this.raster.keys().next().value);
+  }
+  stopRaster(){
+    for(const controller of this.pendingRaster.values())controller.abort();
+    this.pendingRaster.clear();
+  }
+  buildRaster(id,layers,bucket){
+    // At most two visible style conversions; no speculative map fetch.
+    if(this.pendingRaster.size>=2||this.pendingRaster.has(id))return;
+    const control=new AbortController();
+    this.pendingRaster.set(id,control);
+    const ratio=512/(flatWorldSize(bucket)/2**Number(id.split('/',1)[0]));
+    void this.decoder.bake(layers,{bucket,ratio},control.signal).then(bitmap=>{
+      if(control.signal.aborted||this.cache.get(id)!==layers){bitmap.close();return;}
+      this.keepRaster(id,{bucket,canvas:bitmap});
+    }).catch(error=>{
+      if(!control.signal.aborted&&!this.decoder.unavailable)this.rasterUnsupported=true;
+    }).finally(()=>{
+      if(this.pendingRaster.get(id)===control)this.pendingRaster.delete(id);
+      if(!control.signal.aborted&&!this.suspended)this.onPaint();
+    });
   }
   paintOfflinePlaces(){
     const ctx=this.ctx,maxRank=this.zoom<2.1?0:this.zoom<3.5?2:this.zoom<5.1?4:10;

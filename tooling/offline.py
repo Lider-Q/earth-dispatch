@@ -32,11 +32,15 @@ def build():
     }
     prelude = "globalThis.__EARTH_OFFLINE_BUNDLE__ = " + safe_json(assets) + ";\n"
     script = prelude
-    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "place-data.mjs", "place-finder.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "region-pack.mjs", "region-actions.mjs", "globe-gl.mjs", "orbit.mjs", "gesture.mjs", "street-vector.mjs", "street-decode.mjs", "flat-map.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
+    for file in ("interface-text.mjs", "detail-text.mjs", "demo-text.mjs", "i18n.mjs", "place-data.mjs", "place-finder.mjs", "core.mjs", "globe-detail.mjs", "globe-ultra.mjs", "region-pack.mjs", "region-actions.mjs", "globe-gl.mjs", "orbit.mjs", "gesture.mjs", "street-vector.mjs", "street-paint.mjs", "street-decode.mjs", "flat-map.mjs", "map.mjs", "appearance.mjs", "app.mjs"):
         source = (SITE / file).read_text(encoding="utf-8")
         source = re.sub(r"^import .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export \{.*?\} from .*?;\n", "", source, flags=re.M)
         source = re.sub(r"^export ", "", source, flags=re.M)
+        if file in {"map.mjs", "orbit.mjs"}:
+            # These modules have no multiline user-visible literals. Keep
+            # their full comments in the served modules and source tree.
+            source = re.sub(r"^[ \t]*//[^\n]*\n", "", source, flags=re.M)
         script += source + "\n"
     if "</script" in script.lower() or "</style" in style.lower():
         raise ValueError("embedded asset would terminate a raw HTML element")
@@ -59,14 +63,20 @@ def build():
     mercator = (SITE / "assets" / "flat-blue-marble.webp").read_bytes()
     flat = f'<template id="flat-texture">{b64encode(mercator).decode("ascii")}</template>\n'
     # Keep large image bytes out of the executable script parser.
-    for name, filename in (("globe-overview", "globe-overview.webp"), ("globe-texture", "blue-marble.jpg")):
-        art = b64encode((SITE / "assets" / filename).read_bytes()).decode("ascii")
-        flat += f'<template id="{name}">{art}</template>\n'
+    for asset in ("globe-overview.webp", "globe-first.webp"):
+        overview = b64encode((SITE / "assets" / asset).read_bytes()).decode("ascii")
+        html = html.replace(f'src="./assets/{asset}"', 'src="data:image/webp;base64,' + overview + '"')
+    art = b64encode((SITE / "assets" / "blue-marble.jpg").read_bytes()).decode("ascii")
+    flat += f'<template id="globe-texture">{art}</template>\n'
     worker_parts = []
-    for filename in ("street-vector.mjs", "street-worker.mjs"):
+    for filename in ("street-vector.mjs", "street-paint.mjs", "street-worker.mjs"):
         code = (SITE / filename).read_text(encoding="utf-8")
         code = re.sub(r"^import .*?;\n", "", code, flags=re.M)
-        worker_parts.append(re.sub(r"^export ", "", code, flags=re.M))
+        code = re.sub(r"^export ", "", code, flags=re.M)
+        # Keep the local worker source compact without changing the served
+        # modules. These worker modules have no multiline string literals.
+        worker_parts.append("\n".join(line.strip() for line in code.splitlines()
+                                        if line.strip() and not line.lstrip().startswith(("//", "/**"))))
     worker_bytes = b64encode("\n".join(worker_parts).encode("utf-8")).decode("ascii")
     flat += f'<template id="street-decoder-source">{worker_bytes}</template>\n'
     # Inert DOM until a camera needs a specific tile; no script/base64 parse at boot.

@@ -20,6 +20,11 @@ function svgNode(tag, props, text = null) {
 export class AtlasMap {
   constructor(onPoint, onGroup, speed = 1) {
     this.svg = document.querySelector('#world-map');
+    this.bootstrap=document.querySelector('#globe-bootstrap');
+    this.scrollGuard=document.querySelector('#map-scroll-guard');
+    this.nativeWheel=!!(this.scrollGuard&&globalThis.CSS?.supports('overscroll-behavior-y','contain')&&
+      globalThis.CSS?.supports('scrollbar-width','none'));
+    if(this.nativeWheel)this.scrollGuard.setAttribute('data-native-wheel','');
     this.camera = document.querySelector('#map-camera');
     this.layer = document.querySelector('#map-markers');
     this.hit = document.querySelector('#map-hit');
@@ -115,8 +120,9 @@ export class AtlasMap {
     const rect=this.svg.getBoundingClientRect?.();
     this.width=rect?.width||800;this.height=rect?.height||550;
     this.mapRect=rect?.width?rect:null;
-    globalThis.addEventListener?.('scroll',()=>{this.mapRect=null;},{capture:true,passive:true});
-    globalThis.addEventListener?.('resize',()=>{this.mapRect=null;},{passive:true});
+    const forgetRects=()=>{this.mapRect=null;this.flatRect=null;};
+    globalThis.addEventListener?.('scroll',event=>{if(event.target!==this.scrollGuard)forgetRects();},{capture:true,passive:true});
+    globalThis.addEventListener?.('resize',forgetRects,{passive:true});
     this.scale = 1; [this.lon, this.lat] = START;
     this.pan = null; this.pointer = null; this.contacts = new Map(); this.id = null;
     this.events = []; this.nodes = [];
@@ -131,7 +137,7 @@ export class AtlasMap {
     this.svg.addEventListener('pointermove', e => this.move(e));
     this.svg.addEventListener('pointerup', e => this.stop(e));
     this.svg.addEventListener('pointercancel', e => this.stop(e));
-    this.svg.addEventListener('wheel', e => this.wheel(e), { passive: false });
+    this.svg.addEventListener('wheel', e => this.wheel(e), { passive: this.nativeWheel });
     this.svg.addEventListener('dblclick',e=>{
       if(this.mode!=='flat'||e.target.closest?.('.marker')||performance.now()-(this.lastTouchZoom??-1000)<450)return;
       e.preventDefault();
@@ -159,15 +165,19 @@ export class AtlasMap {
       } else if (e.key === 'Home') { e.preventDefault(); this.reset(); }
     });
     if (typeof ResizeObserver !== 'undefined') {
-      this.observer = new ResizeObserver(([entry]) => {
-        const { width, height } = entry.contentRect;
-        if (width > 0 && height > 0 && (Math.abs(width-this.width)>.15||Math.abs(height-this.height)>.15)) {
-          this.width = width; this.height = height; this.mapRect=null; this.sky(this.mode==='globe');
-          if(this.mode === 'flat') this.fitFlat();
-          this.paint();
+      this.observer = new ResizeObserver(entries => {
+        for(const entry of entries){
+          if(entry.target===this.flatGauge){this.flatRect=this.flatGauge.getBoundingClientRect();continue;}
+          const {width,height}=entry.contentRect;
+          if(width>0&&height>0&&(Math.abs(width-this.width)>.15||Math.abs(height-this.height)>.15)){
+            this.width=width;this.height=height;this.mapRect=null;this.sky(this.mode==='globe');
+            if(this.mode==='flat')this.fitFlat();
+            this.queuePaint();
+          }
         }
       });
       this.observer.observe(this.svg);
+      if(this.flatGauge)this.observer.observe(this.flatGauge);
     }
     this.sky();
     this.setStreetOnline(this.initialStreetSetting());
@@ -184,14 +194,16 @@ export class AtlasMap {
     if(this.pixels.decoded)this.ensureFlat().setTexture(this.pixels.decoded);
     if(this.pendingView) this.switchView(this.pendingView);
     else this.paint();
+    if(this.bootstrap)this.bootstrap.hidden=true;
   }
   terrainFailed() {
+    if(this.bootstrap)this.bootstrap.hidden=true;
     this.noTerrain=true;
     if(this.pendingView)this.switchView(this.pendingView);
   }
   ensureFlat() {
     if(!this.flat) {
-      this.flat=new FlatMap(this.flatCanvas,{onStatus:state=>this.streetStyle(state)});
+      this.flat=new FlatMap(this.flatCanvas,{onStatus:state=>this.streetStyle(state),onPaint:()=>this.queuePaint()});
       this.flat.setSuspended(this.mode!=='flat');
     }
     return this.flat;
@@ -247,7 +259,7 @@ export class AtlasMap {
     if(this.skyKey===key)return;
     this.skyKey=key;
     document.querySelector('#night-sky').setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-    const stars = [];
+    const stars = [], buckets=Array.from({length:8},()=>[]);
     let rng = 127481;
     const random = () => { rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0; return rng / 4294967296; };
     for (let i = 0; i < Math.min(290, Math.round(width * height / 1500)); i++) {
@@ -255,8 +267,14 @@ export class AtlasMap {
       // Canvas already masks the sky; omit stars behind the normal-size planet.
       if ((x-cx)**2 + (y-cy)**2 < (r * 1.06)**2) continue;
       const s = random();
-      stars.push(svgNode('circle', { cx: x, cy: y, r: .27 + s*.97, opacity: .14 + s*.48, class: s>.86?'warm-star':'star' }));
+      const u=x.toFixed(2),v=y.toFixed(2),starR=(.27+s*.97).toFixed(2);
+      const diameter=(2*Number(starR)).toFixed(2);
+      const path='M'+u+' '+v+'m-'+starR+' 0a'+starR+' '+starR+' 0 1 0 '+diameter+' 0a'+starR+' '+starR+' 0 1 0 -'+diameter+' 0';
+      buckets[s>.86?6+i%2:Math.min(5,Math.floor(s*7))].push(path);
     }
+    for(let i=0;i<buckets.length;i++)if(buckets[i].length)
+      stars.push(svgNode('path',{d:buckets[i].join(''),opacity:i>=6?.54:.17+i*.067,
+        class:i>=6?'warm-star'+(i===7?' star-delay':''):'star'}));
     for (const [rx, ry, name] of [[1.28,.37,'path-orbit'],[1.39,.44,'path-orbit path-dashed']]) {
       stars.push(svgNode('ellipse', {cx,cy,rx:r*rx,ry:r*ry,transform:'rotate(-22 '+cx+' '+cy+')',class:name}));
     }
@@ -276,7 +294,7 @@ export class AtlasMap {
     this.lon=view.lon;this.lat=view.lat;this.scale=2**(view.zoom-this.flatStart());
   }
   clearHandoff() {
-    this.handoffAnimations?.forEach(a=>a.cancel());this.handoffAnimations=null;
+    this.handoffAnimations?.forEach(a=>a.cancel());this.handoffAnimations=null;this.handoffHurry=false;
     this.window.removeAttribute('data-handoff');
     this.window.removeAttribute('data-handoff-layer');
   }
@@ -305,7 +323,7 @@ export class AtlasMap {
     // Read the final viewport before writing view classes. A hidden gauge
     // shares the map layout's CSS rules, avoiding a forced full layout right
     // after changing the workspace at speed.
-    const targetRect=seam&&(mode==='globe'||this.wideGlobe?seam.from:this.flatGauge?.getBoundingClientRect?.());
+    const targetRect=seam&&(mode==='globe'||this.wideGlobe?seam.from:(this.flatRect??this.flatGauge?.getBoundingClientRect?.()));
     this.pendingView=null;this.window.removeAttribute('aria-busy');
     this.clearHandoff();
     const touch=seam&&this.contacts.size===2?[...this.contacts].map(([id,[x,y]])=>[
@@ -382,7 +400,11 @@ export class AtlasMap {
       }
     }
     this.labelMap();
-    if(seam)this.queuePaint(true);
+    if(seam){
+      this.markerDirty=true;
+      this.queuePaint(false,true);
+      this.featherClusters();
+    }
     else this.drawPoints();
   }
   announceProjection(key) {
@@ -439,8 +461,12 @@ export class AtlasMap {
     if(this.scaleKey===key)return;
     this.scaleKey=key;
     this.scaleRule.setAttribute('data-scale-meters',String(meters));
-    this.scaleValue.textContent=new Intl.NumberFormat(locale,{style:'unit',unit:meters>=1000?'kilometer':'meter',
-      unitDisplay:'short',maximumFractionDigits:1}).format(meters>=1000?meters/1000:meters);
+    if(this.scaleLocale!==locale){
+      this.scaleLocale=locale;
+      this.scaleFrames=['meter','kilometer'].map(unit=>new Intl.NumberFormat(locale,
+        {style:'unit',unit,unitDisplay:'short',maximumFractionDigits:1}));
+    }
+    this.scaleValue.textContent=meters>=1000?this.scaleFrames[1].format(meters/1000):this.scaleFrames[0].format(meters);
   }
   geometry(zoom = this.scale) {
     const small = this.width < 525;
@@ -448,18 +474,19 @@ export class AtlasMap {
   }
   setSpin(on) {
     on = Boolean(on && this.mode === 'globe' && this.speed > 0 && !this.reduced.matches);
-    this.auto = on;
+    const was=this.auto;this.auto=on;
     if (!on) this.intro = false;
-    this.spin.setAttribute('aria-pressed', String(on));
-    const icon = svgNode('svg', {viewBox:'0 0 24 24', 'aria-hidden':'true'});
+    if(this.spinIconOn!==on) {
+      this.spinIconOn=on;
+      this.spin.setAttribute('aria-pressed',String(on));
+      const icon = svgNode('svg', {viewBox:'0 0 24 24', 'aria-hidden':'true'});
     icon.append(svgNode('path', {d: on ? 'M8 6v12m8-12v12' : 'M7 5v14l12-7Z'}));
-    this.spin.replaceChildren(icon);
+      this.spin.replaceChildren(icon);
+    }
     this.labelSpin();
     if (on) this.pan = null;
     this.schedule();
-    if (!on && this.pixels?.texture && !this.pan && !this.pointer && !this.wheeling && typeof requestAnimationFrame !== 'undefined') {
-      requestAnimationFrame(() => { if (!this.auto && !this.pan && !this.pointer) this.paint(); });
-    }
+    if(was&&!on&&!this.pan&&!this.pointer&&!this.wheeling)this.queuePaint();
   }
   labelSpin() {
     this.spin.setAttribute('title', t(this.reduced.matches ? '根据系统已减少动态效果' : this.auto ? '暂停旋转' : '恢复旋转'));
@@ -480,7 +507,11 @@ export class AtlasMap {
   frame(t) {
     this.raf = 0;
     const gpuReady = Boolean(this.pixels?.gpu?.width);
-    if (t - (this.last ?? 0) < (gpuReady ? 15.2 : this.pan ? 23 : 39)) { this.schedule(); return; }
+    // The GPU path chooses the animation rate from measured CPU submission,
+    // while keeping the software guard for large pixel buffers.
+    const gap=gpuReady?(this.slowFrames>2?11.5:0):(this.pan?23:39);
+    if(t-(this.last??0)<gap){this.schedule();return;}
+    const started=performance.now();
     const dt = Math.min(t - (this.last ?? t), 75);
     this.last = t;
     if (this.pan) {
@@ -501,6 +532,7 @@ export class AtlasMap {
       } else this.lon = wrapLongitude(this.lon + .0014 * dt * this.speed);
       this.paint();
     }
+    if(gpuReady)this.slowFrames=(performance.now()-started>7)?Math.min(6,(this.slowFrames??0)+1):Math.max(0,(this.slowFrames??0)-1);
     this.schedule();
   }
   local(e) {
@@ -516,7 +548,7 @@ export class AtlasMap {
     if (e.ctrlKey || e.metaKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     const [x, y] = this.local(e);
     if (!this.allowPointer(x,y)) return;
-    e.preventDefault();
+    if(!this.nativeWheel)e.preventDefault();
     const factor=zoomWheelFactor(e.deltaY,e.deltaMode,this.height);
     this.zoom(this.scale * (this.mode==='flat'?factor**1.55:factor), [x,y], true);
   }
@@ -573,7 +605,7 @@ export class AtlasMap {
     }
     if (Math.hypot(x-this.pointer.downX,y-this.pointer.downY)>6) {this.ignoreClick=true;this.lastTap=null;}
     this.pointer.x=x;this.pointer.y=y;
-    this.queuePaint();
+    this.queuePaint(false,true);
   }
   stop(e) {
     if (!this.contacts.delete(e.pointerId)) return;
@@ -598,7 +630,7 @@ export class AtlasMap {
         this.beginGlide(previous.vx??0,previous.vy??0);
       }
     }
-    this.paint();
+    this.queuePaint(this.markerDirty);
     const stamp=this.clickStamp=Date.now();
     setTimeout(() => { if(stamp===this.clickStamp) this.ignoreClick=false; },350);
   }
@@ -618,20 +650,33 @@ export class AtlasMap {
     };
     this.glideRAF=requestAnimationFrame(tick);
   }
-  queuePaint(recluster=false) {
+  queuePaint(recluster=false, interactive=false) {
     this.recluster||=recluster;
     if(typeof requestAnimationFrame==='undefined'){
       if(this.recluster){this.recluster=false;this.drawPoints();} else this.paint();
       return;
     }
-    if(!this.queuedPaint) this.queuedPaint=requestAnimationFrame(() => {
-      this.queuedPaint=0;
-      if(this.recluster){this.recluster=false;this.drawPoints();} else this.paint();
-    });
+    if(!this.queuedPaint)this.queuedPaint=requestAnimationFrame(()=>this.flushPaint(false));
+    // A Chromium compositor can let a canceled native wheel scroll wait
+    // several refreshes before its next animation callback. An actual input
+    // gets one short deadline; idle paints remain fully frame-aligned.
+    if(interactive&&!this.paintDeadline)
+      this.paintDeadline=setTimeout(()=>this.flushPaint(true),10);
+  }
+  flushPaint(deadline) {
+    if(!this.queuedPaint)return;
+    if(deadline)cancelAnimationFrame(this.queuedPaint);
+    this.queuedPaint=0;
+    if(this.paintDeadline)clearTimeout(this.paintDeadline);
+    this.paintDeadline=0;
+    if(this.recluster){this.recluster=false;this.drawPoints();} else this.paint();
   }
   zoom(scale, anchor, wheel=false, observed, gesture=false) {
     this.stopGlide();
-    if(this.handoffAnimations)this.clearHandoff();
+    if(this.handoffAnimations&&!this.handoffHurry){
+      this.handoffHurry=true;
+      for(const animation of this.handoffAnimations)animation.updatePlaybackRate?.(3);
+    }
     const baseRadius=this.geometry(1)[2],cap=this.mode==='globe'?this.globeCap():0;
     const edge=this.returnGate?.edge;
     // Retain visual magnification when this handoff on a small display occurs
@@ -651,7 +696,7 @@ export class AtlasMap {
         if(this.flat.online&&(projectionIn(oldGround,STREET_SCALE_EDGE_MPP)||projectionIn(ground,STREET_SCALE_EDGE_MPP)))relay.streetReached=true;
         const boundary=this.flat.online&&relay.streetReached?STREET_SCALE_EDGE_MPP:relay.edge;
         if((wheel||gesture)&&next<before&&projectionOut(ground,boundary)&&this.pixels.decoded) {
-          const from=this.svg.getBoundingClientRect();
+          const from=this.mapRect??this.svg.getBoundingClientRect();
           this.switchView('globe',{geo:[start.lon,start.lat],from,ground,edge:boundary,
             x:from.left+focus[0]*from.width/this.width,y:from.top+focus[1]*from.height/this.height});
           if(wheel)this.endWheel();
@@ -670,7 +715,7 @@ export class AtlasMap {
       // and explicit 110× commands never trigger a projection change.
       if((wheel||gesture)&&(edge?scale>before:next>before)&&!this.handoffLocked&&(edge?projectionIn(ground,edge):next>=threshold)&&geo&&
          Math.abs(geo[1])<FLAT_MAX_LAT-.35&&this.pixels.decoded) {
-        const from=this.svg.getBoundingClientRect();
+        const from=this.mapRect??this.svg.getBoundingClientRect();
         this.switchView('flat',{
           geo,from,radius:baseRadius*candidateBase,edge:edge??MAP_EARTH_RADIUS/(baseRadius*threshold),
           x:from.left+focus[0]*from.width/this.width,
@@ -684,13 +729,34 @@ export class AtlasMap {
     }
     const clusterBand=this.markerBand();
     const changed=clusterBand!==this.clusterBand;
-    this.clusterBand=clusterBand;
     if(wheel)this.endWheel();
-    this.queuePaint(changed);
+    if((wheel||this.pinch)&&changed){
+      this.markerDirty=true;
+      this.featherClusters();
+      this.queuePaint(false,true);
+    } else this.queuePaint(changed,wheel||gesture);
+
+  }
+  featherClusters(){
+    // Render the incoming camera first. Keep projecting the current markers
+    // and rebuild their bins only after a short stretch of continuous input.
+    if(this.clusterTimer)return;
+    this.clusterTimer=setTimeout(()=>{
+      this.clusterTimer=0;
+      if(!this.markerDirty)return;
+      const current=this.markerBand(),old=this.clusterBand||1;
+      if((this.wheeling||this.pinch)&&Math.max(current/old,old/current)<2){
+        this.featherClusters();return;
+      }
+      this.queuePaint(true);
+    },125);
   }
   endWheel() {
     clearTimeout(this.wheelEnd);
-    this.wheelEnd=setTimeout(() => { this.wheeling=false;this.paint(); },120);
+    this.wheelEnd=setTimeout(()=>{
+      this.wheeling=false;
+      this.queuePaint(this.markerDirty);
+    },120);
   }
   reset() {
     this.handoffLocked=false;this.returnGate=null;this.projectionRelay=null;
@@ -727,18 +793,21 @@ export class AtlasMap {
     this.drawScale();
     if(planar) {
       this.flat.draw();
-      this.camera.setAttribute('data-map-zoom',String(this.flat.zoom));
+      if(this.lastMapZoom!==this.flat.zoom){
+        this.lastMapZoom=this.flat.zoom;this.camera.setAttribute('data-map-zoom',String(this.flat.zoom));
+      }
     } else {
       const hitGeometry=cx+':'+cy+':'+r;
       if(this.hitGeometry!==hitGeometry) {
         this.hitGeometry=hitGeometry;
         for(const [key,value] of Object.entries({cx,cy,r})) this.hit.setAttribute(key,value);
       }
-      this.camera.removeAttribute('data-map-zoom');
+      if(this.lastMapZoom!==undefined){this.lastMapZoom=undefined;this.camera.removeAttribute('data-map-zoom');}
       this.pixels.draw(this.width, this.height, cx, cy, r, this.lon, this.lat, Boolean(this.auto || this.pan || this.pointer || this.wheeling), this.scale, Boolean(this.pan||this.pointer||this.wheeling));
     }
-    this.camera.setAttribute('data-zoom', String(this.scale));
-    this.camera.setAttribute('data-center',[this.lon,this.lat].map(n=>n.toFixed(7)).join(','));
+    if(this.lastScale!==this.scale){this.lastScale=this.scale;this.camera.setAttribute('data-zoom',String(this.scale));}
+    const center=this.lon.toFixed(7)+','+this.lat.toFixed(7);
+    if(this.lastCenter!==center){this.lastCenter=center;this.camera.setAttribute('data-center',center);}
     const zoomText=planar?'z'+this.flat.zoom.toFixed(1):Number(this.scale.toFixed(1))+'×';
     if(this.level.textContent!==zoomText)this.level.textContent=zoomText;
     const ultra=this.pixels.gpu?.canvas?.getAttribute('data-ultra-state');
@@ -766,31 +835,40 @@ export class AtlasMap {
         X=cx+x*r;Y=cy-y*r;z=depth;
       }
       const visible = z > .075 && X >= 12 && X <= this.width - 12 && Y >= 10 && Y <= this.height - 10;
-      row.node.setAttribute('visibility', visible ? 'visible' : 'hidden');
-      row.node.setAttribute('tabindex', visible ? '0' : '-1');
+      if(row.shown!==visible){
+        row.shown=visible;
+        row.node.setAttribute('visibility',visible?'visible':'hidden');
+        row.node.setAttribute('tabindex',visible?'0':'-1');
+      }
       if (visible) {
-        row.node.setAttribute('transform', 'translate(' + X.toFixed(2) + ' ' + Y.toFixed(2) + ')');
+        const pos=X.toFixed(2)+' '+Y.toFixed(2);
+        if(row.pos!==pos){row.pos=pos;row.node.setAttribute('transform','translate('+pos+')');}
         if (row.tip) {
           const w = row.tipWidth, left = X > this.width * .57;
           const end = left ? -26 : 26, tx = left ? -26-w : 26;
           const ty = Y < 68 ? 32 : -32;
           const allow = X + tx >= 4 && X + tx + w < this.width - 4 && Y+ty < this.height*.84;
-          row.tip.setAttribute('visibility', allow ? 'visible' : 'hidden');
-          row.line.setAttribute('d', 'M'+(left?-9:9)+' '+(ty>0?8:-8)+' L'+end+' '+ty);
-          row.box.setAttribute('x',tx); row.box.setAttribute('y',ty-15);
-          row.label.setAttribute('x', tx + w/2); row.label.setAttribute('y', ty+5);
+          if(row.tipOpen!==allow){row.tipOpen=allow;row.tip.setAttribute('visibility',allow?'visible':'hidden');}
+          const layout=tx+':'+ty;
+          if(row.tipLayout!==layout){
+            row.tipLayout=layout;
+            row.line.setAttribute('d','M'+(left?-9:9)+' '+(ty>0?8:-8)+' L'+end+' '+ty);
+            row.box.setAttribute('x',tx);row.box.setAttribute('y',ty-15);
+            row.label.setAttribute('x',tx+w/2);row.label.setAttribute('y',ty+5);
+          }
         }
-      } else if (row.tip) row.tip.setAttribute('visibility','hidden');
+      } else if(row.tip&&row.tipOpen!==false){row.tipOpen=false;row.tip.setAttribute('visibility','hidden');}
     }
     const city=planar&&this.activePlace ? this.flat.project(this.activePlace[2],this.activePlace[1]) : null;
-    const show=city&&city.x>=0&&city.x<=this.width&&city.y>=0&&city.y<=this.height;
-    this.placePin.setAttribute('visibility',show?'visible':'hidden');
+    const show=Boolean(city&&city.x>=0&&city.x<=this.width&&city.y>=0&&city.y<=this.height);
+    if(this.pinVisible!==show){this.pinVisible=show;this.placePin.setAttribute('visibility',show?'visible':'hidden');}
     if(show)this.placePin.setAttribute('transform','translate('+city.x+' '+city.y+')');
   }
   markerBand() {
     return this.mode==='flat' ? 2**(Math.floor(Math.log2(this.scale)*3)/3) : Math.min(10, Math.floor(this.scale*3)/3);
   }
   drawPoints() {
+    this.markerDirty=false;
     const focus = this.layer.contains(document.activeElement) ? document.activeElement?.getAttribute('data-focus-id') : null;
     this.clusterBand=this.markerBand();
     const groups = cluster(this.events, this.clusterBand * 1.04, this.mode==='flat' ? Infinity : 10);

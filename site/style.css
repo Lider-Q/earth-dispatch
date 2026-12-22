@@ -42,9 +42,14 @@ option{color:#f1f6ff;background:#102138}
 @keyframes spin{to{transform:rotate(360deg)}}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(365px,30.5vw,475px);padding-right:clamp(22px,2.6vw,58px);height:clamp(590px,calc(100svh - 123px),1120px)}
 .map-shell{position:relative;isolation:isolate;min-width:0}
-.map-window{position:absolute;inset:0;overflow:hidden;isolation:isolate}
+.map-window{position:absolute;inset:0;overflow:hidden;isolation:isolate;container-type:size}
 #night-sky,#world-map,#globe-pixels,#globe-hd,#flat-pixels{position:absolute;inset:0;width:100%;height:100%;display:block}
 #night-sky,#globe-pixels,#globe-hd,#flat-pixels{pointer-events:none}
+#globe-pixels{transform-origin:0 0;will-change:transform}
+#globe-bootstrap{position:absolute;left:50%;top:46.2%;width:min(81.4cqw,79cqh);height:auto;
+  transform:translate(-50%,-50%);pointer-events:none}
+#globe-bootstrap[hidden],.map-window[data-view=flat] #globe-bootstrap{display:none}
+@container (max-width:524px){#globe-bootstrap{width:min(81.2cqw,79cqh);top:47.7%}}
 #globe-hd[hidden],#flat-pixels[hidden],#map-hit[hidden],#flat-hit[hidden]{display:none}
 #world-map{user-select:none;-webkit-user-select:none;pointer-events:none}
 #map-hit,#flat-hit{pointer-events:all;cursor:grab;touch-action:none}
@@ -52,7 +57,7 @@ option{color:#f1f6ff;background:#102138}
 #map-markers .marker{pointer-events:auto;touch-action:none}
 #world-map:focus-visible{outline-offset:-3px}
 .star{fill:#ccdefa}.warm-star{fill:#fff0d6;animation:twinkle 4.1s ease-in-out infinite alternate}
-.warm-star:nth-child(3n){animation-delay:-2s}
+.warm-star.star-delay{animation-delay:-2s}
 @keyframes twinkle{to{opacity:.19}}
 .path-orbit{stroke:#9ac6ff4d;stroke-width:1;fill:none;vector-effect:non-scaling-stroke}
 .path-dashed{stroke:#9ac6ff24;stroke-dasharray:3 7}
@@ -65,7 +70,7 @@ option{color:#f1f6ff;background:#102138}
 .camera-readout{right:4.5%;top:4.8%;font:400 .813rem/1.5 var(--mono);letter-spacing:.045em;color:#97b5d5}
 .camera-readout strong{font-weight:400}
 .zoom{position:absolute;right:4%;bottom:12%;display:grid;gap:8px;z-index:3}
-.zoom button{width:41px;height:41px;display:grid;place-items:center;border:1px solid #6683a353;background:#0b1425d9;backdrop-filter:blur(14px);border-radius:50%;color:#dfeaff;transition:background-color .17s}
+.zoom button{width:41px;height:41px;display:grid;place-items:center;border:1px solid #6683a353;background:#0b1425ee;border-radius:50%;color:#dfeaff;transition:background-color .17s}
 .zoom button[aria-pressed=true]{color:#a8ddff;background:#143055cc}
 .zoom button:first-child{margin-bottom:8px}
 .zoom button:first-child svg{stroke-width:2.5}
@@ -543,7 +548,7 @@ option{color:#f1f6ff;background:#102138}
   .map-window[data-view=globe] .view-choice button{padding-inline:9px;font-size:.78rem;min-height:43px}
 }
 
-.workspace:is([data-map-experience=flat],[data-wide-globe]) #dispatch-drawer{background:#111d2df8;backdrop-filter:blur(10px)}
+.workspace:is([data-map-experience=flat],[data-wide-globe]) #dispatch-drawer{background:#111d2df8}
 @media(min-width:821px){
   .workspace:is([data-map-experience=flat],[data-wide-globe])[data-news-open=true] .zoom,
   .workspace:is([data-map-experience=flat],[data-wide-globe])[data-news-open=true] .camera-readout{right:396px;left:auto}
@@ -556,6 +561,10 @@ option{color:#f1f6ff;background:#102138}
 /* Preserve the previous projection during the short hand-off.
    The SVG input/markers and HUD stay above both surfaces, never blocked. */
 #world-map{z-index:1;touch-action:none}
+#map-scroll-guard{position:absolute;inset:0;pointer-events:none;z-index:1}
+#map-scroll-guard[data-native-wheel]{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none}
+#map-scroll-guard[data-native-wheel]::after{content:'';display:block;height:2px}
+#map-scroll-guard[data-native-wheel] #world-map{position:sticky;top:0;bottom:auto}
 .map-window[data-handoff-layer=globe] :is(#globe-pixels,#globe-hd):not([hidden]),
 .map-window[data-handoff-layer=flat] #flat-pixels[hidden]{
   display:block;z-index:1;inset:auto;left:var(--handoff-x);top:var(--handoff-y);

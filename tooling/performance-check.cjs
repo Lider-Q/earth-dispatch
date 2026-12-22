@@ -46,13 +46,27 @@ async function run(b,file){
   });
  }
  await p.addInitScript(()=>{
-  const P=performance, base={raf:[],visual:[],latency:[],long:[],startup:{},tag:'boot'}, traces=window.__PERF=base;
+  const P=performance, base={raf:[],visual:[],latency:[],inputQueue:[],long:[],longFrame:[],startup:{},tag:'boot'}, traces=window.__PERF=base;
   let priorGlobal=0,latestInput=null,lastSig='',camera=null;
   for(const type of ['pointermove','wheel'])document.addEventListener(type,e=>{
-    if(e.target.closest?.('#world-map'))latestInput={t:e.timeStamp,tag:base.tag};
+    if(e.target.closest?.('#world-map')){
+      latestInput={t:e.timeStamp,tag:base.tag};
+      base.inputQueue.push([base.tag,Math.max(0,P.now()-e.timeStamp)]);
+    }
   },{capture:true,passive:true});
   try{new PerformanceObserver(list=>{for(const e of list.getEntries())base.long.push([e.startTime,e.duration]);}).observe({type:'longtask',buffered:true});}catch{}
+  try{
+   new PerformanceObserver(list=>{for(const e of list.getEntries())
+     base.longFrame.push([base.tag,e.startTime,e.duration,e.blockingDuration,e.renderStart,e.styleAndLayoutStart]);
+   }).observe({type:'long-animation-frame',buffered:true});
+  }catch{}
   try{new PerformanceObserver(list=>{for(const e of list.getEntries())base.startup[e.name]=e.startTime;}).observe({type:'paint',buffered:true});}catch{}
+  try{
+    new PerformanceObserver(list=>{
+      for(const e of list.getEntries())if(e.identifier==='earth-first-frame'&&e.renderTime)
+        base.startup.firstRealGlobe=e.renderTime;
+    }).observe({type:'element',buffered:true});
+  }catch{}
   function ready(){
    const w=document.querySelector('#world-map'),c=document.querySelector('#map-camera');
    if(!w||!c)return;
@@ -120,12 +134,14 @@ async function run(b,file){
   for(let i=0;i<8;i++){await p.mouse.wheel(0,82);await wait(16);}
   await wait(350);await mark('done');
   const data=await p.evaluate(()=>({...__PERF,set:undefined}));
-  const result={u,fixture,narrow,noNet,worker,refinement,initialRenderer:state.renderer,readyWall,startup:data.startup,long:data.long,requests:network.length,crossed,errors:error,phases:{}};
+  const result={u,fixture,narrow,noNet,worker,refinement,initialRenderer:state.renderer,readyWall,startup:data.startup,long:data.long,longFrames:data.longFrame,requests:network.length,crossed,errors:error,phases:{}};
   for(const k of ['boot','spin','globeDrag','forward','networkWait','flatPan','flatZoom','reverse']){
    const v=data.visual.filter(([tag])=>tag===k).map(([,t])=>t);
    result.phases[k]={raf:stats(data.raf.filter(([tag])=>tag===k).map(([,dt])=>dt)),
                     pictures:stats(v.slice(1).map((t,i)=>t-v[i])),
-                    input:stats(data.latency.filter(([tag])=>tag===k).map(([,dt])=>dt))};
+                    input:stats(data.latency.filter(([tag])=>tag===k).map(([,dt])=>dt)),
+                    eventQueue:stats(data.inputQueue.filter(([tag])=>tag===k).map(([,dt])=>dt)),
+                    blockedMs:+data.longFrame.filter(([tag])=>tag===k).reduce((n,x)=>n+x[3],0).toFixed(1)};
   }
   assert.deepEqual(error,[]);
   return result;

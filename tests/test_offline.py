@@ -46,7 +46,7 @@ class OfflineBuild(unittest.TestCase):
         self.assertIn('<input type="checkbox" id="online-satellite" autocomplete="off" disabled>', result)
         self.assertFalse(parsed.external_assets)
         self.assertIn('<template id="globe-texture">/9j/', result)
-        self.assertIn('<template id="globe-overview">UklGR', result)
+        self.assertIn('<img id="globe-overview-image" src="data:image/webp;base64,UklGR', result)
         self.assertNotIn("data:image/jpeg;base64,/9j/", parsed.data["script"])
         self.assertIn("usgs-us7000u7bn", parsed.data["script"])
         self.assertNotIn('<option value="live">', result)

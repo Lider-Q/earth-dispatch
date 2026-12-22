@@ -450,21 +450,54 @@ test('a large street tile transfers only bytes, and canceled worker results are 
   const q=new StreetDecodeQueue();
   try {
     const signal=new AbortController(),data=new Uint8Array(12_010);
-    const first=q.decode(data,signal.signal);
+    const first=q.decode(data,signal.signal,{bucket:12,ratio:2});
     assert.equal(handle.url,'https://example.test/earth/street-worker.mjs');
-    assert.deepEqual(Object.keys(handle.message),['id','bytes']);
+    assert.deepEqual(Object.keys(handle.message),['id','bytes','bake']);
+    assert.deepEqual(handle.message.bake,{bucket:12,ratio:2});
     assert.equal(handle.transfer[0],handle.message.bytes.buffer);
     assert.notEqual(handle.message.bytes.buffer,data.buffer);
     const id=handle.message.id;
     signal.abort();await assert.rejects(first,/canceled/);
     assert.equal(q.jobs.size,0);
-    handle.dispatchEvent(new MessageEvent('message',{data:{id,parsed:{}}}));
+    let closed=false;
+    handle.dispatchEvent(new MessageEvent('message',{data:{id,parsed:{},bitmap:{close(){closed=true;}}}}));
+    assert.ok(closed);
     const second=q.decode(data,new AbortController().signal);
     handle.dispatchEvent(new MessageEvent('message',{data:{id:handle.message.id,parsed:{place:[]}}}));
-    assert.deepEqual(await second,{place:[]});
+    assert.deepEqual((await second).layers,{place:[]});
   } finally {
     q.dispose();
     globalThis.Worker=oldWorker;globalThis.document=oldDoc;globalThis.location=oldLocation;
   }
   assert.ok(handle.stopped);
+});
+
+test('an interactive paint has one deadline, and rAF and the deadline never present twice', () => {
+  const old={requestAnimationFrame:globalThis.requestAnimationFrame,
+    cancelAnimationFrame:globalThis.cancelAnimationFrame,setTimeout:globalThis.setTimeout,
+    clearTimeout:globalThis.clearTimeout};
+  let frame,deadline,draws=0,cancelled=0,cleared=0;
+  try {
+    globalThis.requestAnimationFrame=callback=>{frame=callback;return 11;};
+    globalThis.cancelAnimationFrame=id=>{cancelled=id;};
+    globalThis.setTimeout=(callback,delay)=>{assert.equal(delay,10);deadline=callback;return 12;};
+    globalThis.clearTimeout=id=>{cleared=id;};
+    const map=Object.create(AtlasMap.prototype);
+    map.paint=()=>{draws++;};
+    map.queuePaint();
+    assert.equal(deadline,undefined);
+    map.queuePaint(false,true);
+    const first=deadline;
+    map.queuePaint(false,true);
+    assert.equal(deadline,first);
+    deadline();
+    frame(); // A stale callback cannot draw again.
+    assert.equal(draws,1);
+    assert.equal(cancelled,11);
+    assert.equal(cleared,12);
+    map.queuePaint(false,true);
+    frame(); // When the browser frame wins, it cancels the deadline.
+    deadline();
+    assert.equal(draws,2);
+  } finally {Object.assign(globalThis,old);}
 });

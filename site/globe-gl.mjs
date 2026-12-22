@@ -174,7 +174,28 @@ export class GlobeGL {
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+      // Leave the previous texture on screen. Upload bounded strips, yielding
+      // between them so an input received halfway through remains responsive.
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,bitmap.width,bitmap.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      restore();
+      const rows=384;
+      for(let y=0;y<bitmap.height;y+=rows){
+        while(inputBusy())await step(70);
+        if(gl.isContextLost())return false;
+        const portion=await createImageBitmap(bitmap,0,y,bitmap.width,Math.min(rows,bitmap.height-y));
+        try {
+          while(inputBusy())await step(70);
+          if(gl.isContextLost())return false;
+          gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,pending);
+          gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RGBA,gl.UNSIGNED_BYTE,portion);
+          restore();
+        } finally {portion.close();}
+        await step(17);
+      }
+      while(inputBusy())await step(70);
+      if(gl.isContextLost())return false;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D,pending);
       gl.generateMipmap(gl.TEXTURE_2D);
       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       gl.flush();
@@ -231,6 +252,17 @@ export class GlobeGL {
     canvas.setAttribute('data-detail-ready',String(count));
     canvas.setAttribute('data-detail-wanted',String(this.detail.want.length));
     canvas.setAttribute('data-detail-resident',String(this.detail.slots.filter(x=>x!==null).length));
-    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    // The fragment shader samples terrain before discarding space to retain
+    // its mip derivatives at the limb. Do not run it on the rest of the
+    // rectangular viewport: clip the draw to the actual visible sphere.
+    const bottom=(height-cy)*yRatio;
+    const left=Math.max(0,Math.floor((cx-r)*xRatio)-2),right=Math.min(w,Math.ceil((cx+r)*xRatio)+2);
+    const low=Math.max(0,Math.floor(bottom-r*yRatio)-2),high=Math.min(h,Math.ceil(bottom+r*yRatio)+2);
+    if(right>left&&high>low){
+      const clip=left>0||right<w||low>0||high<h;
+      if(clip){gl.enable(gl.SCISSOR_TEST);gl.scissor(left,low,right-left,high-low);}
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      if(clip)gl.disable(gl.SCISSOR_TEST);
+    }
   }
 }

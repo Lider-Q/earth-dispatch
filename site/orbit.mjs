@@ -69,7 +69,9 @@ export class PlanetPixels {
   async load() {
     if (!this.ctx) return;
     const full=()=>this.readImage('globe-texture','jpeg','./assets/blue-marble.jpg','low');
-    const quick=await this.readImage('globe-overview','webp','./assets/globe-overview.webp','high').catch(()=>null);
+    const eager=document.getElementById('globe-overview-image');
+    const quick=await (eager?eager.decode().then(()=>eager):
+      this.readImage('globe-overview','webp','./assets/globe-overview.webp','high')).catch(()=>null);
     this.useImage(quick||await full(),!quick);
     // Show the actual overview first. Compilation starts after that paint,
     // rather than holding up input and news behind a driver round-trip.
@@ -114,9 +116,33 @@ export class PlanetPixels {
     const gpu = this.gpu?.width ? this.gpu : null;
     const ratio = rasterRatio(width,height,window.devicePixelRatio,Boolean(gpu),moving);
     const haloKey = [width,height,cx,cy,radius,ratio].join(':');
-    if (gpu && this.haloKey === haloKey) {
-      gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom,moving,active);
-      return;
+    if(gpu){
+      const h=this.haloFrame;
+      if(this.haloKey===haloKey){
+        if(this.haloTransform){
+          this.canvas.style.removeProperty('transform');this.haloTransform='';
+        }
+        gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom,moving,active);
+        return;
+      }
+      const z=h?radius/h.radius:0;
+      const cropped=h&&(h.cx-h.radius*1.3<0||h.cy-h.radius*1.3<0||
+        h.cx+h.radius*1.3>h.width||h.cy+h.radius*1.3>h.height);
+      if(active&&h&&width===h.width&&height===h.height&&ratio===h.ratio&&z<=1.55&&z>=.67&&(z>=1||!cropped)){
+        // The atmosphere is radial and independent of longitude. Let the
+        // compositor scale the last complete halo during the wheel gesture.
+        // Repaint at native DPR exactly once when the camera has settled.
+        const transform='translate('+(cx-h.cx*z)+'px,'+(cy-h.cy*z)+'px) scale('+z+')';
+        if(this.haloTransform!==transform){
+          this.haloTransform=transform;this.canvas.style.setProperty('transform',transform);
+          this.canvas.setAttribute('data-render-diameter',String(Math.round(radius*ratio*2)));
+        }
+        gpu.draw(width,height,cx,cy,radius,lon,lat,ratio,zoom,moving,active);
+        return;
+      }
+    }
+    if(this.haloTransform){
+      this.canvas.style.removeProperty('transform');this.haloTransform='';
     }
 
     const fullW = Math.max(1, Math.round(width * ratio)), fullH = Math.max(1, Math.round(height * ratio));
@@ -136,8 +162,13 @@ export class PlanetPixels {
     ctx.fillRect(Math.max(0, cx - radius * 1.30), Math.max(0, cy - radius * 1.30),
       Math.min(width, radius * 2.60), Math.min(height, radius * 2.60));
 
-    this.haloKey = gpu ? haloKey : '';
-    const edge = 2.014, size = Math.min(moving ? 960 : 3400, Math.max(160, Math.round(radius * edge * ratio)));
+    this.haloKey=gpu?haloKey:'';
+    this.haloFrame=gpu?{width,height,cx,cy,radius,ratio}:null;
+    // The short-lived CPU bootstrap need not oversample the small overview;
+    // both the real full texture and fallback retain their prior settling size.
+    const previewBudget=!gpu&&this.texture&&!this.fullTexture?540:Infinity;
+    const edge=2.014;
+    const size=Math.min(previewBudget,moving?960:3400,Math.max(160,Math.round(radius*edge*ratio)));
     this.canvas.setAttribute('data-renderer', gpu ? 'webgl2' : 'canvas2d');
     this.canvas.setAttribute('data-texture-size', gpu ? gpu.width + 'x' + gpu.height :
       this.texture ? this.texture.width + 'x' + this.texture.height : 'pending');
@@ -149,6 +180,10 @@ export class PlanetPixels {
       return;
     }
     if(!this.texture) {
+      // Preserve the true initial globe image behind the renderer until
+      // decoded live imagery can replace it in this paint.
+      const first=document.getElementById('globe-bootstrap');
+      if(first&&!first.hidden&&first.naturalWidth)return;
       // No per-pixel software buffer, FP trigonometry or large allocation while
       // there is no actual image to sample.
       const disc=ctx.createRadialGradient(cx-radius*.22,cy-radius*.28,radius*.07,cx,cy,radius);

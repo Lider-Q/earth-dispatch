@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<img id="globe-overview-image" src="./assets/globe-overview.webp" alt="" hidden decoding="async" fetchpriority="high">
 <a class="skip" href="#event-list" data-t="跳到事件列表">Skip to events</a>
 <header class="masthead">
   <div class="wrap masthead-inner">
@@ -43,9 +44,11 @@
       <h2 id="map-title" class="sr" data-t="全球事件地图">World events</h2>
       <div class="map-window" id="map-window" data-view="globe">
         <svg id="night-sky" viewBox="0 0 800 550" aria-hidden="true"><g id="orbits"></g></svg>
+        <img id="globe-bootstrap" elementtiming="earth-first-frame" src="./assets/globe-first.webp" decoding="async" fetchpriority="high" alt="">
         <canvas id="globe-pixels" aria-hidden="true" width="540" height="540"></canvas>
         <canvas id="globe-hd" aria-hidden="true" hidden></canvas>
         <canvas id="flat-pixels" aria-hidden="true" hidden></canvas>
+        <div id="map-scroll-guard">
         <svg dir="ltr" id="world-map" viewBox="0 0 800 550" role="group" aria-label="Interactive globe. Rotate with the arrow keys." data-aria="交互式三维地球，方向键旋转" aria-describedby="map-hint">
           <circle id="map-hit" aria-hidden="true" fill="transparent"></circle>
           <rect id="flat-hit" aria-hidden="true" fill="transparent" x="0" y="0" hidden></rect>
@@ -54,6 +57,7 @@
             <g id="map-place-pin" aria-hidden="true" visibility="hidden"><path d="M0 0c-1-3-11-10-11-17a11 11 0 1 1 22 0C11-10 1-3 0 0Z"/><circle cx="0" cy="-17" r="3.6"/></g>
           </g>
         </svg>
+        </div>
         <p id="map-handoff-status" role="status" hidden></p>
         <div id="place-finder" hidden>
           <div class="place-field">

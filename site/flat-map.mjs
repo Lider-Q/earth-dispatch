@@ -1,4 +1,6 @@
 /** Flat, wrapping Web Mercator stage. Offline: NASA Blue Marble; opt-in: OpenFreeMap vectors. */
+import { mapPlaces } from './place-data.mjs';
+import { placeName } from './place-finder.mjs';
 export const FLAT_MAX_LAT = 85.0511287798066;
 export const FLAT_MIN_ZOOM = 0;
 export const FLAT_MAX_ZOOM = 18;
@@ -163,10 +165,10 @@ async function fmLimited(response, limit) {
   return bytes;
 }
 const fmRoadStyles = {
-  motorway: ['#d6a264', 2.4], trunk: ['#c8a67e', 2.1], primary: ['#baa491', 1.8],
-  secondary: ['#a99485', 1.5], tertiary: ['#8f8390', 1.2], minor: ['#746e82', .9],
-  service: ['#605c73', .65], track: ['#575465', .55], path: ['#676179', .55],
-  rail: ['#a18ba9', .6], transit: ['#8e829b', .6]
+  motorway:['#ffdd9a',2.55,'#d8bb83'],trunk:['#ffebbb',2.15,'#e0cda1'],primary:['#fff0c9',1.85,'#d9cba9'],
+  secondary:['#fffdf5',1.7,'#d5d2c7'],tertiary:['#fffefa',1.4,'#d5d3cd'],minor:['#fff',1.05,'#d3d5d1'],
+  service:['#fcfcfb',.72,'#d7d8d6'],track:['#b3b9a4',.65],path:['#afbc9e',.53], rail:['#a3a5ad',.60],
+  transit:['#82899b',.64], ferry:['#5c91ae',.64]
 };
 function fmStroke(ctx, feature, size) {
   for (const p of feature.paths) {
@@ -382,7 +384,10 @@ export class FlatMap {
     ctx.setTransform(this.canvas.width / this.width, 0, 0, this.canvas.height / this.height, 0, 0);
     const viewport = this.getViewport();
     this.paintOffline(viewport);
-    if (!this.online) { this.canvas.setAttribute('data-street-tiles','0'); this.canvas.setAttribute('data-street-placeholders','0'); return; }
+    if (!this.online) {
+      this.canvas.setAttribute('data-street-tiles','0');this.canvas.setAttribute('data-street-placeholders','0');
+      this.paintOfflinePlaces();return;
+    }
     const entries = this.streetTiles(viewport);
     const drawn = entries.filter(e => this.cache.has(e.id));
     let covered=0;
@@ -391,13 +396,23 @@ export class FlatMap {
     for(const e of entries) {
       if(this.cache.has(e.id)) continue;
       const [z,x,y]=e.id.split('/').map(Number);
+      let filling=false;
       for(let step=1;step<=2&&step<=z;step++) {
         const n=2**step,id=(z-step)+'/'+Math.floor(x/n)+'/'+Math.floor(y/n);
         const prior=this.raster.get(id)?.canvas;
         if(!prior) continue;
         const sq=prior.width/n;
         ctx.drawImage(prior,(x%n)*sq,(y%n)*sq,sq,sq,e.left-.28,e.top-.28,e.size+.56,e.size+.56);
-        covered++;break;
+        covered++;filling=true;break;
+      }
+      // Zooming out can still reuse the already visible higher-resolution roads.
+      // The background can show through wherever not even a child was cached.
+      if(!filling && z<this.tileLevel)for(let dx=0;dx<2;dx++)for(let dy=0;dy<2;dy++) {
+        const prior=this.raster.get((z+1)+'/'+(x*2+dx)+'/'+(y*2+dy))?.canvas;
+        if(!prior) continue;
+        const n=e.size/2;
+        ctx.drawImage(prior,e.left+dx*n-.21,e.top+dy*n-.21,n+.42,n+.42);
+        if(!filling){covered++;filling=true;}
       }
     }
     this.canvas.setAttribute('data-street-tiles',String(drawn.length));
@@ -420,7 +435,8 @@ export class FlatMap {
         ctx.drawImage(raster.canvas, e.left - .28, e.top - .28, e.size + .56, e.size + .56);
       } else this.paintTile(e, layers);
     }
-    this.paintLabels(drawn);
+    if(drawn.length) this.paintLabels(drawn);
+    else if(!covered) this.paintOfflinePlaces();
     this.requests(entries);
     if (drawn.length || covered) this.report(drawn.length === entries.length ? 'online' : 'partial');
     else if (!entries.length || this.open || (!this.active.size &&
@@ -432,7 +448,7 @@ export class FlatMap {
     ctx.beginPath(); ctx.rect(Math.floor(left), Math.floor(top), Math.ceil(left + size) - Math.floor(left),
       Math.ceil(top + size) - Math.floor(top)); ctx.clip();
     ctx.translate(left, top);
-    ctx.fillStyle = '#20283a'; ctx.fillRect(-1, -1, size + 2, size + 2);
+    ctx.fillStyle = '#f2f3ed'; ctx.fillRect(-1, -1, size + 2, size + 2);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const fill = (layer, color) => {
       ctx.fillStyle = color;
@@ -441,26 +457,57 @@ export class FlatMap {
         ctx.beginPath(); fmStroke(ctx, f, size); ctx.fill('evenodd');
       }
     };
-    fill('landcover', '#25372f'); fill('landuse', '#2b3146'); fill('park', '#293c34');
-    fill('water', '#101f34'); fill('building', '#45445b');
-    for (const layer of ['waterway', 'boundary', 'aeroway', 'transportation']) {
+    fill('landcover', '#e1ebd7'); fill('landuse', '#efece7'); fill('park', '#d8e8ce');
+    fill('water', '#beddec');
+    if(zoom>=13) fill('building', '#e1ded6');
+    for (const layer of ['waterway', 'boundary', 'aeroway']) {
       if (layer === 'boundary') ctx.setLineDash([3 * strokeScale, 3 * strokeScale]);
       for (const f of layers[layer] || []) {
-        if (layer === 'transportation') {
-          const road = Object.hasOwn(fmRoadStyles,f.attrs.class) ? fmRoadStyles[f.attrs.class] : ['#726c80', .8];
-          ctx.strokeStyle = road[0]; ctx.lineWidth = road[1] * strokeScale * fmBound(1 + (zoom - 11) * .14, .55, 2.1);
-          if ((f.attrs.class === 'path' || f.attrs.class === 'track') && zoom < 11) continue;
-          if (zoom < 10 && ['minor', 'service'].includes(f.attrs.class)) continue;
-        } else {
-          ctx.strokeStyle = layer === 'waterway' ? '#3f586e' : layer === 'boundary' ? '#5e687a' : '#82768d';
-          ctx.lineWidth = strokeScale * (layer === 'waterway' ? 1.2 : .85);
-          if (layer === 'boundary' && zoom < 9 && Number(f.attrs.admin_level) > 4) continue;
-        }
-        ctx.beginPath(); fmStroke(ctx, f, size); ctx.stroke();
+        ctx.strokeStyle = layer === 'waterway' ? '#a3cce0' : layer === 'boundary' ? '#b6b5b0' : '#bdc1ce';
+        ctx.lineWidth = (layer === 'waterway' ? 1.15 : .8)*strokeScale;
+        if(layer==='boundary'&&zoom<10&&Number(f.attrs.admin_level)>4)continue;
+        ctx.beginPath();fmStroke(ctx,f,size);ctx.stroke();
       }
-      if (layer === 'boundary') ctx.setLineDash([]);
+      if(layer==='boundary')ctx.setLineDash([]);
     }
+    const roads=layers.transportation||[];
+    const rank={'ferry':0,'path':1,'track':1,'rail':2,'transit':2,'service':3,'minor':4,'tertiary':5,'secondary':6,'primary':7,'trunk':8,'motorway':9};
+    const style=f=>Object.hasOwn(fmRoadStyles,f.attrs.class)?fmRoadStyles[f.attrs.class]:fmRoadStyles.minor;
+    const order=f=>Object.hasOwn(rank,f.attrs.class)?rank[f.attrs.class]:4;
+    const batches=Array.from({length:10},()=>[]);
+    for(const r of roads) {
+      const level=order(r);
+      if(level<=1&&zoom<13||level===3&&zoom<14||level===4&&zoom<12||level===5&&zoom<10)continue;
+      batches[level].push(r);
+    }
+    const drawRoad=f=>{
+      const [color,width,casing]=style(f);
+      const w=width*fmBound(.85+(zoom-12)*.105,.47,1.6)*strokeScale;
+      ctx.beginPath();fmStroke(ctx,f,size);
+      if(casing){ctx.strokeStyle=casing;ctx.lineWidth=w+1.05*strokeScale;ctx.stroke();}
+      ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();
+    };
+    for(const batch of batches)for(const road of batch)drawRoad(road);
     ctx.restore();
+  }
+  paintOfflinePlaces(){
+    const ctx=this.ctx,maxRank=this.zoom<2.1?0:this.zoom<3.5?2:this.zoom<5.1?4:10;
+    const picks=[],limit=this.zoom<4?35:55;
+    ctx.font=(this.zoom<4?'600 12px':'640 13px')+' system-ui,sans-serif';
+    ctx.textBaseline='middle';ctx.textAlign='center';
+    for(const city of mapPlaces) {
+      if(city[3]>maxRank)break;
+      const {x,y}=this.project(city[2],city[1]);
+      if(x<25||x>this.width-25||y<33||y>this.height-20)continue;
+      const name=placeName(city,this.locale),w=Math.min(125,ctx.measureText(name).width)/2+9;
+      if(x-w<8||x+w>this.width-8||picks.some(row=>Math.abs(row[0]-x)<row[2]+w&&Math.abs(row[1]-y)<22))continue;
+      picks.push([x,y,w]);
+      ctx.fillStyle='#edf9ff';ctx.strokeStyle='#243848';ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.arc(x,y,2.7,0,Math.PI*2);ctx.stroke();ctx.fill();
+      ctx.strokeStyle='#152e40';ctx.lineWidth=3.1;ctx.lineJoin='round';
+      ctx.strokeText(name,x,y+13,125);ctx.fillText(name,x,y+13,125);
+      if(picks.length>=limit)break;
+    }
   }
   paintLabels(entries) {
     const ctx = this.ctx, labels = [], picked = [], local = this.locale.toLowerCase();
@@ -468,11 +515,13 @@ export class FlatMap {
     for (const e of entries) {
       const layers = this.cache.get(e.id);
       for (const layer of ['place', 'water_name', 'transportation_name']) {
-        if (layer === 'transportation_name' && this.zoom < 13) continue;
+        if (layer === 'transportation_name' && this.zoom < 13.8) continue;
+        if (layer === 'water_name' && this.zoom < 8) continue;
         for (const f of layers[layer] || []) {
           const label = f.attrs['name:' + requestLocale] || f.attrs.name || f.attrs['name:en'];
           if (!label || typeof label !== 'string') continue;
-          const priority = layer === 'place' ? (Number(f.attrs.rank) || 10) : (layer === 'water_name' ? 22 : 35);
+          if(layer==='transportation_name'&&this.zoom<14.5&&['path','service','track'].includes(f.attrs.class)) continue;
+          const priority = layer === 'place' ? Math.min(20,Number(f.attrs.rank) || 10) : (layer === 'water_name' ? 23 : 35);
           const pt = fmLabelAnchor(f, e);
           if (!pt || pt.x < 0 || pt.x > this.width || pt.y < 0 || pt.y > this.height) continue;
           labels.push({ ...pt, label, priority });
@@ -482,17 +531,17 @@ export class FlatMap {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (const l of labels.sort((a, b) => a.priority - b.priority).slice(0, 850)) {
       const major = l.priority < 13;
-      ctx.font = (major ? '600 13px ' : '11px ') + 'system-ui, sans-serif';
+      ctx.font = (major ? '680 13px ' : '550 11.5px ') + 'system-ui, sans-serif';
       const width = Math.min(180, ctx.measureText(l.label).width), half = width / 2 + 5;
       if (l.x - half < 4 || l.x + half > this.width - 4 || l.y < 10 || l.y > this.height - 10) continue;
       if (picked.some(a => (Math.abs(a.x - l.x) < a.half + half && Math.abs(a.y - l.y) < 18) ||
         (a.label === l.label && (a.x - l.x) ** 2 + (a.y - l.y) ** 2 < 115 ** 2))) continue;
       picked.push({ x: l.x, y: l.y, half, label: l.label });
-      ctx.lineWidth = 3.5; ctx.strokeStyle = '#151c2b';
-      ctx.fillStyle = l.priority < 22 ? '#eff3fb' : l.priority === 22 ? '#a8c6e3' : '#d9c5ac';
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fffff5';
+      ctx.fillStyle = l.priority < 22 ? '#2a3f4b' : l.priority < 35 ? '#285774' : '#4e534f';
       ctx.strokeText(l.label, l.x, l.y, width);
       ctx.fillText(l.label, l.x, l.y, width);
-      if (picked.length >= 110) break;
+      if (picked.length >= 84) break;
     }
   }
 }

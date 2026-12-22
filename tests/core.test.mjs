@@ -281,3 +281,19 @@ test('bounded vector tile reader decodes a source place and rejects truncated en
   assert.throws(()=>decodeFlatVectorTile(fixture.slice(0,-1)),/truncated/);
   assert.throws(()=>decodeFlatVectorTile(new Uint8Array(2_097_153)),/oversize/);
 });
+
+import { findPlaces, placeName } from '../site/place-finder.mjs';
+import { mapPlaces } from '../site/place-data.mjs';
+
+test('offline cities use source coordinates, support script/spelling variants and disambiguate names', () => {
+  assert.equal(mapPlaces.length,1989);
+  const wuxi=findPlaces('无锡','zh-CN')[0];
+  assert.equal(wuxi[0],'Wuxi');assert.equal(placeName(wuxi,'zh-TW'),'無錫市');
+  assert.deepEqual(wuxi.slice(1,3),[120.29804,31.58194]);
+  const suzhou=findPlaces('Suzhou');
+  assert.ok(suzhou.some(row=>row[5]==='Jiangsu')&&suzhou.some(row=>row[5]==='Anhui'));
+  assert.equal(findPlaces('París','es')[0][0],'Paris');
+  assert.equal(findPlaces('باريس','ar')[0][0],'Paris');
+  assert.deepEqual(findPlaces('q'),[]);
+  assert.deepEqual(findPlaces('qzzyx-not-a-city'),[]);
+});

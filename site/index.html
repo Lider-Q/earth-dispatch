@@ -36,7 +36,7 @@
   </div>
 </header>
 <main id="main">
-  <div class="workspace" id="atlas">
+  <div class="workspace" id="atlas" data-map-experience="globe" data-news-open="false">
     <section class="map-shell" aria-labelledby="map-title">
       <h2 id="map-title" class="sr" data-t="全球事件地图">World events</h2>
       <div class="map-window" id="map-window" data-view="globe">
@@ -47,8 +47,24 @@
         <svg dir="ltr" id="world-map" viewBox="0 0 800 550" role="group" aria-label="Interactive globe. Rotate with the arrow keys." data-aria="交互式三维地球，方向键旋转" aria-describedby="map-hint">
           <circle id="map-hit" aria-hidden="true" fill="transparent"></circle>
           <rect id="flat-hit" aria-hidden="true" fill="transparent" x="0" y="0" hidden></rect>
-          <g id="map-camera"><g id="map-markers"></g></g>
+          <g id="map-camera">
+            <g id="map-markers"></g>
+            <g id="map-place-pin" aria-hidden="true" visibility="hidden"><path d="M0 0c-1-3-11-10-11-17a11 11 0 1 1 22 0C11-10 1-3 0 0Z"/><circle cx="0" cy="-17" r="3.6"/></g>
+          </g>
         </svg>
+        <div id="place-finder" hidden>
+          <div class="place-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.7" cy="10.7" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <input id="place-search" role="combobox" aria-autocomplete="list" aria-controls="place-results" aria-expanded="false" aria-label="Find a city" data-aria="查找城市" placeholder="Find a city" data-placeholder="查找城市" type="search" dir="auto" autocomplete="off" maxlength="75">
+            <button type="button" id="place-clear" title="Clear city search" data-tip="清空城市搜索" aria-label="Clear city search" data-aria="清空城市搜索" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+          </div>
+          <div id="place-results" role="listbox" aria-label="City results" data-aria="城市结果" hidden></div>
+          <p id="place-feedback" role="status" hidden></p>
+        </div>
+        <button type="button" id="map-news-toggle" aria-controls="dispatch-drawer" aria-expanded="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v17H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 17h13a2 2 0 0 0 2-2V8h-3m-9 0h6m-6 4h6m-6 4h3"/></svg><span data-t="全球快讯">Dispatches</span>
+        </button>
+        <p id="offline-city-credit" dir="ltr" hidden><a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener noreferrer">Natural Earth</a> · <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/" target="_blank" rel="noopener noreferrer">NASA Blue Marble</a></p>
         <div class="map-stats">
           <span class="scope-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4 12h16"/></svg><span data-t="全球视野">World view</span></span>
           <span id="point-count">Mapped · 0</span>
@@ -137,10 +153,13 @@
       </div>
       <p class="map-footer" id="map-hint" data-t="拖动地球旋转，点击标记查看事件">Drag to rotate. Select a marker to see an event.</p>
     </section>
-    <section class="feed" aria-labelledby="feed-title">
+    <section class="feed" id="dispatch-drawer" aria-labelledby="feed-title">
       <header class="panel-head">
         <h2 id="feed-title"><span data-t="全球快讯">Dispatches</span> <small id="feed-count">0</small></h2>
-        <button class="sort-btn" id="sort-button" type="button" aria-pressed="false" data-t="最新优先">Newest first</button>
+        <div class="feed-head-actions">
+          <button class="sort-btn" id="sort-button" type="button" aria-pressed="false" data-t="最新优先">Newest first</button>
+          <button type="button" id="map-news-close" title="Close dispatches" data-tip="关闭快讯面板" aria-label="Close dispatches" data-aria="关闭快讯面板" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        </div>
       </header>
       <div class="filters" aria-label="Filter events" data-aria="筛选事件">
         <div class="filter-controls">

@@ -94,6 +94,7 @@ function chooseEvent(id, source) {
   if (state.lastFocus === id) atlas.reveal(state.shown.find(event => event.id === id));
   state.groups = []; render();
   if (source === 'map') {
+    atlas.showDispatches(true);
     const active = $('#event-list .current');
     const listbox = $('#event-list');
     if (active) {
@@ -102,6 +103,7 @@ function chooseEvent(id, source) {
     }
   }
   if (matchMedia('(max-width: 820px)').matches && source === 'list') {
+    atlas.showDispatches(false);
     $('#atlas').scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 }

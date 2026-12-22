@@ -64,3 +64,9 @@ reviews 的 key 是规范化 URL；采集时会删 `utm_*`、`gclid`、`fbclid`�
 - [OpenFreeMap 快速入门](https://openfreemap.org/quick_start/) 与 [服务条款](https://openfreemap.org/tos/) 允许把公共实例嵌入网站和应用，无需账号和密钥。服务不保证可用性。地图内可见署名：OpenFreeMap、© OpenMapTiles、© OpenStreetMap contributors；[OpenStreetMap 数据使用与 ODbL](https://www.openstreetmap.org/copyright)。新闻与地理底图是不同数据。
 - 默认 **不** 请求街道数据；启用后只向 `https://tiles.openfreemap.org` 请求 TileJSON 与当前视窗的 MVT 矢量瓦片（XYZ / Web Mercator，源层级最高 14）。地图可放大到视觉层级 18，但不会凭空产生更细的原始数据。仅绘制有效几何和来源地名，采用本地 Canvas 2D，不联网加载第三方 JS、字体或翻译。底图采用 EPSG:3857，有约 85° 的极区限制。比例尺为中心纬度附近估算，不用于测绘。
 - 对方看到 IP 与所请求地图范围，不发送新闻内容、账号、Cookie 或 Referrer。请求在移动停稳后发送，并行不超过 4 个，每次启用最多 112 个瓦片请求，不做预取或批量下载。内存缓存随关掉图层清除；不生成、不分发该服务的离线包。失败后保留原来的取景和事件，回退 NASA 离线卫星底图；道路/建筑覆盖取决于 OpenStreetMap。
+
+### 离线城市搜索
+
+[**Natural Earth 1:10m Populated Places 5.1.2**](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) 根据 [公开领域使用条款](https://www.naturalearthdata.com/about/terms-of-use/) 派生本索引。在 7,342 条源记录中选择 scalerank ≤ 5 或源数据 POP_MAX ≥ 275,000 的点（**1,989 个**）；仅保存源城市中心坐标、消歧用地区标签和源中现成名称。它不是全面的地址库，也不声明行政边界。页面输入整程本地处理；开启街道图后地图定位会照常请求对应视窗的瓦片，但搜索文本本身仍不发送给第三方。
+
+维护：`python -m tooling.place_index <公开数据 ZIP>` 生成 `site/place-data.mjs`，源地址及 ZIP SHA-256 记录在文件开头。没有把源 ZIP、街道数据或 Google 地图资源打包进项目。

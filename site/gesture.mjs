@@ -43,6 +43,11 @@ export function globeHandoffScale(baseRadius, cap) {
   // viewport or a software renderer can use its natural limit earlier.
   return Math.min(cap * .9, Math.max(4.7, MAP_EARTH_RADIUS / (Math.max(1,baseRadius) * 3150)));
 }
+// Only numerical noise is ignored. Input direction, not a second visible
+// scale threshold or an animation timer, determines which way to hand off.
+export const PROJECTION_EPSILON = 1e-6;
+export const projectionIn = (ground,edge) => ground < edge*(1-PROJECTION_EPSILON);
+export const projectionOut = (ground,edge) => ground >= edge*(1+PROJECTION_EPSILON);
 export function flatScaleForOrbit(radius, latitude) {
   return Math.log2(Math.max(256,2*Math.PI*radius*Math.cos(gClamp(latitude,-FLAT_MAX_LAT,FLAT_MAX_LAT)*toRad))/256);
 }

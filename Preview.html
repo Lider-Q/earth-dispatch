@@ -6,7 +6,7 @@
 <meta name="application-version" content="1.5.0">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xenctI98KGGH6HcjE3y2pHze0EczZcBo+43+0FlxRcg='; style-src 'sha256-9LvnIrr0IXXhvHnK5muVxkxr9dBWTlTF8OgsJ758CKs='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7+vWGrw3rc+LRItSjNc+PHdS/8UuXR+/7dS/sCY2gOY='; style-src 'sha256-BIRJKnaB1w5thQW7DPa+336s3ZwtfWxkT/mdvy/Ggy0='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Earth Dispatch</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJlYXJ0aCIgeDE9IjgiIHkxPSI5IiB4Mj0iMzQiIHkyPSIzOSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiNhNmViZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzNzdjZWUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KICA8Y2lyY2xlIGN4PSIyMyIgY3k9IjI0IiByPSIxNi41IiBmaWxsPSJ1cmwoI2VhcnRoKSIvPgogIDxwYXRoIGQ9Ik04IDMxIFEyMSAzMyAzOSAxNiBMNDAgMjEgUTI5IDMzIDExIDM1WiIgZmlsbD0iIzA2MTAyMSIvPgogIDxwYXRoIGQ9Ik05IDIyIEMtOSAzOSAxOSA0MCAzOCAyMSBDNDYgMTMgNDYgOSAzNyAxMSIgc3Ryb2tlPSIjZjJmYmZmIiBzdHJva2Utd2lkdGg9IjIuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzciIGN5PSIxMSIgcj0iMy4zIiBmaWxsPSIjZmZkNmFjIi8+Cjwvc3ZnPgo=" type="image/svg+xml">
 <style>:root{
@@ -453,17 +453,18 @@ option{color:#f1f6ff;background:#102138}
 .map-window[data-view=flat] :is(.map-stats,.camera-readout){background:#081425ed;border-radius:7px;padding:4px 8px;color:#d0e2fa}
 
 /* Flat mode is a map-first workspace, not a second chart in the news grid. */
-.workspace[data-map-experience=flat]{position:relative;display:block;height:calc(100svh - 75px);min-height:495px;padding:0}
-.workspace[data-map-experience=flat] .map-shell{height:100%;width:100%}
-.workspace[data-map-experience=flat] .map-window{inset:0}
-.workspace[data-map-experience=flat] :is(.map-stats,.feature){display:none}
+.workspace:is([data-map-experience=flat],[data-wide-globe]){position:relative;display:block;height:calc(100svh - 75px);min-height:495px;padding:0}
+.workspace:is([data-map-experience=flat],[data-wide-globe]) .map-shell{height:100%;width:100%}
+.workspace:is([data-map-experience=flat],[data-wide-globe]) .map-window{inset:0}
+.workspace:is([data-map-experience=flat],[data-wide-globe]) :is(.map-stats,.feature){display:none}
 .workspace[data-map-experience=flat] .camera-readout{inset:auto 16px 34px auto;padding:2px 5px;border-radius:7px;background:#f8fbf4eb;color:#253746}
-.workspace[data-map-experience=flat] .camera-readout :is(strong,#orbit-level){display:none}
+.workspace[data-wide-globe] .camera-readout{inset:auto 16px 34px auto;padding:2px 5px;border-radius:7px;background:#081425ed}
+.workspace:is([data-map-experience=flat],[data-wide-globe]) .camera-readout :is(strong,#orbit-level){display:none}
 .workspace[data-map-experience=flat] #map-scale text{fill:#253746}
 .workspace[data-map-experience=flat] #map-scale path{stroke:#253746}
 .workspace[data-map-experience=flat] .view-tools{inset:auto auto 45px 16px;max-width:min(76%,350px);gap:6px}
 [dir=rtl] .workspace[data-map-experience=flat] .view-tools{inset-inline-start:16px;inset-inline-end:auto}
-[dir=rtl] .workspace[data-map-experience=flat] .camera-readout{left:16px;right:auto}
+[dir=rtl] .workspace:is([data-map-experience=flat],[data-wide-globe]) .camera-readout{left:16px;right:auto}
 .workspace[data-map-experience=flat] .view-choice,.workspace[data-map-experience=flat] #street-toggle,.workspace[data-map-experience=flat] .zoom > button,.workspace[data-map-experience=flat] .appearance>summary{
   color:#202f41;background:#f8fbffff;border:1px solid #b1bdc6;border-radius:12px;box-shadow:0 2px 8px #12233228;backdrop-filter:none}
 .workspace[data-map-experience=flat] .view-choice button{color:#23394b;min-height:44px;font-weight:680}
@@ -516,19 +517,19 @@ option{color:#f1f6ff;background:#102138}
 #map-news-close{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid #7488ab83;background:#233c5a;color:#eaf1ff}
 #map-news-close:hover{background:#335677}
 #map-news-close svg{width:18px;height:18px}
-.workspace[data-map-experience=flat] #dispatch-drawer{display:none;position:absolute;margin:0;inset:auto 16px 35px auto;top:75px;
+.workspace:is([data-map-experience=flat],[data-wide-globe]) #dispatch-drawer{display:none;position:absolute;margin:0;inset:auto 16px 35px auto;top:75px;
   z-index:6;width:min(366px,calc(100% - 32px));height:auto;box-shadow:0 16px 40px #19304770}
-[dir=rtl] .workspace[data-map-experience=flat] #dispatch-drawer{inset-inline-end:16px;inset-inline-start:auto}
-.workspace[data-map-experience=flat][data-news-open=true] #dispatch-drawer{display:flex}
+[dir=rtl] .workspace:is([data-map-experience=flat],[data-wide-globe]) #dispatch-drawer{inset-inline-end:16px;inset-inline-start:auto}
+.workspace:is([data-map-experience=flat],[data-wide-globe])[data-news-open=true] #dispatch-drawer{display:flex}
 .workspace[data-map-experience=flat] .cluster-menu{top:76px;inset-inline-start:16px}
 @media(max-width:820px){
-  .workspace[data-map-experience=flat]{height:calc(100svh - 75px);min-height:460px}
-  .workspace[data-map-experience=flat] #dispatch-drawer{inset: auto 9px 9px;width:auto;max-height:55%;min-height:min(295px,70%);border-radius:16px}
-  [dir=rtl] .workspace[data-map-experience=flat] #dispatch-drawer{inset-inline:9px}
+  .workspace:is([data-map-experience=flat],[data-wide-globe]){height:calc(100svh - 75px);min-height:460px}
+  .workspace:is([data-map-experience=flat],[data-wide-globe]) #dispatch-drawer{inset: auto 9px 9px;width:auto;max-height:55%;min-height:min(295px,70%);border-radius:16px}
+  [dir=rtl] .workspace:is([data-map-experience=flat],[data-wide-globe]) #dispatch-drawer{inset-inline:9px}
   .workspace[data-map-experience=flat] .appearance-panel{max-height:min(330px,59vh)}
 }
 @media(max-width:670px){
-  .workspace[data-map-experience=flat]{height:calc(100svh - 104px);min-height:445px}
+  .workspace:is([data-map-experience=flat],[data-wide-globe]){height:calc(100svh - 104px);min-height:445px}
   #place-finder{width:calc(100% - 136px);inset-inline-start:9px;inset-block-start:10px}
   #map-news-toggle{max-width:116px;inset-inline-end:9px;inset-block-start:10px;padding-inline:9px}
   #place-search{font-size:.85rem}
@@ -536,9 +537,12 @@ option{color:#f1f6ff;background:#102138}
   .workspace[data-map-experience=flat] :is(.view-choice button,#street-toggle){padding-inline:8px;font-size:.76rem}
   .workspace[data-map-experience=flat] #street-status{font-size:.64rem;max-width:140px}
   .workspace[data-map-experience=flat] .zoom{right:9px;left:auto;bottom:67px}
-  .workspace[data-map-experience=flat] .camera-readout{right:9px;left:auto}
+  .workspace:is([data-map-experience=flat],[data-wide-globe]) .camera-readout{right:9px;left:auto}
+  .workspace[data-wide-globe] .zoom{right:9px;left:auto;bottom:67px;grid-template-columns:44px}
+  .workspace[data-wide-globe] .appearance-panel{inset:auto calc(100% + 8px) 0 auto}
+  [dir=rtl] .workspace[data-wide-globe] .appearance-panel{inset:auto auto 0 calc(100% + 8px)}
   /* These two widgets intentionally retain dir=ltr internally. */
-  [dir=rtl] .workspace[data-map-experience=flat] :is(.zoom,.camera-readout){left:9px;right:auto}
+  [dir=rtl] .workspace:is([data-map-experience=flat],[data-wide-globe]) :is(.zoom,.camera-readout){left:9px;right:auto}
   .workspace[data-map-experience=flat] #street-credit,#offline-city-credit{inset-inline-end:9px;font-size:.63rem}
   .workspace[data-map-experience=flat] .cluster-menu{inset-inline-start:9px;top:68px}
 }
@@ -548,27 +552,31 @@ option{color:#f1f6ff;background:#102138}
   .map-window[data-view=globe] .view-choice button{padding-inline:9px;font-size:.78rem;min-height:43px}
 }
 
-.workspace[data-map-experience=flat] #dispatch-drawer{background:#111d2df8;backdrop-filter:blur(10px)}
+.workspace:is([data-map-experience=flat],[data-wide-globe]) #dispatch-drawer{background:#111d2df8;backdrop-filter:blur(10px)}
 @media(min-width:821px){
-  .workspace[data-map-experience=flat][data-news-open=true] .zoom,
-  .workspace[data-map-experience=flat][data-news-open=true] .camera-readout{right:396px;left:auto}
-  [dir=rtl] .workspace[data-map-experience=flat][data-news-open=true] :is(.zoom,.camera-readout){left:396px;right:auto}
+  .workspace:is([data-map-experience=flat],[data-wide-globe])[data-news-open=true] .zoom,
+  .workspace:is([data-map-experience=flat],[data-wide-globe])[data-news-open=true] .camera-readout{right:396px;left:auto}
+  [dir=rtl] .workspace:is([data-map-experience=flat],[data-wide-globe])[data-news-open=true] :is(.zoom,.camera-readout){left:396px;right:auto}
 }
 @media(max-width:820px){
-  .workspace[data-map-experience=flat][data-news-open=true] :is(.zoom,.camera-readout){visibility:hidden}
+  .workspace:is([data-map-experience=flat],[data-wide-globe])[data-news-open=true] :is(.zoom,.camera-readout){visibility:hidden}
 }
 
-/* Preserve the previous globe layer during the short projection hand-off.
+/* Preserve the previous projection during the short hand-off.
    The SVG input/markers and HUD stay above both surfaces, never blocked. */
 #world-map{z-index:1;touch-action:none}
-.map-window[data-handoff=true] :is(#globe-pixels,#globe-hd):not([hidden]){
+.map-window[data-handoff-layer=globe] :is(#globe-pixels,#globe-hd):not([hidden]),
+.map-window[data-handoff-layer=flat] #flat-pixels[hidden]{
   display:block;z-index:1;inset:auto;left:var(--handoff-x);top:var(--handoff-y);
   width:var(--handoff-width);height:var(--handoff-height);pointer-events:none
 }
 #map-handoff-status{position:absolute;z-index:4;inset-block-start:82px;left:50%;transform:translateX(-50%);pointer-events:none;
   width:max-content;max-width:min(75%,335px);text-align:center;background:#102238eb;color:#f1f7ff;
   border:1px solid #879eb760;border-radius:11px;padding:7px 11px;font-size:.77rem;line-height:1.4;box-shadow:0 4px 14px #0d1b3335}
-@media(prefers-reduced-motion:reduce){.map-window[data-view=flat][data-handoff=true] :is(#globe-pixels,#globe-hd){display:none}}
+@media(prefers-reduced-motion:reduce){
+  .map-window[data-view=flat][data-handoff=true] :is(#globe-pixels,#globe-hd),
+  .map-window[data-view=globe][data-handoff=true] #flat-pixels[hidden]{display:none}
+}
 </style>
 </head>
 <body>
@@ -896,6 +904,7 @@ const interfaceText = {
   "城市结果": ["City results", "城市结果", "城市搜尋結果", "Ciudades encontradas", "Villes trouvées", "Gefundene Städte", "Cidades encontradas", "نتائج المدن", "都市の検索結果", "도시 검색 결과", "शहर के नतीजे"],
   "关闭快讯面板": ["Close dispatches", "关闭快讯面板", "關閉快訊面板", "Cerrar noticias", "Fermer les actualités", "Meldungen schließen", "Fechar notícias", "أغلق الأخبار", "ニュース一覧を閉じる", "뉴스 목록 닫기", "ख़बरें बंद करें"],
   "未找到离线城市": ["No matching city in the offline list. Try a nearby city or another spelling.", "离线城市列表里没有匹配结果，试试附近的大城市或其他拼法。", "離線城市清單找不到相符結果，試試附近的大城市或其他拼法。", "No hay coincidencias sin conexión. Prueba otra ciudad cercana u otra grafía.", "Aucune ville en mode hors ligne. Essayez une ville voisine ou une autre orthographe.", "Keine passende Stadt in der Offline-Liste. Probiere eine Nachbarstadt oder andere Schreibweise.", "Nenhuma cidade na lista offline. Tente uma cidade próxima ou outra grafia.", "لم نجد مدينة مطابقة في القائمة بلا اتصال. جرّب مدينة قريبة أو كتابة مختلفة.", "オフラインの都市一覧に見つかりません。近くの都市や別の表記をお試しください。", "오프라인 목록에 도시가 없어요. 가까운 도시나 다른 철자로 검색해 보세요.", "ऑफ़लाइन सूची में मिलान नहीं मिला। पास का शहर या दूसरी वर्तनी आज़माएँ।"],
+  "远距离自动切回三维地球": ["Zoomed out to the 3D globe.", "拉远后自动回到三维地球。", "拉遠後自動回到三維地球。", "Globo 3D al alejar la vista.", "Retour au globe 3D en dézoomant.", "Beim Herauszoomen zurück zum 3D-Globus.", "Voltou ao globo 3D ao afastar.", "عادت الكرة الأرضية ثلاثية الأبعاد عند التصغير.", "縮小して3D地球儀に戻りました。", "축소하여 3D 지구본으로 돌아왔어요.", "ज़ूम आउट करने पर 3D ग्लोब लौट आया।"],
   "近距离自动切换到二维地图": ["Switched to 2D for a closer view.", "已切到二维地图，继续缩放即可。", "已切換為平面地圖，可繼續縮放。", "Vista 2D para acercarte más.", "Passage en 2D pour voir de plus près.", "Für eine nähere Ansicht zu 2D gewechselt.", "Mudamos para 2D para ver mais de perto.", "تم التبديل إلى الخريطة ثنائية الأبعاد لرؤية أقرب.", "近くを見るため平面地図に切り替えました。", "더 가까이 볼 수 있도록 2D 지도로 전환했어요.", "करीब से देखने के लिए 2D मानचित्र पर चले गए।"],
   "滚轮拉近自动进入二维地图": ["Drag to rotate. Keep zooming to continue in 2D.", "拖动旋转，继续放大会自动进入二维地图。", "拖曳旋轉，繼續放大會自動進入平面地圖。", "Arrastra para girar. Sigue acercando para pasar a 2D.", "Faites glisser pour tourner. Zoomez encore pour passer en 2D.", "Zum Drehen ziehen. Beim weiteren Zoomen wechselt die Ansicht zu 2D.", "Arraste para girar. Continue ampliando para passar à vista 2D.", "اسحب للتدوير. واصل التكبير للانتقال إلى عرض ثنائي الأبعاد.", "ドラッグで回転。さらに拡大すると平面地図に切り替わります。", "끌어서 회전하고 계속 확대하면 2D 지도로 전환돼요.", "घुमाने के लिए खींचें। 2D में जाने के लिए ज़ूम करते रहें।"],
 };
@@ -4345,6 +4354,11 @@ function globeHandoffScale(baseRadius, cap) {
   // viewport or a software renderer can use its natural limit earlier.
   return Math.min(cap * .9, Math.max(4.7, MAP_EARTH_RADIUS / (Math.max(1,baseRadius) * 3150)));
 }
+// Only numerical noise is ignored. Input direction, not a second visible
+// scale threshold or an animation timer, determines which way to hand off.
+const PROJECTION_EPSILON = 1e-6;
+const projectionIn = (ground,edge) => ground < edge*(1-PROJECTION_EPSILON);
+const projectionOut = (ground,edge) => ground >= edge*(1+PROJECTION_EPSILON);
 function flatScaleForOrbit(radius, latitude) {
   return Math.log2(Math.max(256,2*Math.PI*radius*Math.cos(gClamp(latitude,-FLAT_MAX_LAT,FLAT_MAX_LAT)*toRad))/256);
 }
@@ -4378,6 +4392,8 @@ const flatWorldSize = (zoom) => 256 * 2 ** zoom;
 const MAP_EARTH_RADIUS = 6378137;
 const MAP_SCALE_PIXELS = 100;
 const STREET_SCALE_METERS = 100_000;
+// The shared edge of the 100 km band: a 200 km label just fits again.
+const STREET_SCALE_EDGE_MPP = 2 * STREET_SCALE_METERS / MAP_SCALE_PIXELS;
 const streetPreviewSpan = 425_000;
 function flatMetersPerPixel(zoom, latitude) {
   return 2*Math.PI*MAP_EARTH_RADIUS * Math.cos(fmBound(latitude,-FLAT_MAX_LAT,FLAT_MAX_LAT)*Math.PI/180) / flatWorldSize(zoom);
@@ -5150,7 +5166,7 @@ class AtlasMap {
     this.hit = document.querySelector('#map-hit');
     this.flatHit = document.querySelector('#flat-hit');
     this.mode = 'globe';
-    this.handoffLocked=false;
+    this.handoffLocked=false;this.projectionRelay=null;this.returnGate=null;this.wideGlobe=false;
     this.handoffStatus=document.querySelector('#map-handoff-status');
     this.window = document.querySelector('#map-window');
     this.stage = document.querySelector('#atlas');
@@ -5162,7 +5178,7 @@ class AtlasMap {
     this.placeFinder = new PlaceFinder(row => this.focusCity(row), () => {this.activePlace=null; this.paint();});
     this.news.addEventListener('click',()=>this.showDispatches(this.stage.getAttribute('data-news-open')!=='true',true));
     this.newsClose.addEventListener('click',()=>this.showDispatches(false,true));
-    this.newsPanel.addEventListener('keydown',e=>{if(e.key==='Escape'&&this.mode==='flat'){
+    this.newsPanel.addEventListener('keydown',e=>{if(e.key==='Escape'&&(this.mode==='flat'||this.wideGlobe)){
       e.preventDefault();this.showDispatches(false,true);
     }});
     document.querySelector('.skip').addEventListener('click',()=>this.showDispatches(true));
@@ -5182,13 +5198,18 @@ class AtlasMap {
         this.labelMap();
       }
     });
-    this.switchFlat.addEventListener('click', () => this.switchView('flat'));
+    this.switchFlat.addEventListener('click', () => {
+      // A deliberate 2D choice pins this projection, even if already selected.
+      this.projectionRelay=null;
+      this.window.removeAttribute('data-automatic-handoff');
+      this.switchView('flat');
+    });
     this.streetToggle.addEventListener('click', () => this.setStreetOnline(!this.ensureFlat().online,true));
     globalThis.addEventListener?.('online',()=>this.flat?.networkChanged(true));
     globalThis.addEventListener?.('offline',()=>this.flat?.networkChanged(false));
     this.orbits = document.querySelector('#orbits');
     this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'), document.querySelector('#globe-hd'), () => {
-      if (this.mode === 'globe' && !this.pixels?.gpu && this.scale > 3.2) { this.syncUltra(); this.zoom(3.2); }
+      if (this.mode === 'globe' && !this.pixels?.gpu && !this.returnGate && this.scale > 3.2) { this.syncUltra(); this.zoom(3.2); }
       else this.paint();
     });
     this.spin = document.querySelector('#spin-toggle');
@@ -5237,7 +5258,7 @@ class AtlasMap {
     this.onPoint = onPoint; this.onGroup = onGroup;
     this.svg.setAttribute('tabindex', '0');
     document.querySelector('#zoom-in').addEventListener('click', () => this.zoom(this.scale * (this.mode === 'flat' ? 2 : 1.45), undefined, false, undefined, true));
-    document.querySelector('#zoom-out').addEventListener('click', () => this.zoom(this.scale / (this.mode === 'flat' ? 2 : 1.45)));
+    document.querySelector('#zoom-out').addEventListener('click', () => this.zoom(this.scale / (this.mode === 'flat' ? 2 : 1.45),undefined,false,undefined,true));
     document.querySelector('#zoom-reset').addEventListener('click', () => this.reset());
 
     this.reduced.addEventListener?.('change', e => this.setSpin(!e.matches));
@@ -5249,7 +5270,7 @@ class AtlasMap {
     this.svg.addEventListener('dblclick',e=>{
       if(this.mode!=='flat'||e.target.closest?.('.marker')||performance.now()-(this.lastTouchZoom??-1000)<450)return;
       e.preventDefault();
-      this.zoom(this.scale*(e.shiftKey ? .5 : 2),this.local(e));
+      this.zoom(this.scale*(e.shiftKey ? .5 : 2),this.local(e),false,undefined,true);
     });
     this.svg.addEventListener('lostpointercapture', e => this.stop(e));
     // Ignore the synthetic click after a drag or a two-finger pinch.
@@ -5269,7 +5290,7 @@ class AtlasMap {
         }
         this.paint();
       } else if (e.key === '+' || e.key === '-') {
-        e.preventDefault(); const gain=this.mode === 'flat' ? 2 : 1.45; this.zoom(this.scale * (e.key === '+' ? gain : 1 / gain),undefined,false,undefined,e.key==='+');
+        e.preventDefault(); const gain=this.mode === 'flat' ? 2 : 1.45; this.zoom(this.scale * (e.key === '+' ? gain : 1 / gain),undefined,false,undefined,true);
       } else if (e.key === 'Home') { e.preventDefault(); this.reset(); }
     });
     if (typeof ResizeObserver !== 'undefined') {
@@ -5337,7 +5358,7 @@ class AtlasMap {
     this.streetToggle.setAttribute('aria-pressed',String(flat.online));
   }
   focusOffline(lon,lat) {
-    this.handoffLocked=true;
+    this.handoffLocked=true;this.returnGate=null;
     if(this.mode !== 'globe') this.switchView('globe');
     this.onlineDetails.checked=false;this.pixels.gpu?.ultra.enable(false);
     this.syncUltra();this.setSpin(false);this.pan=null;this.lon=lon;this.lat=lat;this.scale=ULTRA_MAX;
@@ -5389,15 +5410,18 @@ class AtlasMap {
   clearHandoff() {
     this.handoffAnimations?.forEach(a=>a.cancel());this.handoffAnimations=null;
     this.window.removeAttribute('data-handoff');
+    this.window.removeAttribute('data-handoff-layer');
   }
-  fadeProjection(fromRect,newRect) {
-    const layers=[this.pixels.canvas,this.pixels.gpu?.canvas].filter(el=>el&&!el.hidden&&el.animate);
+  fadeProjection(fromRect,newRect,fromView='globe') {
+    const layers=(fromView==='flat'?[this.flatCanvas]:[this.pixels.canvas,this.pixels.gpu?.canvas])
+      .filter(el=>el&&(fromView==='flat'||!el.hidden)&&el.animate);
     if(this.reduced.matches||!layers.length||!this.window.style||!fromRect||!newRect)return;
     this.window.style.setProperty('--handoff-x',(fromRect.left-newRect.left)+'px');
     this.window.style.setProperty('--handoff-y',(fromRect.top-newRect.top)+'px');
     this.window.style.setProperty('--handoff-width',fromRect.width+'px');
     this.window.style.setProperty('--handoff-height',fromRect.height+'px');
     this.window.setAttribute('data-handoff','true');
+    this.window.setAttribute('data-handoff-layer',fromView);
     const animations=layers.map(layer=>layer.animate([{opacity:1},{opacity:0}],{duration:150,easing:'ease-out',fill:'forwards'}));
     this.handoffAnimations=animations;
     void Promise.allSettled(animations.map(a=>a.finished)).then(()=>{
@@ -5417,7 +5441,11 @@ class AtlasMap {
     ]):null;
     this.setSpin(false);this.pan=null;this.stopGlide();
     if(!touch){this.contacts.clear();this.pointer=null;this.pinch=null;this.svg.classList.remove('dragging');}
+    const reverse=mode==='globe'&&Boolean(seam);
     this.handoffStatus.hidden=!seam;
+    this.wideGlobe=reverse;
+    this.returnGate=reverse?{edge:seam.edge}:null;
+    this.projectionRelay=mode==='flat'&&seam?{edge:seam.edge,streetReached:false}:null;
     let restoreMapZoom=null;
     if(mode === 'flat') {
       if(this.flatReturn && Math.abs(this.scale-this.flatReturn.bridge)<1e-6) restoreMapZoom=this.flatReturn.zoom;
@@ -5430,13 +5458,15 @@ class AtlasMap {
       const flatZoom=this.flat?.zoom;
       this.flat?.setSuspended(true);
       this.scale=bound(this.scale,1,this.globeCap(false));
-      this.flatReturn=Number.isFinite(flatZoom)?{zoom:flatZoom,bridge:this.scale}:null;
+      this.flatReturn=!reverse&&Number.isFinite(flatZoom)?{zoom:flatZoom,bridge:this.scale}:null;
     }
     this.mode=mode;
     const planar=mode==='flat';
     this.window.setAttribute('data-view',mode);
     this.stage.setAttribute('data-map-experience',mode);
-    this.news.hidden=!planar;this.newsClose.hidden=!planar;
+    if(reverse)this.stage.setAttribute('data-wide-globe','');
+    else this.stage.removeAttribute('data-wide-globe');
+    this.news.hidden=!planar&&!reverse;this.newsClose.hidden=!planar&&!reverse;
     this.showDispatches(false);
     this.placeFinder.setVisible(planar);
     this.switchGlobe.setAttribute('aria-pressed',String(!planar));
@@ -5444,7 +5474,7 @@ class AtlasMap {
     this.flatCanvas.hidden=!planar;
     this.scaleRule.hidden=false;
     if(planar) {if(!touch)this.hit.setAttribute('hidden','');this.flatHit.removeAttribute('hidden');}
-    else {this.hit.removeAttribute('hidden');this.flatHit.setAttribute('hidden','');}
+    else {this.hit.removeAttribute('hidden');if(!touch)this.flatHit.setAttribute('hidden','');}
     // Coalesce the CSS stage resize with the renderer hand-off rather than
     // presenting one frame at the old stage dimensions and one at the new.
     const rect=this.svg.getBoundingClientRect?.();
@@ -5462,19 +5492,32 @@ class AtlasMap {
           this.width,this.height,seam.radius,this.flatStart(),FLAT_MAX_ZOOM)));
         this.fadeProjection(seam.from,rect);
         this.window.setAttribute('data-automatic-handoff','true');
-        this.handoffStatus.textContent=t('近距离自动切换到二维地图');
-        clearTimeout(this.handoffNotice);
-        this.handoffNotice=setTimeout(()=>{this.handoffStatus.hidden=true;},2200);
+        this.announceProjection('近距离自动切换到二维地图');
       } else this.window.removeAttribute('data-automatic-handoff');
       this.flat.setSuspended(false);
       this.streetToggle.setAttribute('aria-pressed',String(this.flat.online));
     }
-    if(!planar)this.window.removeAttribute('data-automatic-handoff');
+    if(!planar) {
+      this.window.removeAttribute('data-automatic-handoff');
+      if(reverse&&rect) {
+        this.scale=Math.max(1,MAP_EARTH_RADIUS/(seam.ground*this.geometry(1)[2]));
+        const x=(seam.x-rect.left)*this.width/rect.width,y=(seam.y-rect.top)*this.height/rect.height;
+        [this.lon,this.lat]=placeOrbitAnchor(seam.geo,x,y,this.geometry(),this.lat);
+        this.handoffLocked=false;
+        this.fadeProjection(seam.from,rect,'flat');
+        this.announceProjection('远距离自动切回三维地球');
+      }
+    }
     this.labelMap();
     this.drawPoints();
   }
+  announceProjection(key) {
+    this.handoffStatus.textContent=t(key);
+    clearTimeout(this.handoffNotice);
+    this.handoffNotice=setTimeout(()=>{this.handoffStatus.hidden=true;},2000);
+  }
   showDispatches(open,focus=false) {
-    if(this.mode!=='flat') return;
+    if(this.mode!=='flat'&&!this.wideGlobe) return;
     this.stage.setAttribute('data-news-open',String(open));
     this.news.setAttribute('aria-expanded',String(open));
     if(focus) (open?this.newsClose:this.news).focus({preventScroll:true});
@@ -5633,7 +5676,7 @@ class AtlasMap {
       const [px, py, distance] = this.touchPair(), [qx, qy, before] = this.pinch;
       if(this.mode==='flat') {
         this.takeFlatView(this.flat.panBy(px-qx,py-qy));
-        this.zoom(this.scale * distance / before,[px,py]);
+        this.zoom(this.scale * distance / before,[px,py],false,undefined,true);
       } else {
         const geo=screenToOrbit(qx,qy,this.geometry(),this.lon,this.lat);
         this.zoom(this.scale * distance / before, [px,py], false, geo, true);
@@ -5670,7 +5713,7 @@ class AtlasMap {
     const now=performance.now();
     this.pointer=null;
     this.svg.classList.remove('dragging');
-    if(this.mode==='flat')this.hit.setAttribute('hidden','');
+    if(this.mode==='flat')this.hit.setAttribute('hidden','');else this.flatHit.setAttribute('hidden','');
     if(this.mode==='flat'&&previous&&e.type==='pointerup') {
       if(e.pointerType==='touch'&&previous.canTap&&!this.ignoreClick&&now-previous.t<350) {
         const {x,y}=previous;
@@ -5714,33 +5757,52 @@ class AtlasMap {
   }
   zoom(scale, anchor, wheel=false, observed, gesture=false) {
     this.stopGlide();
-    if(this.mode==='flat'&&this.handoffAnimations)this.clearHandoff();
-    const maximum=this.mode==='flat' ? 2**(FLAT_MAX_ZOOM-this.flatStart()) : this.globeCap();
-    const before = this.scale, next=bound(scale,1,maximum);
+    if(this.handoffAnimations)this.clearHandoff();
+    const baseRadius=this.geometry(1)[2],cap=this.mode==='globe'?this.globeCap():0;
+    const edge=this.returnGate?.edge;
+    // Retain visual magnification when this handoff on a small display occurs
+    // above its ordinary rendering limit. No extra imagery is fetched.
+    const gateScale=edge?MAP_EARTH_RADIUS/(edge*baseRadius):0;
+    const maximum=this.mode==='flat'?2**(FLAT_MAX_ZOOM-this.flatStart()):Math.max(cap,gateScale*1.00001);
+    const before=this.scale,next=bound(scale,1,maximum);
     if(wheel) this.wheeling=true;
     this.pan=null;
     if(this.auto) this.setSpin(false);
-    if(this.mode==='flat') this.takeFlatView(this.flat.zoomAt(this.flatStart()+Math.log2(next),...(anchor ?? [])));
-    else {
+    if(this.mode==='flat') {
+      const focus=anchor??[this.width/2,this.height/2], start=this.flat.unproject(...focus);
+      const oldGround=flatMetersPerPixel(this.flat.zoom,this.lat), relay=this.projectionRelay;
+      this.takeFlatView(this.flat.zoomAt(this.flatStart()+Math.log2(next),...focus));
+      const ground=flatMetersPerPixel(this.flat.zoom,this.lat);
+      if(relay) {
+        if(this.flat.online&&(projectionIn(oldGround,STREET_SCALE_EDGE_MPP)||projectionIn(ground,STREET_SCALE_EDGE_MPP)))relay.streetReached=true;
+        const boundary=this.flat.online&&relay.streetReached?STREET_SCALE_EDGE_MPP:relay.edge;
+        if((wheel||gesture)&&next<before&&projectionOut(ground,boundary)&&this.pixels.decoded) {
+          const from=this.svg.getBoundingClientRect();
+          this.switchView('globe',{geo:[start.lon,start.lat],from,ground,edge:boundary,
+            x:from.left+focus[0]*from.width/this.width,y:from.top+focus[1]*from.height/this.height});
+          if(wheel)this.endWheel();
+          return;
+        }
+      }
+    } else {
       const oldGeometry=this.geometry();
       const focus=anchor??oldGeometry.slice(0,2);
       const geo=observed??screenToOrbit(...focus,oldGeometry,this.lon,this.lat);
-      const threshold=globeHandoffScale(this.geometry(1)[2],Math.min(maximum,DETAIL_MAX_ZOOM));
+      const threshold=edge?gateScale:globeHandoffScale(baseRadius,Math.min(cap,DETAIL_MAX_ZOOM));
+      const candidateBase=edge?Math.min(scale,gateScale*2):next;
+      const ground=MAP_EARTH_RADIUS/(baseRadius*Math.max(1,candidateBase));
       if(next<before&&next<threshold*.78)this.handoffLocked=false;
       // Raw user zoom builds a single camera hand-off. Housekeeping, features
       // and explicit 110× commands never trigger a projection change.
-      if((wheel||gesture)&&next>before&&!this.handoffLocked&&next>=threshold&&geo&&
+      if((wheel||gesture)&&(edge?scale>before:next>before)&&!this.handoffLocked&&(edge?projectionIn(ground,edge):next>=threshold)&&geo&&
          Math.abs(geo[1])<FLAT_MAX_LAT-.35&&this.pixels.decoded) {
         const from=this.svg.getBoundingClientRect();
         this.switchView('flat',{
-          geo,from,radius:this.geometry(next)[2],
+          geo,from,radius:baseRadius*candidateBase,edge:edge??MAP_EARTH_RADIUS/(baseRadius*threshold),
           x:from.left+focus[0]*from.width/this.width,
           y:from.top+focus[1]*from.height/this.height,
         });
-        if(wheel) {
-          clearTimeout(this.wheelEnd);
-          this.wheelEnd=setTimeout(()=>{this.wheeling=false;this.paint();},120);
-        }
+        if(wheel)this.endWheel();
         return;
       }
       this.scale=next;
@@ -5749,14 +5811,15 @@ class AtlasMap {
     const clusterBand=this.markerBand();
     const changed=clusterBand!==this.clusterBand;
     this.clusterBand=clusterBand;
-    if(wheel) {
-      clearTimeout(this.wheelEnd);
-      this.wheelEnd=setTimeout(() => { this.wheeling=false;this.paint(); },120);
-    }
+    if(wheel)this.endWheel();
     this.queuePaint(changed);
   }
+  endWheel() {
+    clearTimeout(this.wheelEnd);
+    this.wheelEnd=setTimeout(() => { this.wheeling=false;this.paint(); },120);
+  }
   reset() {
-    this.handoffLocked=false;
+    this.handoffLocked=false;this.returnGate=null;this.projectionRelay=null;
     this.stopGlide();this.activePlace=null;this.placeFinder.clearPosition();
     this.pan = null;
     this.scale = 1; [this.lon, this.lat] = START;

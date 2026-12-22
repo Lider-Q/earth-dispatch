@@ -12,6 +12,8 @@ export const flatWorldSize = (zoom) => 256 * 2 ** zoom;
 export const MAP_EARTH_RADIUS = 6378137;
 export const MAP_SCALE_PIXELS = 100;
 export const STREET_SCALE_METERS = 100_000;
+// The shared edge of the 100 km band: a 200 km label just fits again.
+export const STREET_SCALE_EDGE_MPP = 2 * STREET_SCALE_METERS / MAP_SCALE_PIXELS;
 const streetPreviewSpan = 425_000;
 export function flatMetersPerPixel(zoom, latitude) {
   return 2*Math.PI*MAP_EARTH_RADIUS * Math.cos(fmBound(latitude,-FLAT_MAX_LAT,FLAT_MAX_LAT)*Math.PI/180) / flatWorldSize(zoom);

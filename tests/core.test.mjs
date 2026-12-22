@@ -322,7 +322,7 @@ test('early street rendering stays within the visible shortlist and suspension s
   assert.equal(map.cache.has('10/20/30'),true);
 });
 
-import { flatScaleForOrbit, globeHandoffScale, placeFlatAnchor, placeFlatHandoff } from '../site/gesture.mjs';
+import { flatScaleForOrbit, globeHandoffScale, placeFlatAnchor, placeFlatHandoff, projectionIn, projectionOut } from '../site/gesture.mjs';
 
 test('automatic globe handoff follows ground scale and accommodates narrow or software-limited views', () => {
   assert.ok(globeHandoffScale(325,11)>6 && globeHandoffScale(325,11)<6.5);
@@ -352,7 +352,7 @@ test('flat offline detail uses the existing wrapped NASA tiles only inside the v
   assert.ok(entries.every(tile=>tile.top>=0&&tile.bottom<=650&&tile.x0>=0&&tile.x1<=960));
 });
 
-import { flatMetersPerPixel, mapScaleMeters, streetScaleBlend } from '../site/flat-map.mjs';
+import { flatMetersPerPixel, mapScaleMeters, STREET_SCALE_EDGE_MPP, streetScaleBlend } from '../site/flat-map.mjs';
 
 test('street handoff follows the first 100 km scale-bar label, not a fixed zoom or height', () => {
   for (const lat of [0,31.57,68,83,-45]) {
@@ -420,4 +420,16 @@ test('cold street preview starts a single bounded batch of four actual visible t
   map.active.clear();
   map.requests(wanted.slice(4));
   assert.equal(started.length,4);
+});
+
+test('the street boundary is shared in both directions, apart from negligible noise', () => {
+  const edge=STREET_SCALE_EDGE_MPP;
+  assert.equal(mapScaleMeters(edge*.999),100000);
+  assert.equal(mapScaleMeters(edge*1.001),200000);
+  assert.equal(streetScaleBlend(edge*.999),1);
+  for (const scale of [edge,edge*(1-1e-7),edge*(1+1e-7)]) {
+    assert.ok(!projectionOut(scale,edge)&&!projectionIn(scale,edge));
+  }
+  assert.ok(projectionOut(edge*1.00002,edge)&&!projectionIn(edge*1.00002,edge));
+  assert.ok(projectionIn(edge*.99998,edge)&&!projectionOut(edge*.99998,edge));
 });

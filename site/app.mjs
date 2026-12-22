@@ -8,10 +8,11 @@ const $ = selector => document.querySelector(selector);
 const FILES = { demo: 'demo.json', sample: 'sample.json', live: 'live.json' };
 const query = new URLSearchParams(location.search);
 const wantedMode = query.get('mode');
+const staticSnapshots = globalThis.__EARTH_OFFLINE_BUNDLE__ || document.querySelector('html').getAttribute('data-static-snapshots')==='true';
 const wantedRange = query.get('range');
 const preferredRange = ['0', '1', '24', '168'].includes(wantedRange) ? Number(wantedRange) : null;
 const state = {
-  mode: Object.hasOwn(FILES, wantedMode) && !(globalThis.__EARTH_OFFLINE_BUNDLE__ && wantedMode === 'live') ? wantedMode : 'demo',
+  mode: Object.hasOwn(FILES, wantedMode) && !(staticSnapshots && wantedMode === 'live') ? wantedMode : 'demo',
   data: null, dataMode: null, selected: query.get('event'), category: 'all', range: preferredRange ?? (wantedMode === 'sample' ? 0 : 24),
   search: '', oldest: false, error: '', seq: 0, pending: false, groups: [], limit: 125, shown: [],
 };
@@ -27,6 +28,7 @@ const regions = installRegionActions(document,atlas);
 const selectMode = $('#mode-select');
 selectMode.value = state.mode;
 atlas.renderLand().catch(() => {
+  atlas.terrainFailed();
   const hint = $('#map-hint'); hint.classList.add('unavailable');
   hint.setAttribute('data-t', '底图读取失败；仍可用事件列表。');
   hint.textContent = t('底图读取失败；仍可用事件列表。');

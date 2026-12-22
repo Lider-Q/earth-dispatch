@@ -17,7 +17,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from .dispatch import ROOT
 
-NAME = "earth-dispatch-v1.4.0"
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+NAME = "earth-dispatch-v" + VERSION
 
 
 def command(*parts, cwd=ROOT):

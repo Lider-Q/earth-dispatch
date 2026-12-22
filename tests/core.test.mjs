@@ -297,3 +297,27 @@ test('offline cities use source coordinates, support script/spelling variants an
   assert.deepEqual(findPlaces('q'),[]);
   assert.deepEqual(findPlaces('qzzyx-not-a-city'),[]);
 });
+
+test('early street rendering stays within the visible shortlist and suspension stops work', () => {
+  const fields=new Map();
+  const canvas={setAttribute:(key,value)=>fields.set(key,value)};
+  const map=new FlatMap(canvas);
+  map.online=true;
+  map.tileJSON='https://tiles.openfreemap.org/planet/fixture/{z}/{x}/{y}.pbf';
+  map.cache.set('10/20/30',[]);
+  map.stationaryAt=performance.now()+1000;
+  const got=[];
+  map.request=(id,url,early)=>{got.push({id,url,early});map.earlyActive.add(id);};
+  map.wake=()=>{};
+  const tiles=[{id:'10/20/30'},{id:'10/20/31'},{id:'10/20/32'}];
+  map.requests(tiles);
+  assert.deepEqual(got,[{id:'10/20/31',url:'https://tiles.openfreemap.org/planet/fixture/10/20/31.pbf',early:true}]);
+  assert.equal(fields.get('data-street-wanted'),'10/20/30 10/20/31 10/20/32');
+  map.requests(tiles);
+  assert.equal(got.length,1);
+  map.earlyActive.clear();map.stationaryAt=0;map.requests(tiles);
+  assert.deepEqual(got.slice(1).map(r=>[r.id,r.early]),[['10/20/31',false],['10/20/32',false]]);
+  map.setSuspended(true);map.requests(tiles);
+  assert.equal(got.length,3);
+  assert.equal(map.cache.has('10/20/30'),true);
+});

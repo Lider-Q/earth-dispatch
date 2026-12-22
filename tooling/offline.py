@@ -22,6 +22,9 @@ def safe_json(value):
 
 def build():
     html = (SITE / "index.html").read_text(encoding="utf-8")
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    if f'<meta name="application-version" content="{version}">' not in html:
+        raise ValueError("HTML does not match the release version")
     style = (SITE / "style.css").read_text(encoding="utf-8")
     assets = {
         path.stem: json.loads(path.read_text(encoding="utf-8"))
@@ -53,6 +56,8 @@ def build():
         raise ValueError("Expected the full set of 200 detail tiles")
     tiles = "".join(f'<template id="detail-tile-{int(path.stem)}">{b64encode(path.read_bytes()).decode("ascii")}</template>\n'
                     for path in tile_files)
+    mercator = (SITE / "assets" / "flat-blue-marble.webp").read_bytes()
+    flat = f'<template id="flat-texture">{b64encode(mercator).decode("ascii")}</template>\n'
     # Inert DOM until a camera needs a specific tile; no script/base64 parse at boot.
     regional = (SITE / "assets" / "regional" / "wuxi-s2-2016.jpg").read_bytes()
     local_pack = f'<template id="regional-wuxi">{b64encode(regional).decode("ascii")}</template>\n'
@@ -60,7 +65,7 @@ def build():
     # Escape HTML delimiters; imported metadata is never interpreted as markup.
     example_pack = example_pack.replace("&", "&amp;").replace("<", "&lt;")
     demo = f'<template id="regional-example-pack">{example_pack}</template>\n'
-    html = html.replace("</body>", tiles + local_pack + demo + "</body>", 1)
+    html = html.replace("</body>", flat + tiles + local_pack + demo + "</body>", 1)
     return html
 
 

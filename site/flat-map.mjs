@@ -25,6 +25,8 @@ const fmLayers = Object.freeze({
 const fmMaxBytes = 2 * 1024 * 1024;
 const fmCacheLimit = 56;
 const fmActiveLimit = 4;
+const fmEarlyLimit = 18;
+const fmMinMotionGap = 160;
 const fmText = new TextDecoder();
 
 class FmPbf {
@@ -197,6 +199,8 @@ export class FlatMap {
     this.failed = new Map(); this.epoch = 0; this.tries = 0; this.consecutive = 0;
     this.tileJSON = null; this.tileLevel = 14; this.timer = 0; this.nextTick = Infinity;
     this.open = false; this.stationaryAt = 0; this.retryAfter = 0;
+    this.suspended=false;this.earlyTries=0;this.earlyNext=0;this.earlyActive=new Set();
+    this.earlyReady=new Set();this.firstEarlyVisible=0;this.textureToken=0;
   }
   resize(width, height, pixelRatio = 1) {
     const w = Math.max(1, width), h = Math.max(1, height);
@@ -212,19 +216,29 @@ export class FlatMap {
     const actualW = image.naturalWidth || image.width, actualH = image.naturalHeight || image.height;
     if (!(actualW && actualH)) return;
     this.source = image;
-    const texture = this.canvas.ownerDocument.createElement('canvas');
-    texture.width = Math.min(4096, actualW); texture.height = Math.min(4096, actualW);
-    const reproject = texture.getContext('2d', { alpha: false });
-    reproject.imageSmoothingEnabled = true;
-    // Row strips cap one-time projection overhead; RGB stays true to the NASA texture.
-    for (let y = 0; y < texture.height; y += 2) {
-      const y2 = Math.min(y + 2, texture.height);
-      const north = flatGeographic(0, y / texture.height).lat;
-      const south = flatGeographic(0, y2 / texture.height).lat;
-      const sy = (90 - north) * actualH / 180;
-      reproject.drawImage(image, 0, sy, actualW, (north - south) * actualH / 180, 0, y, texture.width, y2 - y);
-    }
-    this.texture = texture; this.draw();
+    this.warm();
+  }
+  warm() {
+    if(!this.ctx||this.warmed)return;
+    this.warmed=true;
+    const token=++this.textureToken;
+    // Decode in parallel at low priority with the globe's required JPEG.
+    // There is no high-resolution reprojection/upload on the switch path.
+    void (async()=>{
+      try {
+        const flat=new Image();flat.decoding='async';flat.fetchPriority='low';
+        const packed=document.getElementById('flat-texture');
+        flat.src=packed?'data:image/webp;base64,'+packed.content.textContent.trim():'./assets/flat-blue-marble.webp';
+        await flat.decode();
+        if(token!==this.textureToken||flat.width!==2048||flat.height!==2048)return;
+        this.texture=flat;
+        this.canvas.setAttribute('data-flat-overview','ready');
+        if(!this.suspended)this.draw();
+      } catch { /* The original NASA image remains an independent fallback. */ }
+    })();
+  }
+  sourceY(y, sourceHeight) {
+    return (.5-Math.atan(Math.sinh((.5-fmBound(y,0,1))*2*Math.PI))/Math.PI)*sourceHeight;
   }
   setLocale(locale) { this.locale = locale || 'en'; }
   setView({lat = this.lat, lon = this.lon, zoom = this.zoom}) {
@@ -262,9 +276,9 @@ export class FlatMap {
     if (online === this.online) return;
     this.online = online;
     this.epoch++;
-    for (const control of this.active.values()) control.abort();
-    this.active.clear(); this.cache.clear(); this.raster.clear(); this.failed.clear();
-    clearTimeout(this.timer); this.timer = 0; this.nextTick = Infinity;
+    this.stopRequests();
+    this.cache.clear(); this.raster.clear(); this.failed.clear();
+    this.earlyReady.clear();this.earlyTries=0;this.earlyNext=0;this.firstEarlyVisible=0;
     this.tileJSON = null; this.open = false; this.retryAfter = 0; this.tries = 0; this.consecutive = 0;
     if (online) this.stationaryAt = performance.now() + 160;
     this.report(online ? 'loading' : 'offline');
@@ -273,7 +287,17 @@ export class FlatMap {
   report(status) {
     if (this.status !== status) { this.status = status; this.onStatus(status); }
   }
-  destroy() { this.setOnline(false); this.texture = null; this.source = null; }
+  stopRequests() {
+    for(const control of this.active.values())control.abort();
+    this.active.clear();this.earlyActive.clear();
+    clearTimeout(this.timer);this.timer=0;this.nextTick=Infinity;
+  }
+  setSuspended(suspended) {
+    if(Boolean(suspended)===this.suspended)return;
+    this.suspended=Boolean(suspended);
+    if(this.suspended){this.epoch++;this.stopRequests();}
+  }
+  destroy() { this.setOnline(false); this.textureToken++;this.texture = null; this.source = null; }
   getViewport() {
     const size = flatWorldSize(this.zoom);
     return { size, ox: this.width / 2 - this.center.x * size, oy: this.height / 2 - this.center.y * size };
@@ -282,13 +306,25 @@ export class FlatMap {
     const ctx = this.ctx;
     ctx.fillStyle = '#0a1525';
     ctx.fillRect(0, 0, this.width, this.height);
-    if (!this.texture) return;
-    const s = this.texture.width, tileY = Math.max(0, oy), bottom = Math.min(this.height, oy + size);
+    if (!this.texture&&!this.source) return;
+    const tileY = Math.max(0, oy), bottom = Math.min(this.height, oy + size);
     if (bottom <= tileY) return;
     for (let k = Math.floor(-ox / size); k < (this.width - ox) / size; k++) {
       const tileLeft = ox + k * size, left = Math.max(0, tileLeft), right = Math.min(this.width, tileLeft + size);
-      if (right > left) ctx.drawImage(this.texture, (left - tileLeft) * s / size, (tileY - oy) * s / size,
-        (right - left) * s / size, (bottom - tileY) * s / size, left, tileY, right - left, bottom - tileY);
+      if (right <= left) continue;
+      if(this.texture) {
+        const s=this.texture.width;
+        ctx.drawImage(this.texture,(left-tileLeft)*s/size,(tileY-oy)*s/size,(right-left)*s/size,(bottom-tileY)*s/size,
+          left,tileY,right-left,bottom-tileY);
+      } else {
+        const sw=this.source.naturalWidth||this.source.width,sh=this.source.naturalHeight||this.source.height;
+        const sx=(left-tileLeft)*sw/size, span=(right-left)*sw/size;
+        for(let y=tileY;y<bottom;y+=10) {
+          const down=Math.min(bottom,y+10);
+          const sy=this.sourceY((y-oy)/size,sh),end=this.sourceY((down-oy)/size,sh);
+          ctx.drawImage(this.source,sx,sy,span,end-sy,left,y,right-left,down-y);
+        }
+      }
     }
   }
   streetTiles({ size, ox, oy }) {
@@ -319,32 +355,44 @@ export class FlatMap {
     this.timer = setTimeout(() => { this.nextTick = Infinity; this.draw(); }, Math.max(0, delay));
   }
   requests(entries) {
-    if (this.open) return;
-    const now = performance.now(), allowed = Math.min(128, fmCacheLimit * 2);
+    if (this.open||this.suspended||!this.online) return;
+    const now = performance.now(), allowed = fmCacheLimit*2;
     const desired = new Set(entries.map(e => e.id));
+    this.canvas.setAttribute('data-street-wanted',Array.from(desired).join(' '));
     for (const [id, control] of this.active) if (id !== 'tilejson' && !desired.has(id)) control.abort();
-    if (now < Math.max(this.stationaryAt, this.retryAfter)) {
-      this.wake(Math.max(this.stationaryAt, this.retryAfter) - now);
-      return;
-    }
+    if(!desired.size)return;
+    if(now<this.retryAfter) {this.wake(this.retryAfter-now);return;}
     if (!this.tileJSON) {
       if (!this.active.has('tilejson')) this.request('tilejson', FLAT_STREET_ORIGIN + '/planet');
       return;
     }
+    const moving=now<this.stationaryAt;
+    if(moving)this.wake(this.stationaryAt-now);
+    const earlyMoving=moving&&this.cache.size>0;
+    if(earlyMoving&&(now<this.earlyNext||this.earlyActive.size||this.earlyTries>=fmEarlyLimit||
+       this.active.size||this.tries>=allowed-32))return;
+    if(moving&&!earlyMoving&&this.active.size>=2)return;
+    if(moving&&!earlyMoving&&this.tries>=2)return;
     for (const id of desired) {
-      if (this.active.size >= fmActiveLimit || this.tries >= allowed) break;
+      if (this.active.size >= (moving?2:fmActiveLimit) || this.tries>=allowed) break;
       if (this.cache.has(id) || this.failed.has(id) || this.active.has(id)) continue;
-      this.request(id, this.tileJSON.replace('{z}/{x}/{y}', id));
+      // This is early rendering of an already visible tile, never a request
+      // for a hypothetical future viewport. Keep one low-priority edge flight.
+      this.request(id,this.tileJSON.replace('{z}/{x}/{y}',id),earlyMoving);
+      if(earlyMoving)break;
     }
   }
-  async request(id, url) {
+  async request(id, url, early=false) {
     const epoch = this.epoch, control = new AbortController();
     const timeout = setTimeout(() => control.abort('timeout'), 7000);
     this.active.set(id, control);
     if (id !== 'tilejson') this.tries++;
+    if(early){this.earlyActive.add(id);this.earlyTries++;this.earlyNext=performance.now()+fmMinMotionGap;}
+    if(this.canvas) this.canvas.setAttribute('data-street-early',String(this.earlyTries));
     try {
       const response = await fetch(url, {
-        signal: control.signal, mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'
+        signal: control.signal, mode: 'cors', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+        cache:'no-store',priority:early?'low':'high'
       });
       if (response.status === 429 || response.status === 503) {
         this.retryAfter = performance.now() + Math.max(2000, Math.min(30_000, (Number(response.headers.get('Retry-After')) || 5) * 1000));
@@ -362,25 +410,28 @@ export class FlatMap {
       } else {
         const layers = decodeFlatVectorTile(data);
         this.cache.set(id, layers);
+        if(early)this.earlyReady.add(id);
         while (this.cache.size > fmCacheLimit) {
           const stale = this.cache.keys().next().value;
-          this.cache.delete(stale); this.raster.delete(stale);
+          this.cache.delete(stale); this.raster.delete(stale);this.earlyReady.delete(stale);
         }
       }
-      this.consecutive = 0;
+      if(!early)this.consecutive = 0;
     } catch {
       if (epoch !== this.epoch || (control.signal.aborted && control.signal.reason !== 'timeout')) return;
-      this.failed.set(id, true);
-      if (++this.consecutive >= 4 || id === 'tilejson') this.open = true;
+      if(!early){
+        this.failed.set(id, true);
+        if (++this.consecutive >= 4 || id === 'tilejson') this.open = true;
+      }
     } finally {
       clearTimeout(timeout);
-      if (this.active.get(id) === control) this.active.delete(id);
-      if (this.online && this.epoch === epoch) this.wake(35);
+      if (this.active.get(id) === control) { this.active.delete(id);this.earlyActive.delete(id); }
+      if (this.online && !this.suspended && this.epoch === epoch) this.wake(35);
     }
   }
   draw() {
     const ctx = this.ctx;
-    if (!ctx) return;
+    if (!ctx||this.suspended) return;
     ctx.setTransform(this.canvas.width / this.width, 0, 0, this.canvas.height / this.height, 0, 0);
     const viewport = this.getViewport();
     this.paintOffline(viewport);
@@ -390,6 +441,8 @@ export class FlatMap {
     }
     const entries = this.streetTiles(viewport);
     const drawn = entries.filter(e => this.cache.has(e.id));
+    for(const e of drawn)if(this.earlyReady.delete(e.id))this.firstEarlyVisible++;
+    this.canvas.setAttribute('data-street-early-visible',String(this.firstEarlyVisible));
     let covered=0;
     // Reuse any already-drawn parent tile as a temporary placeholder while the
     // requested zoom arrives. No extra fetch and no sharp level flashes.

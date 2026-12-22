@@ -54,6 +54,7 @@ export class GlobeDetailCache {
     this.pump();
     return this.want.filter(id=>this.table[id]!==255).length;
   }
+  pause() { this.want=[]; }
   allocate() {
     if(this.ready) return true;
     const {gl}=this;

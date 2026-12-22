@@ -1,4 +1,6 @@
-# Earth Dispatch
+# Earth Dispatch · v1.5.0
+
+[Open the public map](https://lider-q.github.io/earth-dispatch/) · [Download the offline release](https://github.com/Lider-Q/earth-dispatch/releases/tag/v1.5.0)
 
 [简体中文](README.zh-CN.md) · [Data and credits](docs/DATA.md) · [Deployment](docs/DEPLOY.md) · [Verification](docs/VERIFICATION.md)
 
@@ -16,7 +18,7 @@ Drag the globe, hover over it and scroll to zoom without clicking, or focus it a
 
 The globe uses an offline 5400 × 2700 NASA texture and hardware WebGL2 when available. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
 
-Use **+** to zoom in. With WebGL2, the offline NASA globe uses 21600 × 10800 imagery from 5.2× and normally stops at 11×. Without WebGL2 the Canvas mode supports 3.2×. The roughly 20.6 MB **Preview.html** is self-contained and makes no network requests by default.
+Use **+** to zoom in. With WebGL2, the offline NASA globe uses 21600 × 10800 imagery from 5.2× and normally stops at 11×. Without WebGL2 the Canvas mode supports 3.2×. The roughly 20.9 MB **Preview.html** is self-contained and makes no network requests by default.
 
 Open the gear and choose **Explore Wuxi offline · 110×**. This shows Wuxi and Lake Taihu in 2016–17 Sentinel-2 imagery, with approximately 88 × 106 m output sampling. Offline detail covers 119.5–121.4°E and 30.7–32.4°N, not the whole planet.
 
@@ -26,7 +28,7 @@ For other regions, opt in to **Online satellite detail**. At 78× and higher, th
 
 Choose **2D map** to make the map the main workspace. Use **Find a city** to jump to one of 1,989 bundled Natural Earth cities without a connection. It does not search streets, addresses or businesses. The **Dispatches** button opens the event list when you need it; selecting a news pin opens the same list. Panning can coast briefly after release unless system reduced-motion is on. Scroll, double-click, double-tap or pinch to zoom, using the pointer or gesture as the zoom anchor. The map uses Web Mercator, wraps east–west and has a local metric scale. The event list, map pins and selected story are shared with the globe. Returning to 3D keeps the location, with zoom limited to available 3D imagery. Mercator does not cover the polar caps beyond about 85°.
 
-2D starts with the same offline NASA imagery and Natural Earth city labels. Switch on **Online streets** to see actual roads, buildings and place names from OpenFreeMap, where mapped. Only the visible tiles are requested, after the view settles. OpenFreeMap receives your IP and the map area; no account, API key, news text, cookies or referrer is sent. The service is best-effort; the map keeps your view and falls back to offline imagery on failure. Turning off the layer or returning to the globe cancels outstanding requests. No streets are packaged, exported, or saved by the app. Map labels use the selected language where available, otherwise the upstream name. [Provider and data credits](docs/DATA.md).
+2D starts with the same offline NASA imagery and Natural Earth city labels. Switch on **Online streets** to see actual roads, buildings and place names from OpenFreeMap, where mapped. Only visible tiles are requested. Already browsed tiles are reused from memory; while you drag, a small queue can start rendering an edge tile as soon as it actually enters the viewport. The visible detail queue finishes after you stop. OpenFreeMap receives your IP and the map area; no account, API key, news text, cookies or referrer is sent. The service is best-effort; the map keeps your view and falls back to offline imagery on failure. Returning to the globe pauses and cancels remaining requests; returning to 2D can reuse the current page's memory. Turning the layer off clears that memory. Reload starts with the layer off. No street tiles are packaged, exported, or written by the app. Map labels use the selected language where available, otherwise the upstream name. [Provider and data credits](docs/DATA.md).
 
 ### Portable offline region packs
 
@@ -56,7 +58,7 @@ On Windows, run **Start-Earth.cmd** or open a terminal here with Python 3.10+:
 python -m tooling.serve
 ```
 
-Open the printed address. The default server does not collect external data. To fetch a snapshot first:
+Open the printed address. The default server does not collect external data. The public GitHub Pages site exposes Demo and Archive only; it does not run a collector. To fetch a snapshot first:
 
 ```sh
 python -m tooling.collect --strict
@@ -83,7 +85,7 @@ The tests use offline fixtures. Rebuild Preview.html after edits. The optional l
 - `tests/`: synthetic cases, archived source inputs and regression tests.
 - `docs/`: source handling, deployment and verification notes in Chinese. [Changelog](CHANGELOG.md).
 
-Original code is [MIT licensed](LICENSE). The [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/) imagery is not MIT code. See [data credits](docs/DATA.md) for attribution and modifications. USGS, NASA EONET and any additional feeds retain their respective rights and terms. No news article bodies or press photographs are bundled. This release does not create or publish a remote repository.
+Original code is [MIT licensed](LICENSE). The [NASA Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/) imagery is not MIT code. See [data credits](docs/DATA.md) for attribution and modifications. USGS, NASA EONET and any additional feeds retain their respective rights and terms. No news article bodies or press photographs are bundled. This release includes a static public demo and a separately downloadable, standalone offline preview.
 
 
 Release maintainers: see [Releasing Earth Dispatch](docs/RELEASING.md).

@@ -23,9 +23,9 @@ python -m tooling.serve
 
 在 `sources.json` 中启用或增加允许再发布所需标题/链接元数据的 RSS/Atom。只支持运营者配置的 HTTPS 最终地址，不跟随跳转；如果看到 HTTP 301/302，请查清发布者的规范地址再改配置。源码没有运行时 AI Key，也没有对公众开放的任意网址抓取服务。确有坐标证据、确需合并报道时，再显式写 `reviews`，详见 [DATA.md](DATA.md)。
 
-## GitHub Pages（手动选择公开）
+## GitHub Pages（仅静态演示）
 
-本工程未替你创建仓库或发布。自己上传后，如果只想演示，可选择 GitHub Pages 用 Actions 打包 `site/`，将工作流中定时与采集步骤去掉。若需要近实时，把 `.github/workflows/pages.example.yml.disabled` 改名为 `pages.yml`，在 Settings → Pages 选择 GitHub Actions，先手动运行一次，查看快照和日志再决定是否保留 schedule。采集由 Actions 执行；GitHub Pages 只提供静态前端。
+公开站点只提供「演示」和「实源静态档案」。启用 GitHub Actions 作为 Pages 来源后，按需运行 **Publish Earth Dispatch static site**（`.github/workflows/pages.yml`），不会执行采集或创建定时任务。`tooling.pages` 只打包 `site/`，部署工件排除本地 `live.json` 并隐藏运行时采集选项。开源项目若自行维护实时数据，可另选禁用的 `pages.example.yml.disabled` 模板；这与本公开静态站无关。
 
 - [GitHub Pages 官方发布设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 - [GitHub Actions 调度说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)：调度可能延迟；公开仓库无活动 60 天后，计划任务可能自动停止。缓存是尽力恢复，不是可靠数据库。若要持续更新并保留完整位置历史，选择有持久存储的服务器。

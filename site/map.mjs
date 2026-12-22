@@ -141,8 +141,8 @@ export class AtlasMap {
     if (typeof ResizeObserver !== 'undefined') {
       this.observer = new ResizeObserver(([entry]) => {
         const { width, height } = entry.contentRect;
-        if (width > 0 && height > 0) {
-          this.width = width; this.height = height; this.sky();
+        if (width > 0 && height > 0 && (Math.abs(width-this.width)>.15||Math.abs(height-this.height)>.15)) {
+          this.width = width; this.height = height; this.sky(this.mode==='globe');
           if(this.mode === 'flat') this.fitFlat();
           this.paint();
         }
@@ -155,11 +155,25 @@ export class AtlasMap {
     this.labelMap();
   }
   async renderLand() {
+    this.ensureFlat().warm();
     await this.pixels.load();
     this.svg.setAttribute('data-terrain', 'ready');
     this.syncUltra();
-    if(this.mode === 'flat') this.flat.setTexture(this.pixels.decoded);
-    this.paint();
+    // Share the already-decoded texture. Warm projection off the switch path.
+    if(this.pixels.decoded)this.ensureFlat().setTexture(this.pixels.decoded);
+    if(this.pendingView) this.switchView(this.pendingView);
+    else this.paint();
+  }
+  terrainFailed() {
+    this.noTerrain=true;
+    if(this.pendingView)this.switchView(this.pendingView);
+  }
+  ensureFlat() {
+    if(!this.flat) {
+      this.flat=new FlatMap(this.flatCanvas,{onStatus:state=>this.streetStyle(state)});
+      this.flat.setSuspended(this.mode!=='flat');
+    }
+    return this.flat;
   }
   focusOffline(lon,lat) {
     if(this.mode !== 'globe') this.switchView('globe');
@@ -177,9 +191,10 @@ export class AtlasMap {
     this.onlineDetails.checked=can && this.pixels.gpu.ultra.allowed;
     this.ultraHere.disabled=!this.onlineDetails.checked;
   }
-  sky() {
+  sky(starsVisible=true) {
     const { width, height } = this, [cx, cy, r] = this.geometry(1);
     this.svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    if(!starsVisible)return;
     document.querySelector('#night-sky').setAttribute('viewBox', '0 0 ' + width + ' ' + height);
     const stars = [];
     let rng = 127481;
@@ -210,19 +225,28 @@ export class AtlasMap {
     this.lon=view.lon;this.lat=view.lat;this.scale=2**(view.zoom-this.flatStart());
   }
   switchView(mode) {
-    if (mode === this.mode) return;
+    if(mode===this.mode) {this.pendingView=null;this.window.removeAttribute('aria-busy');return;}
+    // Keep the last renderer visible until there is imagery for the next one.
+    if(this.pixels.ctx&&!this.pixels.decoded&&!this.noTerrain) {
+      this.pendingView=mode;this.window.setAttribute('aria-busy','true');return;
+    }
+    this.pendingView=null;this.window.removeAttribute('aria-busy');
     this.setSpin(false);this.pan=null;this.stopGlide();
     this.contacts.clear();this.pointer=null;this.pinch=null;
     this.svg.classList.remove('dragging');
+    let restoreMapZoom=null;
     if(mode === 'flat') {
+      if(this.flatReturn && Math.abs(this.scale-this.flatReturn.bridge)<1e-6) restoreMapZoom=this.flatReturn.zoom;
       // Switching view doesn't authorize sharing the camera with a second service.
-      if(!this.flat) this.flat=new FlatMap(this.flatCanvas,{onStatus:state=>this.streetStyle(state)});
+      this.ensureFlat().setTexture(this.pixels.decoded);
       this.pixels.gpu?.ultra.clear();
+      this.pixels.gpu?.detail.pause();
       this.scale=Math.max(1,this.scale);
     } else {
-      this.flat?.setOnline(false);
-      this.streetToggle.setAttribute('aria-pressed','false');
+      const flatZoom=this.flat?.zoom;
+      this.flat?.setSuspended(true);
       this.scale=bound(this.scale,1,this.globeCap(false));
+      this.flatReturn=Number.isFinite(flatZoom)?{zoom:flatZoom,bridge:this.scale}:null;
     }
     this.mode=mode;
     const planar=mode==='flat';
@@ -238,8 +262,17 @@ export class AtlasMap {
     if(planar) this.scaleRule.removeAttribute('hidden'); else this.scaleRule.setAttribute('hidden','');
     if(planar) {this.hit.setAttribute('hidden','');this.flatHit.removeAttribute('hidden');}
     else {this.hit.removeAttribute('hidden');this.flatHit.setAttribute('hidden','');}
+    // Coalesce the CSS stage resize with the renderer hand-off rather than
+    // presenting one frame at the old stage dimensions and one at the new.
+    const rect=this.svg.getBoundingClientRect?.();
+    if(rect?.width>0&&rect.height>0){this.width=rect.width;this.height=rect.height;}
+    this.sky(!planar);
+    if(planar) {
+      if(restoreMapZoom!==null)this.scale=2**(Math.max(restoreMapZoom,this.flatStart())-this.flatStart());
+      this.fitFlat();this.flat.setSuspended(false);
+      this.streetToggle.setAttribute('aria-pressed',String(this.flat.online));
+    }
     this.labelMap();
-    if(planar) {this.fitFlat();this.flat.setTexture(this.pixels.decoded);}
     this.drawPoints();
   }
   showDispatches(open,focus=false) {
@@ -259,7 +292,7 @@ export class AtlasMap {
   }
   streetStyle(state) {
     const key={offline:'街道图关闭提示',loading:'正在加载街道图',partial:'街道图加载部分',online:'街道图已就绪',unavailable:'街道地图暂不可用'}[state];
-    this.streetCredit.hidden=!['online','partial'].includes(state);
+    this.streetCredit.hidden=this.mode!=='flat'||!['online','partial'].includes(state);
     this.offlineCredit.hidden=this.mode!=='flat'||!this.streetCredit.hidden;
     this.streetStatus.setAttribute('data-street',state);
     this.streetStatus.textContent=t(key);

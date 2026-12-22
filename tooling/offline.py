@@ -55,7 +55,7 @@ def main():
     parser.add_argument("output", nargs="?", default=ROOT / "Preview.html", type=Path)
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(build(), encoding="utf-8")
+    args.output.write_text(build(), encoding="utf-8", newline="\n")
     print("Offline preview:", args.output, args.output.stat().st_size, "bytes")
 
 

@@ -62,3 +62,6 @@ The tests use offline fixtures. Rebuild Preview.html after edits. The optional l
 - `docs/`: source handling, deployment and verification notes in Chinese. [Changelog](CHANGELOG.md).
 
 Original code is [MIT licensed](LICENSE). The [NASA Blue Marble](https://svs.gsfc.nasa.gov/2915/) imagery is not MIT code. See [data credits](docs/DATA.md) for attribution and modifications. USGS, NASA EONET and any additional feeds retain their respective rights and terms. No news article bodies or press photographs are bundled. This release does not create or publish a remote repository.
+
+
+Release maintainers: see [Releasing Earth Dispatch](docs/RELEASING.md).

@@ -219,3 +219,27 @@ test('offline import accepts only small coordinate extents and bounded JPEG head
   assert.throws(()=>parseRegionBounds('8e1,3,81,4'),/format/);
   assert.throws(()=>jpegDimensions(new Uint8Array(999)),/JPEG/);
 });
+
+import { placeOrbitAnchor, screenToOrbit, zoomWheelFactor } from '../site/gesture.mjs';
+import { orbitProject as projectAnchor } from '../site/orbit.mjs';
+
+test('the first wheel scales according to pixel, line, and page deltas with a cap', () => {
+  assert.ok(zoomWheelFactor(-120,0,500)>1);
+  assert.equal(zoomWheelFactor(1,1,500),zoomWheelFactor(16,0,500));
+  assert.equal(zoomWheelFactor(999,0,500),zoomWheelFactor(1,2,800));
+  assert.equal(zoomWheelFactor(0,0,500),1);
+  assert.ok(zoomWheelFactor(100,0,500)<1);
+});
+test('anchored zoom keeps an interior geographic point fixed, including over the date line', () => {
+  for(const [lon,lat] of [[104,26],[179,38],[-179,-52],[10,82],[0,-81]]) {
+    for(const [x,y] of [[470,250],[316,204],[529,338]]) {
+      const before=[410,250,250], after=[410,250,320];
+      const geo=screenToOrbit(x,y,before,lon,lat);
+      const [a,b]=placeOrbitAnchor(geo,x,y,after,lat);
+      const [u,v,w]=projectAnchor(...geo,a,b);
+      assert.ok(w>0);
+      assert.ok(Math.hypot(after[0]+u*after[2]-x,after[1]-v*after[2]-y)<0.001);
+    }
+  }
+  assert.equal(screenToOrbit(0,0,[420,250,250],0,0),null);
+});

@@ -3,6 +3,7 @@ import { DETAIL_MAX_ZOOM } from './globe-detail.mjs';
 import { t } from './i18n.mjs';
 import { cluster, markerPoint } from './core.mjs';
 import { PlanetPixels, orbitProject, wrapLongitude } from './orbit.mjs';
+import { placeOrbitAnchor, screenToOrbit, zoomWheelFactor } from './gesture.mjs';
 
 const NS = 'http://www.w3.org/2000/svg';
 const bound = (v, start, end) => Math.min(end, Math.max(start, v));
@@ -19,6 +20,7 @@ export class AtlasMap {
     this.svg = document.querySelector('#world-map');
     this.camera = document.querySelector('#map-camera');
     this.layer = document.querySelector('#map-markers');
+    this.hit = document.querySelector('#map-hit');
     this.orbits = document.querySelector('#orbits');
     this.pixels = new PlanetPixels(document.querySelector('#globe-pixels'), document.querySelector('#globe-hd'), () => {
       if (!this.pixels?.gpu && this.scale > 3.2) { this.syncUltra(); this.zoom(3.2); }
@@ -61,7 +63,7 @@ export class AtlasMap {
     if (this.callout) this.callout.font = '600 14px "Microsoft YaHei",sans-serif';
     this.width = 800; this.height = 550;
     this.scale = 1; [this.lon, this.lat] = START;
-    this.pan = null; this.pointer = null; this.id = null;
+    this.pan = null; this.pointer = null; this.contacts = new Map(); this.id = null;
     this.events = []; this.nodes = [];
     this.onPoint = onPoint; this.onGroup = onGroup;
     this.svg.setAttribute('tabindex', '0');
@@ -74,10 +76,12 @@ export class AtlasMap {
     this.svg.addEventListener('pointermove', e => this.move(e));
     this.svg.addEventListener('pointerup', e => this.stop(e));
     this.svg.addEventListener('pointercancel', e => this.stop(e));
-    this.svg.addEventListener('wheel', e => {
-      if (e.ctrlKey || e.metaKey || document.activeElement !== this.svg) return;
-      e.preventDefault(); this.zoom(this.scale * (e.deltaY > 0 ? .89 : 1.12));
-    }, { passive: false });
+    this.svg.addEventListener('wheel', e => this.wheel(e), { passive: false });
+    this.svg.addEventListener('lostpointercapture', e => this.stop(e));
+    // Ignore the synthetic click after a drag or a two-finger pinch.
+    this.svg.addEventListener('click', e => {
+      if (this.ignoreClick && e.detail) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
     this.svg.addEventListener('keydown', e => {
       if (e.target !== this.svg) return;
       const steps = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] };
@@ -158,7 +162,7 @@ export class AtlasMap {
     this.labelSpin();
     if (on) this.pan = null;
     this.schedule();
-    if (!on && this.pixels?.texture && !this.pan && !this.pointer && typeof requestAnimationFrame !== 'undefined') {
+    if (!on && this.pixels?.texture && !this.pan && !this.pointer && !this.wheeling && typeof requestAnimationFrame !== 'undefined') {
       requestAnimationFrame(() => { if (!this.auto && !this.pan && !this.pointer) this.paint(); });
     }
   }
@@ -204,35 +208,103 @@ export class AtlasMap {
     }
     this.schedule();
   }
+  local(e) {
+    const box = this.svg.getBoundingClientRect();
+    return [(e.clientX-box.left) * this.width / box.width, (e.clientY-box.top) * this.height / box.height];
+  }
+  allowPointer(x, y) {
+    return Boolean(screenToOrbit(x, y, this.geometry(), this.lon, this.lat));
+  }
+  wheel(e) {
+    // Preserve native page zoom and horizontal gestures. The map must be under
+    // the pointer; neither a click nor DOM focus is required.
+    if (e.ctrlKey || e.metaKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const [x, y] = this.local(e);
+    if (!this.allowPointer(x,y)) return;
+    e.preventDefault();
+    this.zoom(this.scale * zoomWheelFactor(e.deltaY, e.deltaMode, this.height), [x,y], true);
+  }
+  touchPair() {
+    const [[ax,ay],[bx,by]]=[...this.contacts.values()];
+    return [(ax+bx)/2,(ay+by)/2,Math.max(18,Math.hypot(ax-bx,ay-by))];
+  }
   start(e) {
-    if (e.button !== 0 || e.target.closest?.('.marker')) return;
+    const [x,y]=this.local(e);
+    if (e.button !== 0 || (e.target.closest?.('.marker') && e.pointerType !== 'touch') ||
+        (!this.pointer && !this.allowPointer(x,y)) || this.contacts.size >= 2) return;
+    if (!this.contacts.size) this.ignoreClick=false;
     this.setSpin(false); this.pan = null;
-    this.pointer = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    this.svg.setPointerCapture(e.pointerId);
+    this.contacts.set(e.pointerId,[x,y]);
+    if(this.contacts.size === 1) {
+      this.pointer = {x,y,id:e.pointerId,downX:x,downY:y};
+    } else {
+      this.ignoreClick=true;
+      this.pinch = this.touchPair();
+    }
+    // Release only the active pointer; each finger can be lifted independently.
+    // The first finger on a marker keeps native tap behavior until it drags.
+    if (!e.target.closest?.('.marker')) this.svg.setPointerCapture(e.pointerId);
     this.svg.classList.add('dragging');
   }
   move(e) {
+    if (!this.contacts.has(e.pointerId)) return;
+    const [x,y]=this.local(e);
+    this.contacts.set(e.pointerId,[x,y]);
+    if (this.pinch && this.contacts.size === 2) {
+      const [px, py, distance] = this.touchPair(), [qx, qy, before] = this.pinch;
+      const geo=screenToOrbit(qx,qy,this.geometry(),this.lon,this.lat);
+      this.zoom(this.scale * distance / before, [px,py], false, geo);
+      this.pinch=[px,py,distance]; return;
+    }
     if (this.pointer?.id !== e.pointerId) return;
     const [, , r] = this.geometry(), step = 54 / r;
-    this.lon = wrapLongitude(this.lon - (e.clientX - this.pointer.x) * step);
-    this.lat = bound(this.lat + (e.clientY - this.pointer.y) * step, -90, 90);
-    this.pointer.x = e.clientX; this.pointer.y = e.clientY;
-    this.paint();
+    this.lon = wrapLongitude(this.lon - (x - this.pointer.x) * step);
+    this.lat = bound(this.lat + (y - this.pointer.y) * step, -90, 90);
+    if (Math.hypot(x-this.pointer.downX,y-this.pointer.downY)>6) this.ignoreClick=true;
+    this.pointer.x=x;this.pointer.y=y;
+    this.queuePaint();
   }
   stop(e) {
-    if (this.pointer?.id !== e.pointerId) return;
-    this.pointer = null;
+    if (!this.contacts.delete(e.pointerId)) return;
+    this.pinch=null;
+    if (this.contacts.size) {
+      const [[id,[x,y]]] = this.contacts;
+      this.pointer={id,x,y,downX:x,downY:y};
+      return;
+    }
+    this.pointer=null;
     this.svg.classList.remove('dragging');
     this.paint();
+    const stamp=this.clickStamp=Date.now();
+    setTimeout(() => { if(stamp===this.clickStamp) this.ignoreClick=false; },350);
   }
-  zoom(scale) {
-    this.setSpin(false);
+  queuePaint(recluster=false) {
+    this.recluster||=recluster;
+    if(typeof requestAnimationFrame==='undefined'){ this.paint(); return; }
+    if(!this.queuedPaint) this.queuedPaint=requestAnimationFrame(() => {
+      this.queuedPaint=0;
+      if(this.recluster){this.recluster=false;this.drawPoints();} else this.paint();
+    });
+  }
+  zoom(scale, anchor, wheel=false, observed) {
     const a=this.pixels.gpu;
     const max=a?.width ? (a.ultra.allowed || inRegion(a.ultra.regionBox,this.lon,this.lat,.18) || this.scale>DETAIL_MAX_ZOOM
       ? ULTRA_MAX : DETAIL_MAX_ZOOM) : 3.2;
-    this.scale = bound(scale, 1, max);
-
-    this.drawPoints();
+    const before = this.scale, next=bound(scale,1,max);
+    const geo=anchor && (observed ?? screenToOrbit(...anchor,this.geometry(),this.lon,this.lat));
+    if(wheel) this.wheeling=true;
+    this.pan=null;
+    if(this.auto) this.setSpin(false);
+    this.scale=next;
+    if(geo && (before!==next || observed)) [this.lon,this.lat]=placeOrbitAnchor(geo,...anchor,this.geometry(),this.lat);
+    const clusterBand=Math.min(10, Math.floor(next*3)/3);
+    const changed=clusterBand!==this.clusterBand;
+    this.clusterBand=clusterBand;
+    if(wheel) {
+      clearTimeout(this.wheelEnd);
+      this.wheelEnd=setTimeout(() => { this.wheeling=false;this.paint(); },120);
+    }
+    this.queuePaint(changed);
   }
   reset() {
     this.pan = null;
@@ -257,7 +329,8 @@ export class AtlasMap {
   setEvents(events, activeId) { this.events = events; this.id = activeId; this.drawPoints(); }
   paint() {
     const [cx, cy, r] = this.geometry();
-    this.pixels.draw(this.width, this.height, cx, cy, r, this.lon, this.lat, Boolean(this.auto || this.pan || this.pointer), this.scale);
+    for(const [key,value] of Object.entries({cx,cy,r})) this.hit.setAttribute(key,value);
+    this.pixels.draw(this.width, this.height, cx, cy, r, this.lon, this.lat, Boolean(this.auto || this.pan || this.pointer || this.wheeling), this.scale);
     this.camera.setAttribute('data-zoom', String(this.scale));
     const zoomText=Number(this.scale.toFixed(1))+'×';
     if(this.level.textContent!==zoomText)this.level.textContent=zoomText;
@@ -301,7 +374,8 @@ export class AtlasMap {
   }
   drawPoints() {
     const focus = this.layer.contains(document.activeElement) ? document.activeElement?.getAttribute('data-focus-id') : null;
-    const groups = cluster(this.events, this.scale * 1.04);
+    this.clusterBand=Math.min(10, Math.floor(this.scale*3)/3);
+    const groups = cluster(this.events, this.clusterBand * 1.04);
     const fragment = document.createDocumentFragment();
     const nodes = [];
     for (const group of groups) {

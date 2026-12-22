@@ -152,10 +152,15 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
   doc.querySelectorAll('#category-tabs .chip').find(node => node.dataset.cat === 'travel').click();
   form(doc, '#mode-select', 'sample');
   await wait();
-  assert.equal($('#feed-count').textContent, '2');
+  assert.equal($('#feed-count').textContent, '14');
   assert.equal($('#search').value, '');
   assert.match($('#mode-banner').textContent, /实源静态快照/);
   assert.match($('#detail .detail-links').textContent, /USGS/);
+  doc.querySelectorAll('#category-tabs .chip').find(node => node.dataset.cat === 'nature').click();
+  assert.equal($('#feed-count').textContent, '12');
+  assert.match($('#detail').textContent, /最近观测日期 UTC/);
+  assert.match($('#detail').textContent, /未提供，不以观测日期代替/);
+  assert.match($('#detail .detail-links').textContent, /NASA EONET/);
 
   form(doc, '#mode-select', 'live');
   await wait();
@@ -180,7 +185,7 @@ test('single-file offline app starts with no network; narrow-view action and res
   assert.equal(doc.querySelector('#atlas').scrolled, true);
   form(doc, '#mode-select', 'sample');
   await wait();
-  assert.equal(doc.querySelector('#feed-count').textContent, '2');
+  assert.equal(doc.querySelector('#feed-count').textContent, '14');
   assert.ok(css.includes('@media (max-width:670px)'));
   assert.ok(css.includes('.workspace{display:flex;flex-direction:column;'));
   assert.match(html, /width=device-width,initial-scale=1/u);

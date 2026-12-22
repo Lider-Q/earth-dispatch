@@ -1,6 +1,6 @@
 export const categories = {
   all: "全部主题", quake: "地震", science: "科技", climate: "气候",
-  travel: "交通", civic: "公共事务", news: "其他新闻",
+  travel: "交通", civic: "公共事务", news: "其他新闻", nature: "自然事件",
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -26,8 +26,8 @@ export function markerPoint(event) {
 
 const time = value => (typeof value === 'string' ? Date.parse(value) : NaN);
 export function dateBasis(event) {
-  for (const [key, label] of [['occurred_at', '发生'], ['published_at', '发布'], ['first_seen_at', '首次收录']]) {
-    if (Number.isFinite(time(event[key]))) return { value: event[key], label, ms: time(event[key]) };
+  for (const [key, label] of [['occurred_at', '发生'], ['published_at', '发布'], ['observed_at', '来源观测'], ['first_seen_at', '首次收录']]) {
+    if (Number.isFinite(time(event[key]))) return { value: event[key], label, ms: time(event[key]), dateOnly: key === 'observed_at' };
   }
   return { value: null, label: '时间未核', ms: null };
 }
@@ -94,7 +94,7 @@ export function sanitizeSnapshot(raw) {
     if (!item || typeof item.id !== 'string' || !item.id || typeof item.title !== 'string' || ids.has(item.id)) continue;
     const reports = Array.isArray(item.reports) ? item.reports.filter(x => x && typeof x.source === 'string').slice(0, 20) : [];
     const original = item.location;
-    const precision = original && ['point', 'country', 'unknown'].includes(original.precision) &&
+    const precision = original && ['point', 'area', 'country', 'unknown'].includes(original.precision) &&
       (original.precision !== 'point' || markerPoint(item)) ? original : { precision: 'unknown', label: '地点待确认' };
     events.push({ ...item, reports, location: precision, category: Object.hasOwn(categories, item.category) && item.category !== 'all' ? item.category : 'news' });
     ids.add(item.id);
@@ -110,10 +110,11 @@ export function csvText(rows) {
     return '"' + guarded.replace(/"/g, '""') + '"';
   }
   return '\uFEFF' + [
-    ['事件', '类别', '地点', '定位精度', '发生时间', '发布时间', '首次收录', '来源', '原文'],
+    ['事件', '类别', '地点', '定位精度', '发生时间', '发布时间', '最近观测日期 UTC', '首次收录', '来源', '作者', '原文'],
     ...rows.map(e => [e.title, categories[e.category], e.location?.label, e.location?.precision,
-                       e.occurred_at, e.published_at, e.first_seen_at,
+                       e.occurred_at, e.published_at, e.id.startsWith('eonet:') ? e.observed_at?.slice(0, 10) : '', e.first_seen_at,
                        e.reports.map(r => r.source).join(' / '),
+                       e.reports.map(r => r.author).filter(Boolean).join(' / '),
                        e.reports.map(r => safeLink(r.url)).filter(Boolean).join(' / ')]),
   ].map(r => r.map(field).join(',')).join('\r\n') + '\r\n';
 }

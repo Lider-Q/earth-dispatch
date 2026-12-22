@@ -17,7 +17,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from .dispatch import ROOT
 
-NAME = "earth-dispatch-v1.1.0"
+NAME = "earth-dispatch-v1.2.0"
 
 
 def command(*parts, cwd=ROOT):
@@ -78,7 +78,7 @@ def verify(target):
                     return result.read()
             assert b'./' in get("index.html") and len(get("app.mjs")) > 2000
             assert len(json.loads(get("data/demo.json"))["events"]) == 12
-            assert len(json.loads(get("data/sample.json"))["events"]) == 2
+            assert len(json.loads(get("data/sample.json"))["events"]) == 14
             http.shutdown()
             server.join()
         print("Clean extraction: loopback HTTP and both snapshot modes loaded.", flush=True)

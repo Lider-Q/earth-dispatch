@@ -6,7 +6,7 @@ from .dispatch import compact, iso, normalize_link, point, stable_id
 def apply_review(record, reviews):
     ref = record["reports"][0]["url"]
     patch = reviews.get(ref, {})
-    if not patch or record["category"] == "quake":
+    if not patch or record["category"] == "quake" or record["id"].startswith("eonet:"):
         return record
     result = {**record}
     if patch.get("title"):
@@ -40,7 +40,7 @@ def apply_review(record, reviews):
 def collapse(items):
     """Identity is authoritative source event ID, exact article URL or human reviewed group."""
     unified = {}
-    for item in sorted(items, key=lambda row: (row.get("updated_at") or "", row["id"])):
+    for item in sorted(items, key=lambda row: (row.get("updated_at") or row.get("observed_at") or "", row["id"])):
         old = unified.get(item["id"])
         if old is None:
             unified[item["id"]] = item
@@ -53,7 +53,10 @@ def collapse(items):
             top[field] = min(values) if values else None
         previous = old["location"]
         newer = item["location"]
-        if previous["precision"] == "point" and newer["precision"] == "point":
+        if top["id"].startswith("eonet:"):
+            # A new observation can intentionally replace a point with a non-point range.
+            top["closed_at"] = item.get("closed_at") or old.get("closed_at")
+        elif previous["precision"] == "point" and newer["precision"] == "point":
             if any(previous[k] != newer[k] for k in ("lon", "lat")) and top["id"].startswith("reviewed-"):
                 top["location"] = {"precision": "unknown", "label": "位置有冲突，待复核", "method": "conflict"}
         elif previous.get("method") == "conflict":

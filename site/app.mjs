@@ -57,7 +57,7 @@ function renderCategories() {
   const inactiveIsOnly = state.category !== 'all' ? state.category : null;
   if (!parent.children.length) for (const [key, title] of cats) {
     const b = elem('button', 'chip ' + key);
-    b.setAttribute('aria-label', title); b.dataset.cat = key; b.type = 'button'; b.append(elem('i', 'chip-dot'), elem('span', '', ({all:'全部',civic:'公共', news:'其他'})[key] || title));
+    b.setAttribute('aria-label', title); b.dataset.cat = key; b.type = 'button'; b.append(elem('i', 'chip-dot'), elem('span', '', ({all:'全部',civic:'公共', news:'其他', nature:'自然'})[key] || title));
     b.addEventListener('click', () => { state.category = key; state.limit = 125; state.groups = []; render(); });
     parent.append(b);
   }
@@ -68,6 +68,7 @@ function renderCategories() {
     button.classList.toggle('is-current', selected);
     const quantity = key === 'all' ? Array.from(counts.values()).reduce((a, b) => a + b, 0) : counts.get(key) ?? 0;
     button.title = categories[key] + ' · ' + quantity + ' 条';
+    button.hidden = key === 'nature' && !selected && !(state.data?.events ?? []).some(row => row.category === 'nature');
     button.dataset.empty = String(quantity === 0 && !selected && inactiveIsOnly !== key);
   }
 }
@@ -109,8 +110,8 @@ function renderList() {
     const tag = categories[event.category] ?? categories.news;
     micro.append(elem('span', 'row-cat ' + event.category, tag));
     const basis = dateBasis(event);
-    const ts = elem('time', '', basis.value ? displayTime(basis.value) : '时间未核');
-    if (basis.value) ts.dateTime = basis.value;
+    const ts = elem('time', '', basis.value ? (basis.dateOnly ? basis.value.slice(5, 10).replace('-', '/') + ' 观测' : displayTime(basis.value)) : '时间未核');
+    if (basis.value) ts.dateTime = basis.dateOnly ? basis.value.slice(0, 10) : basis.value;
     ts.title = basis.label;
     micro.append(ts);
     let magnitude = typeof event.magnitude === 'number' ? 'M ' + event.magnitude.toFixed(1) + ' · ' : '';
@@ -205,9 +206,16 @@ function renderDetail() {
   if (typeof event.summary === 'string' && event.summary) left.append(elem('p', '', event.summary));
   const meta = elem('dl', 'detail-meta');
   detailField(meta, '地点', event.location.label || '地点待确认');
-  detailField(meta, '精度', event.location.precision === 'point' ? '坐标已提供' : event.location.precision === 'country' ? '国家级，不标点' : '待确认');
-  detailField(meta, '发生时间', displayTime(event.occurred_at, true));
-  detailField(meta, '发布时间', displayTime(event.published_at, true));
+  detailField(meta, '精度', event.location.method === 'eonet' && event.location.precision === 'point' ? '来源给出的观测位置，可能为近似值' : event.location.precision === 'point' ? '坐标已提供' : event.location.precision === 'area' ? '范围或轨迹，不标点' : event.location.precision === 'country' ? '国家级，不标点' : '待确认');
+  if (event.id.startsWith('eonet:')) {
+    detailField(meta, '最近观测日期 UTC', typeof event.observed_at === 'string' ? event.observed_at.slice(0, 10) : '未提供');
+    detailField(meta, '发生时间', '未提供，不以观测日期代替');
+    if (event.last_changed_at) detailField(meta, '本站记录更新', displayTime(event.last_changed_at, true));
+    if (typeof event.closed_at === 'string') detailField(meta, '来源标记关闭 UTC', event.closed_at.slice(0, 10));
+  } else {
+    detailField(meta, '发生时间', displayTime(event.occurred_at, true));
+    detailField(meta, '发布时间', displayTime(event.published_at, true));
+  }
   if (event.updated_at) detailField(meta, '来源最后修订', displayTime(event.updated_at, true));
   if (typeof event.magnitude === 'number') detailField(meta, '震级', event.magnitude.toFixed(1));
   left.append(meta);
@@ -216,7 +224,7 @@ function renderDetail() {
   const list = elem('ul');
   for (const record of event.reports) {
     const li = elem('li');
-    li.append(sourceLink(record.url, record.title || record.source), elem('span', 'report-subtitle', record.source));
+    li.append(sourceLink(record.url, record.title || record.source), elem('span', 'report-subtitle', record.source + (record.author ? ' · ' + record.author : '')));
     list.append(li);
   }
   if (!event.reports.length) list.append(elem('li', '', '没有可用的来源链接。'));
@@ -242,7 +250,7 @@ function renderSource() {
   const allGood = Boolean(sources.length) && sources.every(s => !sourceHealth(s, referenceTime).bad);
   const captions = {
     demo: ['演示数据', '事件为虚构示例，不是实时新闻。'],
-    sample: ['实源静态快照', '来自 USGS 的已保存记录，仅验证数据和坐标。此视图不会持续接收更新。'],
+    sample: ['实源静态快照', 'USGS 与 NASA EONET 的历史记录。不会联网更新，不代表当前情况。'],
     live: [allGood ? '采集快照' : '采集状态异常', allGood
       ? '每分钟检查一次站点快照；后台实际抓取间隔由站点部署者配置。'
       : '可能仍可查看上次成功的数据。请展开来源检查最后成功时间。'],
@@ -312,7 +320,7 @@ async function loadMode() {
     state.data = parsed; state.dataMode = mode; state.error = '';
   } catch {
     if (run !== state.seq) return;
-    const hint = mode === 'live' ? '站点尚未生成采集快照或暂时无法读取。可以切换至演示或 USGS 实源快照。' : '无法读取该快照，请重试。';
+    const hint = mode === 'live' ? '站点尚未生成采集快照或暂时无法读取。可以切换至演示或实源静态快照。' : '无法读取该快照，请重试。';
     state.error = state.dataMode === mode && state.data ? '本次刷新失败，继续显示上一次读到的数据。' : hint;
   } finally {
     if (run === state.seq) {

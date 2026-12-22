@@ -20,7 +20,7 @@
       <div class="mode-choice">
         <span id="health-dot" class="health-dot" aria-hidden="true"></span>
         <span id="health-text" class="sr">载入数据中</span>
-        <select autocomplete="off" id="mode-select" aria-label="数据视图"><option value="demo">演示地图</option><option value="sample">USGS 实源快照</option><option value="live">采集快照</option></select>
+        <select autocomplete="off" id="mode-select" aria-label="数据视图"><option value="demo">演示地图</option><option value="sample">实源静态快照</option><option value="live">采集快照</option></select>
       </div>
       <button type="button" class="icon-button" id="reload-button" aria-label="重新读取数据" title="重新读取数据"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 9a8 8 0 1 0 .1 6M20 4v5h-5"/></svg></button>
     </div>
@@ -86,7 +86,7 @@
     <details class="source-panel panel" id="source-panel">
       <summary><strong>数据来源和更新状态</strong><span class="quiet" id="source-count">查看说明</span></summary>
       <div id="source-list"></div>
-      <p class="source-note">只有明确的事件坐标才会出现在地球上。国家级及地点不明的记录仅保留在列表。「重新读取」只重读站点快照，不会触发后台采集。</p>
+      <p class="source-note">仅提供明确坐标或来源观测点的记录上图。范围、轨迹、国家级及地点不明的记录仅保留在列表。「重新读取」只重读站点快照，不会触发后台采集。</p>
     </details>
     <footer class="credits"><span>地球快讯 · 非实时预警服务</span><span>地表影像：<a href="https://svs.gsfc.nasa.gov/2915/" target="_blank" rel="noopener noreferrer">NASA Blue Marble</a> · 光照为艺术示意</span></footer>
   </div>

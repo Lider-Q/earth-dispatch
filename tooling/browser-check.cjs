@@ -77,11 +77,17 @@ async function inspect(browser, address) {
 
   await page.locator('#mode-select').selectOption('sample');
   await page.locator('#mode-banner').getByText('实源静态快照', { exact: true }).waitFor();
+  assert.equal(await page.locator('#event-list .event-row').count(), 14);
+  await page.getByRole('button', { name: '地震', exact: true }).click();
   assert.equal(await page.locator('#event-list .event-row').count(), 2);
   const sourceUrl = await page.locator('#detail .detail-links a').first().getAttribute('href');
   assert.match(sourceUrl, /^https:\/\/earthquake\.usgs\.gov\//);
   await page.screenshot({ path: path.join(output, '02-usgs-snapshot.png'), fullPage: true });
-  console.log('PASS desktop: real, previously captured USGS sample displays both original source records');
+  await page.getByRole('button', { name: '自然事件', exact: true }).click();
+  assert.equal(await page.locator('#event-list .event-row').count(), 12);
+  assert.match(await page.locator('#detail').textContent(), /最近观测日期 UTC/);
+  assert.match(await page.locator('#detail .detail-links a').first().getAttribute('href'), /^https:\/\/eonet\.gsfc\.nasa\.gov\//);
+  console.log('PASS desktop: historical USGS and NASA EONET snapshots and observation labels');
 
   const original = JSON.parse(fs.readFileSync(path.join(root, 'site/data/demo.json'), 'utf8'));
   let scenario = 'ok';

@@ -66,3 +66,16 @@ test('front hemisphere, horizon and antipode produce distinct depths', () => {
   assert.ok(orbitProject(-76, -26, 104, 26)[2] < -.999999);
   assert.equal(wrapLongitude(-358), 2);
 });
+
+test('EONET observation uses a separate date basis and does not map an area', () => {
+  const observation = { ...row, id: 'eonet:EONET_5', category: 'nature', occurred_at: null,
+    published_at: null, observed_at: '2026-12-19T00:00:00Z',
+    location: { precision: 'area', label: '范围 · 不标点', lon: 100, lat: 30 } };
+  assert.equal(dateBasis(observation).label, '来源观测');
+  assert.equal(dateBasis(observation).dateOnly, true);
+  assert.equal(markerPoint(observation), null);
+  const parsed = sanitizeSnapshot({ schema_version: 1, generated_at: origin, events: [observation], sources: [] });
+  assert.equal(parsed.events[0].location.precision, 'area');
+  assert.match(csvText(parsed.events), /"2026-12-19"/);
+  assert.doesNotMatch(csvText(parsed.events), /2026-12-19T00:00:00Z/);
+});

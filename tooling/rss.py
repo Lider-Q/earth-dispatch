@@ -56,8 +56,12 @@ def adapt_rss(raw, source):
         published = date(value(item, "published", "pubDate"))
         updated = date(value(item, "updated"))
         category = source.get("category", "news")
+        citation = report(source, url, title, published)
+        author = value(item, "creator", "author")
+        if author:
+            citation["author"] = compact(author, 160)
         events.append(event(stable_id("article", url), category, title, dict(EMPTY_LOCATION),
-                            [report(source, url, title, published)], published=published, updated=updated))
+                            [citation], published=published, updated=updated))
     if skipped and not events:
         raise ValueError("feed items have no usable title / source link")
     return events, skipped, date(value(channel, "lastBuildDate", "updated"))

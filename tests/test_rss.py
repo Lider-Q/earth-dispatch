@@ -21,3 +21,15 @@ class RSSAdapter(unittest.TestCase):
     def test_declared_entities_are_rejected(self):
         with self.assertRaises(ValueError):
             adapt_rss(b'<!DOCTYPE rss [<!ENTITY a "x">]><rss><channel/></rss>', {"id": "s", "label": "Test"})
+
+
+class NewsAttribution(unittest.TestCase):
+    def test_rss_keeps_author_link_and_title_but_drops_article_text_and_geo(self):
+        data = b'''<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:g="http://www.georss.org/georss">
+        <channel><item><title>Article title</title><link>https://globalvoices.org/story/</link>
+        <description>not carried</description><dc:creator>Author Example</dc:creator>
+        <g:point>19 -98</g:point></item></channel></rss>'''
+        rows, _, _ = adapt_rss(data, {"id": "global-voices", "label": "Global Voices","category":"news"})
+        self.assertEqual(rows[0]["reports"][0]["author"], "Author Example")
+        self.assertEqual(rows[0]["summary"], "")
+        self.assertEqual(rows[0]["location"]["precision"], "unknown")

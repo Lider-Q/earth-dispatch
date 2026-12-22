@@ -16,13 +16,14 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .dispatch import ROOT, SCHEMA, UTC, adapt_usgs, iso, normalize_link, utc
 from .rss import adapt_rss
+from .eonet import adapt_eonet
 from .merge import apply_review, collapse
 
 MAX_BYTES = 4 * 1024 * 1024
 MAX_SOURCE_ROWS = 2500
 MAX_PUBLIC_ROWS = 3000
 SOURCE_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
-ADAPTERS = {"usgs": adapt_usgs, "rss": adapt_rss}
+ADAPTERS = {"usgs": adapt_usgs, "rss": adapt_rss, "eonet": adapt_eonet}
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -82,7 +83,7 @@ def feed_key(source):
 
 
 def display_time(row):
-    return row.get("occurred_at") or row.get("published_at") or row.get("first_seen_at") or ""
+    return row.get("occurred_at") or row.get("published_at") or row.get("observed_at") or row.get("first_seen_at") or ""
 
 
 def keep_rows(rows, now, days):
@@ -136,6 +137,17 @@ def collect(config, old_state, *, now=None, request=fetch):
                     row["first_seen_at"] = (existing or {}).get("first_seen_at") or stamp
                     if existing and row.get("updated_at") and existing.get("updated_at") and row["updated_at"] < existing["updated_at"]:
                         continue
+                    if existing and row["id"].startswith("eonet:"):
+                        if (row.get("observed_at") or "") < (existing.get("observed_at") or ""):
+                            continue
+                        if not row.get("closed_at") and existing.get("closed_at"):
+                            row["closed_at"] = existing["closed_at"]
+                    if row["id"].startswith("eonet:"):
+                        # This is local change-detection time, NOT an upstream release timestamp.
+                        if existing:
+                            row["last_changed_at"] = existing.get("last_changed_at", existing["first_seen_at"])
+                        if not existing or row != existing:
+                            row["last_changed_at"] = stamp
                     if not existing:
                         new_count += 1
                     elif row != existing:

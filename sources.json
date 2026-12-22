@@ -7,6 +7,16 @@
       "stale_after_minutes": 75
     },
     {
+      "id": "eonet", "label": "NASA EONET 自然事件", "kind": "eonet",
+      "url": "https://eonet.gsfc.nasa.gov/api/v3/events?category=wildfires,severeStorms,volcanoes&status=all&limit=20",
+      "stale_after_minutes": 90
+    },
+    {
+      "id": "global-voices", "label": "Global Voices · 英文报道", "kind": "rss",
+      "url": "https://globalvoices.org/feed/", "enabled": false,
+      "category": "news", "stale_after_minutes": 120
+    },
+    {
       "id": "my-rss", "label": "你自己的 RSS / Atom", "kind": "rss",
       "url": "https://example.com/news/feed.xml", "enabled": false,
       "category": "news", "stale_after_minutes": 120

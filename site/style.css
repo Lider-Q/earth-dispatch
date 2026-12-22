@@ -68,7 +68,7 @@ option{color:#f1f6ff;background:#102138}
 .zoom button:first-child svg{stroke-width:2.5}
 .zoom button:disabled{opacity:.5}
 .marker{cursor:pointer;--cat:#ff986e}
-.quake{--cat:#ffa477}.science{--cat:#80cdff}.climate{--cat:#60dcbd}.travel{--cat:#c8a5ff}.civic{--cat:#f5cd7b}.news{--cat:#b8cced}.multi{--cat:#bae2ff}
+.quake{--cat:#ffa477}.science{--cat:#80cdff}.climate{--cat:#60dcbd}.travel{--cat:#c8a5ff}.civic{--cat:#f5cd7b}.news{--cat:#b8cced}.nature{--cat:#a6df81}.multi{--cat:#bae2ff}
 .marker-dot{fill:var(--cat);stroke:#fff;stroke-width:1.6;filter:drop-shadow(0 0 3px #051125)}
 .marker-halo{fill:var(--cat);fill-opacity:.27;stroke:var(--cat);stroke-width:.6;stroke-opacity:.5}
 .marker:hover .marker-halo,.marker:focus .marker-halo{fill-opacity:.58;stroke:#fff}

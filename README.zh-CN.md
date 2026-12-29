@@ -63,6 +63,8 @@ python -m tooling.collect --strict
 python -m tooling.serve
 ```
 
+在 `sources.json` 里用布尔值 `true` 或 `false` 设置 `enabled`，省略时默认启用。采集器会在请求任何来源前校验配置。请为 `--config`、`--state` 和 `--output` 指定三个不同的文件，只将输出快照放入公开站点。
+
 切换到「采集快照」。默认源是 USGS 地震目录和 NASA EONET（火情、风暴、火山分类的限定窗口）。`sources.json` 有关闭的 Global Voices 英文 RSS 和自定义 RSS/Atom 示例，部署者验证联网、有相应使用权后再启用。带 `--live` 启动预览服务可由本机后台定时采集；也可用 [GitHub Pages 与可选工作流](docs/DEPLOY.md) 部署，无需把电脑一直开着。
 
 - **地图位置有依据。** USGS 采用震中坐标，EONET 标来源观测位置且标注近似；普通新闻不拿提到的地名当事件地点。国家级、范围和未确认事件留在列表。

@@ -71,6 +71,11 @@ python -m tooling.serve
 
 Choose *Latest snapshot*. To run periodic collection locally, pass `--live` to `tooling.serve`. Static hosting with GitHub Pages and an optional workflow is described in [DEPLOY.md](docs/DEPLOY.md). The browser rechecks the site snapshot once a minute in this mode, not the upstream feeds. An unsuccessful refresh retains previous results within the retention window. Refresh timing is not guaranteed.
 
+Use JSON booleans (`true` or `false`) for `enabled`. Omitting it enables the source.
+The collector checks all source settings before requesting any feed. Keep
+`--config`, `--state` and `--output` on distinct paths. Only the output snapshot
+belongs in the public site.
+
 The enabled adapters in `sources.json` cover the USGS earthquake catalog and a limited set of NASA EONET observations (fires, severe storms and volcanoes). Global Voices and a custom RSS/Atom example are disabled until you verify access and usage rights. Only explicit coordinates and observation points appear on the globe. EONET points may be approximate and an observation date is not an event start time. Country-level reports, tracks, areas and unconfirmed locations stay in the list. Official IDs and matching article links are deduplicated; manual cross-source merges retain the original reports.
 
 ## Develop

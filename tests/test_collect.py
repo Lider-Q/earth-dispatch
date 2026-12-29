@@ -1,10 +1,13 @@
 from datetime import datetime, timedelta, timezone
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
+from unittest.mock import Mock, patch
 from tempfile import TemporaryDirectory
 import unittest
 from urllib.error import URLError
 
-from tooling.collect import atomic_json, collect, read_json
+from tooling.collect import atomic_json, collect, main, read_json
 from test_dispatch import payload, quake
 
 NOW = datetime.fromtimestamp(1760000000, timezone.utc)
@@ -63,6 +66,43 @@ class Collector(unittest.TestCase):
         after, _ = collect(CONFIG, state, now=NOW, request=lambda *_: (b'not json', None, None))
         self.assertEqual(after["events"], first["events"])
         self.assertEqual(after["sources"][0]["status"], "error")
+
+    def test_malformed_source_prevents_all_requests(self):
+        for entry in (None, "feed", {"id": 123}, {"id": "extra", "label": "  "},
+                      {"enabled": "false"}, {"enabled": 0}, {"enabled": None},
+                      {"kind": []}, {"label": ["unusable"]}):
+            with self.subTest(entry=entry):
+                second = {**SOURCE, "id": "extra", **entry} if isinstance(entry, dict) else entry
+                request = Mock(return_value=(payload(), None, None))
+                with self.assertRaises(ValueError):
+                    collect({"sources": [SOURCE, second]}, {}, request=request)
+                request.assert_not_called()
+
+    def test_explicitly_disabled_placeholder_does_not_need_a_url(self):
+        request = Mock()
+        snapshot, _ = collect({"sources": [{"enabled": False}]}, {}, request=request)
+        self.assertEqual(snapshot["sources"], [])
+        request.assert_not_called()
+
+    def test_cli_rejects_path_collisions_before_collection(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            config = root / "config.json"
+            config.write_text('{"sources":[]}', encoding="utf-8")
+            state = root / "state.json"
+            output = root / "public.json"
+            for cache, public in [(config, output), (state, config), (state, state),
+                                  (state, root / "unused" / ".." / "state.json")]:
+                with self.subTest(cache=cache, public=public), patch("tooling.collect.collect") as run:
+                    errors = StringIO()
+                    with redirect_stderr(errors):
+                        result = main(["--config", str(config), "--state", str(cache),
+                                       "--output", str(public)])
+                    self.assertEqual(result, 1)
+                    self.assertIn("distinct", errors.getvalue())
+                    run.assert_not_called()
+                    self.assertEqual(config.read_text(encoding="utf-8"), '{"sources":[]}')
+                    self.assertEqual(list(root.iterdir()), [config])
 
     def test_state_atomic_and_deterministic(self):
         with TemporaryDirectory() as temp:

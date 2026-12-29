@@ -56,14 +56,22 @@ def check_config(config):
         raise ValueError("config.sources must be an array")
     enabled = []
     ids = set()
-    for entry in config["sources"]:
+    for index, entry in enumerate(config["sources"]):
+        if not isinstance(entry, dict):
+            raise ValueError(f"sources[{index}] must be an object")
+        if not isinstance(entry.get("enabled", True), bool):
+            raise ValueError(f"sources[{index}].enabled must be a JSON boolean")
         if not entry.get("enabled", True):
             continue
-        if not SOURCE_ID.fullmatch(entry.get("id", "")) or entry["id"] in ids or not entry.get("label"):
-            raise ValueError("source IDs must be safe, unique and have display names")
-        ids.add(entry["id"])
-        if entry.get("kind") not in ADAPTERS:
-            raise ValueError(f"unknown adapter on {entry['id']}")
+        sid = entry.get("id")
+        label = entry.get("label")
+        if not isinstance(sid, str) or not SOURCE_ID.fullmatch(sid) or sid in ids:
+            raise ValueError(f"sources[{index}].id must be a safe, unique string")
+        if not isinstance(label, str) or not label.strip():
+            raise ValueError(f"sources[{index}].label must be a nonempty string")
+        ids.add(sid)
+        if not isinstance(entry.get("kind"), str) or entry["kind"] not in ADAPTERS:
+            raise ValueError(f"unknown adapter on {sid}")
         url = normalize_link(entry.get("url"))
         if not url or urlsplit(url).scheme != "https" or url != entry["url"]:
             raise ValueError(f"use a canonical HTTPS URL on {entry['id']}")
@@ -203,6 +211,9 @@ def main(argv=None):
     parser.add_argument("--strict", action="store_true", help="exit with 2 on any failed source, after safely writing its status")
     args = parser.parse_args(argv)
     try:
+        paths = (args.config, args.state, args.output)
+        if len({path.resolve() for path in paths}) != len(paths):
+            raise ValueError("--config, --state and --output must name distinct files")
         snapshot, state = collect(read_json(args.config), read_json(args.state, {}))
         atomic_json(args.state, state)
         atomic_json(args.output, snapshot)

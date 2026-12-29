@@ -331,9 +331,14 @@ async function loadMode() {
   state.pending = true;
   state.error = '';
   const mode = state.mode;
-  if (state.dataMode !== mode) state.original = state.data = null;
   $('#reload-button').setAttribute('aria-busy', 'true');
-  renderSource();
+  if (state.data && state.dataMode !== mode) {
+    // Clear the old feed, pins and downloads before waiting for another source.
+    state.original = state.data = state.dataMode = null;
+    render();
+  } else {
+    renderSource();
+  }
   try {
     let body = globalThis.__EARTH_OFFLINE_BUNDLE__?.[mode];
     if (!body) {
@@ -401,7 +406,7 @@ $('#sort-button').addEventListener('click', event => {
   render();
 });
 function exportEvents(format) {
-  if (!state.shown.length) return;
+  if (state.dataMode !== state.mode || !state.shown.length) return;
   const geo = format === 'geojson';
   const content = geo ? geoJsonText(state.shown, state.mode) : csvText(state.shown);
   const type = geo ? 'application/geo+json' : 'text/csv;charset=utf-8';

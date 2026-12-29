@@ -118,10 +118,14 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
   const recent = new Date(now - 10 * 60000).toISOString();
   const old = new Date(now - 100 * 60000).toISOString();
   let phase = 'live';
+  let finishSample;
   const { doc, saved } = boot('http://example.test/', async path => {
 
     if (path.endsWith('demo.json')) return ok(demo);
-    if (path.endsWith('sample.json')) return ok(sample);
+    if (path.endsWith('sample.json')) {
+      if (phase === 'slow') return new Promise(resolve => { finishSample = () => resolve(ok(sample)); });
+      return ok(sample);
+    }
     if (phase === 'fail') return { ok: false };
     const live = { ...demo, mode: 'live', generated_at: recent, events: [{ ...demo.events[0], occurred_at: recent }],
       sources: [{ id: 'synthetic-replay', label: 'Synthetic replay', last_success_at: phase === 'old' ? old : recent,
@@ -180,7 +184,16 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
   form(doc, '#search', '马赛');
   doc.querySelectorAll('#category-tabs .chip').find(node => node.dataset.cat === 'travel').click();
   form(doc, '#mode-select', 'sample');
+  // The fetch promise is still pending. Never export demo rows as real observations.
+  assert.equal($('#feed-count').textContent, '0');
+  assert.equal(doc.querySelectorAll('#map-markers .marker').length, 0);
+  assert.equal($('#feature-link').hidden, true);
+  assert.equal($('#detail .text-button'), null);
+  assert.equal($('#export-button').disabled, true);
+  assert.equal($('#geojson-button').disabled, true);
   await wait();
+  assert.equal($('#export-button').disabled, false);
+  assert.equal($('#geojson-button').disabled, false);
   assert.equal($('#feed-count').textContent, '14');
   assert.equal($('#search').value, '');
   assert.match($('#mode-banner').textContent, /实源静态快照/);
@@ -197,9 +210,24 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
   assert.equal($('#feed-count').textContent, '1');
   phase = 'old'; $('#reload-button').click(); await wait();
   assert.match($('#source-list').textContent, /数据已过期/);
-  phase = 'fail'; $('#reload-button').click(); await wait();
+  phase = 'fail'; $('#reload-button').click();
+  assert.equal($('#feed-count').textContent, '1');
+  assert.equal($('#geojson-button').disabled, false);
+  await wait();
   assert.match($('#mode-banner').textContent, /上一次/);
   assert.equal($('#feed-count').textContent, '1');
+
+  phase = 'slow';
+  form(doc, '#mode-select', 'sample');
+  await wait();
+  assert.equal($('#geojson-button').disabled, true);
+  form(doc, '#mode-select', 'demo');
+  await wait();
+  finishSample();
+  await wait();
+  assert.equal($('#feed-count').textContent, '11');
+  assert.match($('#mode-banner').textContent, /演示数据/);
+  assert.equal($('#geojson-button').disabled, false);
 });
 
 test('single-file offline app starts with no network; narrow-view action and responsive contract (not a rendered width test)', async () => {

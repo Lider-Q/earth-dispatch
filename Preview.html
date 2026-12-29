@@ -6,7 +6,7 @@
 <meta name="application-version" content="1.6.0">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-c2XjGPcq1y81l6cDW+Y13v09E0ZYyJ9zrJq04B31RfU='; style-src 'sha256-BmX76dwh54F0rVD+uYMgvfY7psGsRf6QOFA+EvexRAU='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OalRgCQzNNpCHDe58katx4wwifJ9imfkWLUJ/TBE5ok='; style-src 'sha256-BmX76dwh54F0rVD+uYMgvfY7psGsRf6QOFA+EvexRAU='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Earth Dispatch</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJlYXJ0aCIgeDE9IjgiIHkxPSI5IiB4Mj0iMzQiIHkyPSIzOSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiNhNmViZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzNzdjZWUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KICA8Y2lyY2xlIGN4PSIyMyIgY3k9IjI0IiByPSIxNi41IiBmaWxsPSJ1cmwoI2VhcnRoKSIvPgogIDxwYXRoIGQ9Ik04IDMxIFEyMSAzMyAzOSAxNiBMNDAgMjEgUTI5IDMzIDExIDM1WiIgZmlsbD0iIzA2MTAyMSIvPgogIDxwYXRoIGQ9Ik05IDIyIEMtOSAzOSAxOSA0MCAzOCAyMSBDNDYgMTMgNDYgOSAzNyAxMSIgc3Ryb2tlPSIjZjJmYmZmIiBzdHJva2Utd2lkdGg9IjIuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzciIGN5PSIxMSIgcj0iMy4zIiBmaWxsPSIjZmZkNmFjIi8+Cjwvc3ZnPgo=" type="image/svg+xml">
 <style>:root{
@@ -4861,9 +4861,14 @@ async function loadMode() {
   state.pending = true;
   state.error = '';
   const mode = state.mode;
-  if (state.dataMode !== mode) state.original = state.data = null;
   $('#reload-button').setAttribute('aria-busy', 'true');
-  renderSource();
+  if (state.data && state.dataMode !== mode) {
+    // Clear the old feed, pins and downloads before waiting for another source.
+    state.original = state.data = state.dataMode = null;
+    render();
+  } else {
+    renderSource();
+  }
   try {
     let body = globalThis.__EARTH_OFFLINE_BUNDLE__?.[mode];
     if (!body) {
@@ -4931,7 +4936,7 @@ $('#sort-button').addEventListener('click', event => {
   render();
 });
 function exportEvents(format) {
-  if (!state.shown.length) return;
+  if (state.dataMode !== state.mode || !state.shown.length) return;
   const geo = format === 'geojson';
   const content = geo ? geoJsonText(state.shown, state.mode) : csvText(state.shown);
   const type = geo ? 'application/geo+json' : 'text/csv;charset=utf-8';

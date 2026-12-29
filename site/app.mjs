@@ -1,7 +1,7 @@
 import { afterFirstPaint } from './local-start.mjs';
 import { installRegionActions } from './region-actions.mjs';
 import { t, locale, restoreLanguage, useLanguage, localizeControls, translateSnapshot, observationDate } from './i18n.mjs';
-import { categories, csvText, dateBasis, displayTime, filterEvents, markerPoint, safeLink, sanitizeSnapshot, sourceHealth } from './core.mjs';
+import { categories, csvText, geoJsonText, dateBasis, displayTime, filterEvents, markerPoint, safeLink, sanitizeSnapshot, sourceHealth } from './core.mjs';
 import { AtlasMap } from './map.mjs';
 import { readAppearance, setupAppearance } from './appearance.mjs';
 
@@ -157,6 +157,7 @@ function renderList() {
   if (activeFocusId) Array.from(parent.querySelectorAll('button')).find(el => el.dataset.id === activeFocusId)?.focus({ preventScroll: true });
   $('#feed-count').textContent = plural(state.shown.length);
   $('#list-meta').textContent = t('显示') + ' ' + Math.min(state.limit, state.shown.length) + ' / ' + state.shown.length;
+  $('#geojson-button').disabled = !state.shown.length;
   $('#export-button').disabled = !state.shown.length;
 }
 
@@ -399,14 +400,19 @@ $('#sort-button').addEventListener('click', event => {
   button.textContent = state.oldest ? t('最早优先') : t('最新优先');
   render();
 });
-$('#export-button').addEventListener('click', () => {
+function exportEvents(format) {
   if (!state.shown.length) return;
-  const url = URL.createObjectURL(new Blob([csvText(state.shown)], { type: 'text/csv;charset=utf-8' }));
+  const geo = format === 'geojson';
+  const content = geo ? geoJsonText(state.shown, state.mode) : csvText(state.shown);
+  const type = geo ? 'application/geo+json' : 'text/csv;charset=utf-8';
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const download = elem('a');
-  download.href = url; download.download = 'earth-dispatch-' + state.mode + '.csv';
+  download.href = url; download.download = 'earth-dispatch-' + state.mode + '.' + format;
   document.body.append(download); download.click(); download.remove();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
-});
+}
+$('#export-button').addEventListener('click', () => exportEvents('csv'));
+$('#geojson-button').addEventListener('click', () => exportEvents('geojson'));
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && state.mode === 'live' && !state.pending) loadMode();
 });

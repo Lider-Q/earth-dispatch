@@ -6,7 +6,7 @@
 <meta name="application-version" content="1.6.0">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-utccucBZl7hIdKmGsyg4D0+f7/0HJU4juvUqb9yp4WA='; style-src 'sha256-IjTHzCUrLL+bzyN13e0s0SzSuB1Loqf2tLys1OmshBU='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-c2XjGPcq1y81l6cDW+Y13v09E0ZYyJ9zrJq04B31RfU='; style-src 'sha256-BmX76dwh54F0rVD+uYMgvfY7psGsRf6QOFA+EvexRAU='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Earth Dispatch</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJlYXJ0aCIgeDE9IjgiIHkxPSI5IiB4Mj0iMzQiIHkyPSIzOSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiNhNmViZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzNzdjZWUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KICA8Y2lyY2xlIGN4PSIyMyIgY3k9IjI0IiByPSIxNi41IiBmaWxsPSJ1cmwoI2VhcnRoKSIvPgogIDxwYXRoIGQ9Ik04IDMxIFEyMSAzMyAzOSAxNiBMNDAgMjEgUTI5IDMzIDExIDM1WiIgZmlsbD0iIzA2MTAyMSIvPgogIDxwYXRoIGQ9Ik05IDIyIEMtOSAzOSAxOSA0MCAzOCAyMSBDNDYgMTMgNDYgOSAzNyAxMSIgc3Ryb2tlPSIjZjJmYmZmIiBzdHJva2Utd2lkdGg9IjIuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzciIGN5PSIxMSIgcj0iMy4zIiBmaWxsPSIjZmZkNmFjIi8+Cjwvc3ZnPgo=" type="image/svg+xml">
 <style>:root{
@@ -139,7 +139,7 @@ option{color:#f1f6ff;background:#102138}
 .event-row strong{display:block;font-size:1rem;line-height:1.5;font-weight:600;color:#f5f9ff;margin:5px 0 4px;overflow-wrap:anywhere}
 .row-place{font-size:.8125rem;color:#a8bcd5;display:flex;align-items:center;gap:5px;overflow-wrap:anywhere}
 .row-place svg{width:14px;height:14px;stroke-width:1.6;flex:none}
-.feed-footer{min-height:48px;border-top:1px solid var(--edge);padding:6px 16px 6px 22px;color:var(--quiet);font-size:.8125rem}
+.feed-footer{flex-wrap:wrap;min-height:48px;border-top:1px solid var(--edge);padding:6px 16px 6px 22px;color:var(--quiet);font-size:.8125rem}
 .text-button{color:#9ecfff}
 .empty{display:grid;gap:6px;padding:28px 20px;color:#a8bad2}
 .empty strong{color:var(--text);font-weight:600}
@@ -693,6 +693,7 @@ const interfaceText = {
   "按主题筛选": ["Browse by topic","按主题筛选","依主題篩選","Filtrar por tema","Filtrer par thème","Nach Thema filtern","Filtrar por tema","تصفية حسب الموضوع","テーマで絞り込む","주제별 선택","विषय चुनें"],
   "符合筛选的事件": ["Matching events","符合筛选的事件","符合篩選的事件","Resultados","Résultats","Ergebnisse","Resultados","النتائج","検索結果","검색 결과","नतीजे"],
   "导出 CSV": ["Export CSV","导出 CSV","匯出 CSV","Exportar CSV","Exporter CSV","CSV-Export","Exportar CSV","تصدير CSV","CSV 出力","CSV 내보내기","CSV निर्यात"],
+  "导出 GeoJSON": ["Export GeoJSON","导出 GeoJSON","匯出 GeoJSON","Exportar GeoJSON","Exporter GeoJSON","GeoJSON-Export","Exportar GeoJSON","تصدير GeoJSON","GeoJSON 出力","GeoJSON 내보내기","GeoJSON निर्यात"],
   "返回地球": ["Back to globe","返回地球","返回地球","Volver al globo","Retour au globe","Zurück zum Globus","Voltar ao globo","العودة إلى الكرة الأرضية","地球儀に戻る","지구본으로 돌아가기","ग्लोब पर लौटें"],
   "数据来源和更新状态": ["Sources and updates","数据来源和更新状态","資料來源與更新狀態","Fuentes y actualizaciones","Sources et mises à jour","Quellen und Aktualisierungen","Fontes e atualizações","المصادر والتحديثات","情報源と更新状況","출처 및 업데이트","स्रोत और अपडेट"],
   "说明": ["Only events with coordinates or a specific observation point appear on the globe. Areas, tracks and unconfirmed locations stay in the list. Reload reads the saved snapshot, not the original feeds.","仅有明确坐标或观测点的记录上图，范围、轨迹、国家级及未知地点只进列表。刷新只重读快照，不触发采集。","只有具座標或觀測點的紀錄才會顯示在地圖上。範圍、軌跡、國家級和未知地點僅列於清單。重新載入只讀取快照。","Solo se marcan coordenadas o puntos de observación. Las zonas, las rutas y los lugares inciertos solo aparecen en la lista. Recargar no consulta las fuentes originales.","Seuls les points géolocalisés ou observés figurent sur le globe. Zones, traces et lieux incertains restent dans la liste. Le rechargement relit les données enregistrées.","Nur Koordinaten und Messpunkte erscheinen auf dem Globus. Gebiete, Routen und unklare Orte bleiben in der Liste. Neu laden liest nur den gespeicherten Stand.","Apenas coordenadas ou pontos de observação aparecem no globo. Áreas, trajetos e locais incertos ficam na lista. Recarregar só lê os dados salvos.","تظهر على الكرة الأرضية الأحداث ذات الإحداثيات أو نقاط الرصد فقط. تبقى المناطق والمسارات والمواقع غير المؤكدة في القائمة. تعيد عملية التحميل قراءة النسخة المحفوظة فقط.","座標または観測地点があるものだけを地球儀に表示します。範囲・軌跡・不明な場所は一覧のみです。再読み込みでは保存データだけを読み取ります。","좌표나 관측 지점이 있는 사건만 지도에 표시합니다. 지역, 경로, 미확인 위치는 목록에만 표시합니다. 새로고침은 저장된 데이터만 읽습니다.","केवल निर्देशांक या अवलोकन बिंदु वाली घटनाएँ ग्लोब पर दिखेंगी। क्षेत्र, मार्ग और अपुष्ट स्थान सूची में रहेंगे। रीलोड करने पर केवल सहेजा गया डेटा पढ़ा जाता है।"],
@@ -1317,6 +1318,26 @@ function sanitizeSnapshot(raw) {
     ids.add(item.id);
   }
   return { ...raw, events, sources: raw.sources.filter(s => s && typeof s.label === 'string').slice(0, 100) };
+}
+
+function geoJsonText(rows, mode) {
+  const features = rows.map(event => {
+    const loc = event.location;
+    const links = event.reports.map(report => safeLink(report.url)).filter(Boolean);
+    return {
+      type: 'Feature', id: event.id,
+      geometry: markerPoint(event) ? { type: 'Point', coordinates: [loc.lon, loc.lat] } : null,
+      properties: {
+        mode, title: event.title, category: event.category, location: loc?.label ?? null,
+        precision: loc?.precision ?? 'unknown', occurred_at: event.occurred_at ?? null,
+        published_at: event.published_at ?? null, observed_at: event.observed_at ?? null,
+        first_seen_at: event.first_seen_at ?? null,
+        sources: event.reports.map(report => report.source).join(' / '),
+        url: links[0] ?? null,
+      },
+    };
+  });
+  return JSON.stringify({ type: 'FeatureCollection', features }, null, 2);
 }
 
 function csvText(rows) {
@@ -4666,6 +4687,7 @@ function renderList() {
   if (activeFocusId) Array.from(parent.querySelectorAll('button')).find(el => el.dataset.id === activeFocusId)?.focus({ preventScroll: true });
   $('#feed-count').textContent = plural(state.shown.length);
   $('#list-meta').textContent = t('显示') + ' ' + Math.min(state.limit, state.shown.length) + ' / ' + state.shown.length;
+  $('#geojson-button').disabled = !state.shown.length;
   $('#export-button').disabled = !state.shown.length;
 }
 
@@ -4908,14 +4930,19 @@ $('#sort-button').addEventListener('click', event => {
   button.textContent = state.oldest ? t('最早优先') : t('最新优先');
   render();
 });
-$('#export-button').addEventListener('click', () => {
+function exportEvents(format) {
   if (!state.shown.length) return;
-  const url = URL.createObjectURL(new Blob([csvText(state.shown)], { type: 'text/csv;charset=utf-8' }));
+  const geo = format === 'geojson';
+  const content = geo ? geoJsonText(state.shown, state.mode) : csvText(state.shown);
+  const type = geo ? 'application/geo+json' : 'text/csv;charset=utf-8';
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const download = elem('a');
-  download.href = url; download.download = 'earth-dispatch-' + state.mode + '.csv';
+  download.href = url; download.download = 'earth-dispatch-' + state.mode + '.' + format;
   document.body.append(download); download.click(); download.remove();
   setTimeout(() => URL.revokeObjectURL(url), 3000);
-});
+}
+$('#export-button').addEventListener('click', () => exportEvents('csv'));
+$('#geojson-button').addEventListener('click', () => exportEvents('geojson'));
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && state.mode === 'live' && !state.pending) loadMode();
 });
@@ -5111,7 +5138,7 @@ else if(typeof MutationObserver==='function'){
         <div id="category-tabs" class="chips" role="group" aria-label="Browse by topic" data-aria="按主题筛选"></div>
       </div>
       <div id="event-list" class="event-list" tabindex="-1" aria-label="Matching events" data-aria="符合筛选的事件"></div>
-      <footer class="feed-footer"><span id="list-meta" data-t="读取中">Loading</span><button class="text-button" id="export-button" type="button" disabled data-t="导出 CSV">Export CSV</button></footer>
+      <footer class="feed-footer"><span id="list-meta" data-t="读取中">Loading</span><button class="text-button" id="export-button" type="button" disabled data-t="导出 CSV">Export CSV</button><button class="text-button" id="geojson-button" type="button" disabled data-t="导出 GeoJSON">Export GeoJSON</button></footer>
     </section>
   </div>
   <div class="wrap below">

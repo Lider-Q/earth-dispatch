@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cluster, csvText, dateBasis, filterEvents, markerPoint, project, safeLink, sanitizeSnapshot, sourceHealth } from '../site/core.mjs';
+import { cluster, csvText, geoJsonText, dateBasis, filterEvents, markerPoint, project, safeLink, sanitizeSnapshot, sourceHealth } from '../site/core.mjs';
 
 const origin = '2026-12-21T12:00:00Z';
 const ref = Date.parse(origin);
@@ -519,4 +519,19 @@ test('CSV leaves malformed observation dates blank and keeps subsequent rows', (
   const csv = csvText([event, { ...event, id: 'eonet:2', observed_at: origin }]);
   assert.equal(csv.split('\r\n')[1].split('","')[6], '');
   assert.ok(csv.includes('"2026-12-21"'));
+});
+
+test('GeoJSON keeps source context and never invents coordinates for approximate locations', () => {
+  const point = { ...row, location: { ...row.location, lon: -120, lat: 45 },
+    reports: [{source: 'bad', url: 'javascript:void(0)'}, ...row.reports] };
+  const area = { ...point, id: 'b', location: { ...point.location, precision: 'area' } };
+  const result = JSON.parse(geoJsonText([point, area], 'demo'));
+  assert.equal(result.type, 'FeatureCollection');
+  assert.deepEqual(result.features.map(f => f.id), ['a', 'b']);
+  const [a, b] = result.features;
+  assert.deepEqual(a.geometry, { type: 'Point', coordinates: [-120, 45] });
+  assert.equal(a.properties.url, 'https://example.com/');
+  assert.equal(a.properties.mode, 'demo');
+  assert.equal(b.geometry, null);
+  assert.equal(b.properties.precision, 'area');
 });

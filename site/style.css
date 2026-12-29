@@ -128,7 +128,7 @@ option{color:#f1f6ff;background:#102138}
 .event-row strong{display:block;font-size:1rem;line-height:1.5;font-weight:600;color:#f5f9ff;margin:5px 0 4px;overflow-wrap:anywhere}
 .row-place{font-size:.8125rem;color:#a8bcd5;display:flex;align-items:center;gap:5px;overflow-wrap:anywhere}
 .row-place svg{width:14px;height:14px;stroke-width:1.6;flex:none}
-.feed-footer{min-height:48px;border-top:1px solid var(--edge);padding:6px 16px 6px 22px;color:var(--quiet);font-size:.8125rem}
+.feed-footer{flex-wrap:wrap;min-height:48px;border-top:1px solid var(--edge);padding:6px 16px 6px 22px;color:var(--quiet);font-size:.8125rem}
 .text-button{color:#9ecfff}
 .empty{display:grid;gap:6px;padding:28px 20px;color:#a8bad2}
 .empty strong{color:var(--text);font-weight:600}

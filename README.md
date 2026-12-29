@@ -14,7 +14,9 @@ Unzip the archive and double-click **Preview.html** for a completely offline sta
 - **Archive** has 14 saved observations and events from USGS and NASA EONET. It does not update.
 - **Latest snapshot** is available on the served site only. It reads your own collector's output. If that file is missing, the site says so instead of quietly showing fictional data.
 
-Drag the globe, hover over it and scroll to zoom without clicking, or focus it and use the arrow keys. The first scroll pauses auto-rotation. The point under the pointer stays in place when possible; at the rim or poles, the closest feasible view is used. On a touch screen, drag or pinch. Select a story to rotate to its location. Pick a pin to find the corresponding story or open a cluster. **Details** shows time, location precision and sources. Export the filtered results as CSV, or link to a specific event on a shared deployment.
+Drag the globe, hover over it and scroll to zoom without clicking, or focus it and use the arrow keys. The first scroll pauses auto-rotation. The point under the pointer stays in place when possible; at the rim or poles, the closest feasible view is used. On a touch screen, drag or pinch. Select a story to rotate to its location. Pick a pin to find the corresponding story or open a cluster. **Details** shows time, location precision and sources. Export all filtered results as CSV or GeoJSON, or link to a specific event on a shared deployment.
+
+**GeoJSON** keeps the current order, data mode and first valid source link. Only precise locations get Point geometry in longitude, latitude order. Other events retain their properties with null geometry, so a GIS may show them only in the attribute table.
 
 The globe first shows a NASA-based view while its controls are wired, then restores the full offline 5400 × 2700 texture once the browser can upload it. It uses hardware WebGL2 when available. No lower-resolution setting is saved. The Canvas fallback lowers its sampling cost during motion and sharpens when the globe stops.
 

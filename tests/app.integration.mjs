@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import test from 'node:test';
+import { resolveObjectURL } from 'node:buffer';
 
 const site = new URL('../site/', import.meta.url);
 const html = await fs.readFile(new URL('index.html', site), 'utf8');
@@ -147,6 +148,26 @@ test('real app wiring: demo, filter, pin, real-snapshot label, stale/failure and
   assert.equal($('#feed-count').textContent, '1');
   doc.querySelectorAll('#map-markers .marker')[0].click();
   assert.match($('#detail-title').textContent, /接驳线路/);
+  assert.equal($('#geojson-button').textContent, '导出 GeoJSON');
+  assert.equal($('#geojson-button').disabled, false);
+  const create = doc.createElement;
+  let link;
+  doc.createElement = tag => {
+    const node = create(tag);
+    if (tag === 'a') {
+      node.click = () => { link = node; };
+      node.remove = () => { doc.body.children = doc.body.children.filter(child => child !== node); };
+    }
+    return node;
+  };
+  try {
+    $('#geojson-button').click();
+    assert.equal(link.download, 'earth-dispatch-demo.geojson');
+    const data = JSON.parse(await resolveObjectURL(link.href).text());
+    assert.deepEqual(data.features.map(f => f.id), ['marseille-transit']);
+  } finally {
+    doc.createElement = create;
+  }
   assert.match($('#detail .text-button').href, /mode=demo&event=marseille-transit/);
   $('#zoom-in').click();
   assert.equal($('#map-camera').getAttribute('data-zoom'), '1.45');

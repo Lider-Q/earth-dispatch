@@ -104,6 +104,26 @@ export function sanitizeSnapshot(raw) {
   return { ...raw, events, sources: raw.sources.filter(s => s && typeof s.label === 'string').slice(0, 100) };
 }
 
+export function geoJsonText(rows, mode) {
+  const features = rows.map(event => {
+    const loc = event.location;
+    const links = event.reports.map(report => safeLink(report.url)).filter(Boolean);
+    return {
+      type: 'Feature', id: event.id,
+      geometry: markerPoint(event) ? { type: 'Point', coordinates: [loc.lon, loc.lat] } : null,
+      properties: {
+        mode, title: event.title, category: event.category, location: loc?.label ?? null,
+        precision: loc?.precision ?? 'unknown', occurred_at: event.occurred_at ?? null,
+        published_at: event.published_at ?? null, observed_at: event.observed_at ?? null,
+        first_seen_at: event.first_seen_at ?? null,
+        sources: event.reports.map(report => report.source).join(' / '),
+        url: links[0] ?? null,
+      },
+    };
+  });
+  return JSON.stringify({ type: 'FeatureCollection', features }, null, 2);
+}
+
 export function csvText(rows) {
   // Protect spreadsheet users from formula interpretation in source-provided strings.
   function field(value) {

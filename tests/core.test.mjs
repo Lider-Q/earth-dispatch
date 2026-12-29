@@ -291,6 +291,12 @@ test('offline cities use source coordinates, support script/spelling variants an
   assert.equal(wuxi[0],'Wuxi');assert.equal(placeName(wuxi,'zh-TW'),'無錫市');
   assert.deepEqual(wuxi.slice(1,3),[120.29804,31.58194]);
   const suzhou=findPlaces('Suzhou');
+  assert.deepEqual(findPlaces('Suzhou, Anhui').map(r => r[5]), ['Anhui']);
+  assert.deepEqual(findPlaces('Suzhou，Jiangsu · China').map(r => r[5]), ['Jiangsu']);
+  assert.deepEqual(findPlaces('San Jose, Costa Rica').map(r => r[4]), ['Costa Rica']);
+  assert.deepEqual(findPlaces('باريس، Ile-de-France').map(r => r[0]), ['Paris']);
+  assert.deepEqual(findPlaces('Wuxi, France'), []);
+  assert.equal(findPlaces('Washington, D.C.')[0][0], 'Washington');
   assert.ok(suzhou.some(row=>row[5]==='Jiangsu')&&suzhou.some(row=>row[5]==='Anhui'));
   assert.equal(findPlaces('París','es')[0][0],'Paris');
   assert.equal(findPlaces('باريس','ar')[0][0],'Paris');

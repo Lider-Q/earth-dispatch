@@ -6,7 +6,7 @@
 <meta name="application-version" content="1.6.0">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DAeIR2jPbTv1natLs3nSOiSjEP+p478F3XCqBx65yg0='; style-src 'sha256-BmX76dwh54F0rVD+uYMgvfY7psGsRf6QOFA+EvexRAU='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9CLBYlmPR7h7sGLh2Di74sP1NFS3CxeSDMWanWF6RZY='; style-src 'sha256-BmX76dwh54F0rVD+uYMgvfY7psGsRf6QOFA+EvexRAU='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Earth Dispatch</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJlYXJ0aCIgeDE9IjgiIHkxPSI5IiB4Mj0iMzQiIHkyPSIzOSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiNhNmViZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzNzdjZWUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KICA8Y2lyY2xlIGN4PSIyMyIgY3k9IjI0IiByPSIxNi41IiBmaWxsPSJ1cmwoI2VhcnRoKSIvPgogIDxwYXRoIGQ9Ik04IDMxIFEyMSAzMyAzOSAxNiBMNDAgMjEgUTI5IDMzIDExIDM1WiIgZmlsbD0iIzA2MTAyMSIvPgogIDxwYXRoIGQ9Ik05IDIyIEMtOSAzOSAxOSA0MCAzOCAyMSBDNDYgMTMgNDYgOSAzNyAxMSIgc3Ryb2tlPSIjZjJmYmZmIiBzdHJva2Utd2lkdGg9IjIuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzciIGN5PSIxMSIgcj0iMy4zIiBmaWxsPSIjZmZkNmFjIi8+Cjwvc3ZnPgo=" type="image/svg+xml">
 <style>:root{
@@ -1111,13 +1111,21 @@ const placeNorm = (text) => text.normalize('NFKD').replace(/\p{M}/gu,'').toLower
 let placeIndex;
 const placeName = (row,lang=locale) => row[6][languages.indexOf(lang)] || row[0];
 function findPlaces(query,lang=locale) {
-  const key=placeNorm(query);
+  const full=placeNorm(query);
+  const [key,...parts]=full.split(/\s*[,،·]\s*/u);
+  const qualifiers=parts.filter(Boolean);
   // Latin prefixes need two characters; a CJK first character is meaningful.
   if(!key || (key.length===1 && /[a-z0-9]/.test(key))) return [];
-  placeIndex??=listPlaces().map(row=>[row,[row[0],...Object.values(row[6])].map(placeNorm)]);
+  placeIndex??=listPlaces().map(row=>[
+    row, [row[0],...Object.values(row[6])].map(placeNorm),
+    [row[5],row[4]].filter(Boolean).map(placeNorm),
+  ]);
   const hits=[];
-  for(const [row,names] of placeIndex) {
-    let match=99;
+  for(const [row,names,areas] of placeIndex) {
+    // A localized name may itself contain a comma, e.g. Washington, D.C.
+    const exactName=qualifiers.length && names.includes(full);
+    if(!exactName && !qualifiers.every(q=>areas.some(area=>area.startsWith(q))))continue;
+    let match=exactName?0:99;
     for(const name of names) {
       if(name===key)match=0;
       else if(match>1 && name.startsWith(key))match=1;
@@ -1142,6 +1150,7 @@ class PlaceFinder {
       this.render();
     });
     this.input.addEventListener('keydown',e=>{
+      if(e.isComposing || e.keyCode===229)return;
       if(e.key==='Escape') { if(this.open){e.preventDefault();e.stopPropagation();this.close();} }
       else if(e.key==='ArrowDown'||e.key==='ArrowUp') {
         if(!this.open)this.render();

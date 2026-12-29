@@ -5,13 +5,21 @@ const placeNorm = (text) => text.normalize('NFKD').replace(/\p{M}/gu,'').toLower
 let placeIndex;
 export const placeName = (row,lang=locale) => row[6][languages.indexOf(lang)] || row[0];
 export function findPlaces(query,lang=locale) {
-  const key=placeNorm(query);
+  const full=placeNorm(query);
+  const [key,...parts]=full.split(/\s*[,،·]\s*/u);
+  const qualifiers=parts.filter(Boolean);
   // Latin prefixes need two characters; a CJK first character is meaningful.
   if(!key || (key.length===1 && /[a-z0-9]/.test(key))) return [];
-  placeIndex??=listPlaces().map(row=>[row,[row[0],...Object.values(row[6])].map(placeNorm)]);
+  placeIndex??=listPlaces().map(row=>[
+    row, [row[0],...Object.values(row[6])].map(placeNorm),
+    [row[5],row[4]].filter(Boolean).map(placeNorm),
+  ]);
   const hits=[];
-  for(const [row,names] of placeIndex) {
-    let match=99;
+  for(const [row,names,areas] of placeIndex) {
+    // A localized name may itself contain a comma, e.g. Washington, D.C.
+    const exactName=qualifiers.length && names.includes(full);
+    if(!exactName && !qualifiers.every(q=>areas.some(area=>area.startsWith(q))))continue;
+    let match=exactName?0:99;
     for(const name of names) {
       if(name===key)match=0;
       else if(match>1 && name.startsWith(key))match=1;
@@ -36,6 +44,7 @@ export class PlaceFinder {
       this.render();
     });
     this.input.addEventListener('keydown',e=>{
+      if(e.isComposing || e.keyCode===229)return;
       if(e.key==='Escape') { if(this.open){e.preventDefault();e.stopPropagation();this.close();} }
       else if(e.key==='ArrowDown'||e.key==='ArrowUp') {
         if(!this.open)this.render();

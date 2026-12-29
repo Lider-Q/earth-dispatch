@@ -367,8 +367,12 @@ test('map modes retain selection and the downloaded file starts without street r
     assert.equal(by('atlas').getAttribute('data-news-open'),'true');
     by('map-news-close').click();
     assert.equal(by('atlas').getAttribute('data-news-open'),'false');
-    by('place-search').value='无锡';
+    by('place-search').value='无锡，Jiangsu';
     by('place-search').send('input');
+    for (const handler of by('place-search').handlers.get('keydown')) {
+      handler({key:'Enter', isComposing:true, preventDefault:()=>assert.fail('IME confirmation intercepted')});
+    }
+    assert.equal(by('place-search').value, '无锡，Jiangsu');
     by('place-results').children[0].click();
     assert.equal(by('place-search').value,'Wuxi');
     assert.match(by('map-camera').getAttribute('data-center'),/^120\.29804/);

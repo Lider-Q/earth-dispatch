@@ -33,3 +33,32 @@ class NewsAttribution(unittest.TestCase):
         self.assertEqual(rows[0]["reports"][0]["author"], "Author Example")
         self.assertEqual(rows[0]["summary"], "")
         self.assertEqual(rows[0]["location"]["precision"], "unknown")
+
+    def test_atom_only_keeps_distinct_display_names(self):
+        data = b"""<feed xmlns="http://www.w3.org/2005/Atom">
+          <author><name>Desk</name><email>desk@example.org</email></author>
+          <entry><title>First</title><link href="https://example.org/1"/>
+            <author><name>Alex</name><email>a@example.org</email><uri>https://profile.example.org/</uri></author>
+            <author><name>Sam</name></author><author><name>Alex</name></author></entry>
+          <entry><title>Second</title><link href="https://example.org/2"/></entry>
+          <entry><title>Third</title><link href="https://example.org/3"/>
+            <author><email>third@example.org</email></author></entry>
+        </feed>"""
+        rows, _, _ = adapt_rss(data, {"id": "test", "label": "Test"})
+        self.assertEqual(rows[0]["reports"][0]["author"], "Alex / Sam")
+        self.assertEqual(rows[1]["reports"][0]["author"], "Desk")
+        self.assertNotIn("author", rows[2]["reports"][0])
+        self.assertNotIn("@", str(rows))
+        self.assertNotIn("profile.example", str(rows))
+
+    def test_rss_prefers_creator_over_contact_details(self):
+        data = b"""<rss xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>
+          <item><title>First</title><link>https://example.org/1</link>
+            <author>private@example.org</author><dc:creator>Reporter</dc:creator></item>
+          <item><title>Second</title><link>https://example.org/2</link>
+            <author>b@example.org (Other Reporter)</author></item>
+        </channel></rss>"""
+        rows, _, _ = adapt_rss(data, {"id": "test", "label": "Test"})
+        self.assertEqual(rows[0]["reports"][0]["author"], "Reporter")
+        self.assertNotIn("author", rows[1]["reports"][0])
+        self.assertNotIn("@", str(rows))

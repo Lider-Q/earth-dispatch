@@ -61,6 +61,7 @@ reviews 的 key 是规范化 URL；采集时会删 `utm_*`、`gclid`、`fbclid`�
 - RSS/Atom 由部署者选择、确认许可、配置最终 URL。源码不抓页面内容、不下载正文/图片、不囤来源原始馈送。站点默认未启用示例 RSS。
 
 - EONET 历史原件和抓取信息分别在 `tests/fixtures/eonet-capture.json` 与配套 provenance 文件。重建命令：`python -m tooling.real_sample`。
+- Atom 作者只取姓名，依次查找条目、条目来源和订阅源的作者。RSS 优先使用 `dc:creator`。署名含 `@` 或 `://` 时省略该署名，避免把邮箱或个人主页当作姓名。下一次采集会同时清理本地缓存中这类旧署名，即使来源未更新或暂时离线。已经分发的旧快照不会自动改写。
 - Global Voices 可选 RSS 默认关闭。若部署者启用，仅索引标题、作者、时间和原文链接，不自动定位、转载、翻译或保存媒体。其授权条款见[官方转载指南](https://globalvoices.org/about/global-voices-attribution-policy/)，第三方权利另计。
 
 ## 二维街道底图（OpenFreeMap，主动开关）

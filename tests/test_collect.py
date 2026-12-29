@@ -104,6 +104,19 @@ class Collector(unittest.TestCase):
                     self.assertEqual(config.read_text(encoding="utf-8"), '{"sources":[]}')
                     self.assertEqual(list(root.iterdir()), [config])
 
+    def test_cached_rss_contacts_are_removed_on_304_and_failure(self):
+        config = {"sources": [{**SOURCE, "kind": "rss"}]}
+        feed = b"<rss><channel><item><title>Story</title><link>https://example.org/a</link></item></channel></rss>"
+        _, cache = collect(config, {}, now=NOW, request=lambda *_: (feed, "tag", None))
+        report = cache["sources"]["usgs"]["events"][0]["reports"][0]
+        report["author"] = "Writer private@example.org https://profile.example.org"
+        for request in (Mock(return_value=(None, "tag", None)), Mock(side_effect=URLError("offline"))):
+            snapshot, state = collect(config, cache, now=NOW, request=request)
+            self.assertEqual(len(snapshot["events"]), 1)
+            self.assertNotIn("author", snapshot["events"][0]["reports"][0])
+            self.assertNotIn("private@example.org", str(state))
+            self.assertIn("author", report)
+
     def test_state_atomic_and_deterministic(self):
         with TemporaryDirectory() as temp:
             path = Path(temp) / "new" / "output.json"

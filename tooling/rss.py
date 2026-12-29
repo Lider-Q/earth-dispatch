@@ -27,6 +27,37 @@ def date(raw):
         return None
 
 
+def display_name(text):
+    """Omit contact-like bylines, including those in older cached feeds."""
+    if not isinstance(text, str) or "@" in text or "://" in text:
+        return ""
+    return compact(text, 160)
+
+
+def byline(item, feed, atom):
+    if atom:
+        for container in (item, child(item, "source"), feed):
+            if container is None:
+                continue
+            authors = [node for node in container if local(node.tag) == "author"]
+            if authors:
+                names = (display_name(value(node, "name")) for node in authors)
+                return compact(" / ".join(dict.fromkeys(filter(None, names))), 160)
+        return ""
+    return display_name(value(item, "creator")) or display_name(value(item, "author"))
+
+
+def clean_cached_article(row):
+    reports = []
+    for original in row["reports"]:
+        citation = original.copy()
+        author = display_name(citation.pop("author", None))
+        if author:
+            citation["author"] = author
+        reports.append(citation)
+    return {**row, "reports": reports}
+
+
 def adapt_rss(raw, source):
     sample = raw.upper()
     if b"<!DOCTYPE" in sample or b"<!ENTITY" in sample or b"\x00" in raw:
@@ -57,9 +88,9 @@ def adapt_rss(raw, source):
         updated = date(value(item, "updated"))
         category = source.get("category", "news")
         citation = report(source, url, title, published)
-        author = value(item, "creator", "author")
+        author = byline(item, channel, fmt == "feed")
         if author:
-            citation["author"] = compact(author, 160)
+            citation["author"] = author
         events.append(event(stable_id("article", url), category, title, dict(EMPTY_LOCATION),
                             [citation], published=published, updated=updated))
     if skipped and not events:

@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .dispatch import ROOT, SCHEMA, UTC, adapt_usgs, iso, normalize_link, utc
-from .rss import adapt_rss
+from .rss import adapt_rss, clean_cached_article
 from .eonet import adapt_eonet
 from .merge import apply_review, collapse
 
@@ -129,6 +129,8 @@ def collect(config, old_state, *, now=None, request=fetch):
             old = {}
         state = {**old, "key": key}
         events = old.get("events", [])
+        if source["kind"] == "rss":
+            events = [clean_cached_article(row) for row in events]
         status = {"id": sid, "label": source["label"], "url": source["url"],
                   "last_checked_at": stamp, "last_success_at": old.get("last_success_at"),
                   "upstream_at": old.get("upstream_at"), "stale_after_minutes": source["stale_after_minutes"],

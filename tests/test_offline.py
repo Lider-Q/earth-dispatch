@@ -1,6 +1,6 @@
 from html.parser import HTMLParser
 import unittest
-from tooling.offline import build, csp_hash
+from tooling.offline import ROOT, build, csp_hash
 
 
 class Payload(HTMLParser):
@@ -32,6 +32,13 @@ class Payload(HTMLParser):
 
 
 class OfflineBuild(unittest.TestCase):
+    def test_committed_preview_matches_offline_build(self):
+        # A plain equality check avoids a multi-megabyte diff on failure.
+        self.assertTrue(
+            (ROOT / "Preview.html").read_bytes() == build().encode("utf-8"),
+            "Preview.html is stale. Run python -m tooling.offline and commit the result.",
+        )
+
     def test_self_contained_preview_and_exact_csp_hashes(self):
         result = build()
         parsed = Payload()

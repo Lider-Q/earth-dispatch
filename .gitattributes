@@ -1,0 +1,3 @@
+# The generated HTML and the SVG bytes embedded in it must match on every OS.
+/Preview.html text eol=lf
+/site/assets/brand.svg text eol=lf

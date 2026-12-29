@@ -6,7 +6,7 @@
 <meta name="application-version" content="1.6.0">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1lTFVlqTLfqeW81WVQ5wNR60tq8rwm25sWszwVesZ1w='; style-src 'sha256-IjTHzCUrLL+bzyN13e0s0SzSuB1Loqf2tLys1OmshBU='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-utccucBZl7hIdKmGsyg4D0+f7/0HJU4juvUqb9yp4WA='; style-src 'sha256-IjTHzCUrLL+bzyN13e0s0SzSuB1Loqf2tLys1OmshBU='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Earth Dispatch</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJlYXJ0aCIgeDE9IjgiIHkxPSI5IiB4Mj0iMzQiIHkyPSIzOSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiNhNmViZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzNzdjZWUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KICA8Y2lyY2xlIGN4PSIyMyIgY3k9IjI0IiByPSIxNi41IiBmaWxsPSJ1cmwoI2VhcnRoKSIvPgogIDxwYXRoIGQ9Ik04IDMxIFEyMSAzMyAzOSAxNiBMNDAgMjEgUTI5IDMzIDExIDM1WiIgZmlsbD0iIzA2MTAyMSIvPgogIDxwYXRoIGQ9Ik05IDIyIEMtOSAzOSAxOSA0MCAzOCAyMSBDNDYgMTMgNDYgOSAzNyAxMSIgc3Ryb2tlPSIjZjJmYmZmIiBzdHJva2Utd2lkdGg9IjIuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzciIGN5PSIxMSIgcj0iMy4zIiBmaWxsPSIjZmZkNmFjIi8+Cjwvc3ZnPgo=" type="image/svg+xml">
 <style>:root{
@@ -1329,7 +1329,10 @@ function csvText(rows) {
   return '\uFEFF' + [
     ['事件', '类别', '地点', '定位精度', '发生时间', '发布时间', '最近观测日期 UTC', '首次收录', '来源', '作者', '原文'].map(t),
     ...rows.map(e => [e.title, t(categories[e.category]), e.location?.label, e.location?.precision,
-                       e.occurred_at, e.published_at, e.id.startsWith('eonet:') ? e.observed_at?.slice(0, 10) : '', e.first_seen_at,
+                       e.occurred_at, e.published_at,
+                       e.id.startsWith('eonet:') && Number.isFinite(time(e.observed_at))
+                         ? e.observed_at.slice(0, 10) : '',
+                       e.first_seen_at,
                        e.reports.map(r => r.source).join(' / '),
                        e.reports.map(r => r.author).filter(Boolean).join(' / '),
                        e.reports.map(r => safeLink(r.url)).filter(Boolean).join(' / ')]),

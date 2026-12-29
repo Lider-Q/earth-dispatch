@@ -114,7 +114,10 @@ export function csvText(rows) {
   return '\uFEFF' + [
     ['事件', '类别', '地点', '定位精度', '发生时间', '发布时间', '最近观测日期 UTC', '首次收录', '来源', '作者', '原文'].map(t),
     ...rows.map(e => [e.title, t(categories[e.category]), e.location?.label, e.location?.precision,
-                       e.occurred_at, e.published_at, e.id.startsWith('eonet:') ? e.observed_at?.slice(0, 10) : '', e.first_seen_at,
+                       e.occurred_at, e.published_at,
+                       e.id.startsWith('eonet:') && Number.isFinite(time(e.observed_at))
+                         ? e.observed_at.slice(0, 10) : '',
+                       e.first_seen_at,
                        e.reports.map(r => r.source).join(' / '),
                        e.reports.map(r => r.author).filter(Boolean).join(' / '),
                        e.reports.map(r => safeLink(r.url)).filter(Boolean).join(' / ')]),

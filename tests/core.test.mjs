@@ -514,3 +514,9 @@ test('tile-backed Mercator overview crops the actual viewport and wraps the 180-
   for(const a of calls)assert.equal(a[3]*2,a[7]);
   assert.equal(map.paintViewportCells(256,0,0),false);
 });
+test('CSV leaves malformed observation dates blank and keeps subsequent rows', () => {
+  const event = { ...row, id: 'eonet:1', observed_at: 12345 };
+  const csv = csvText([event, { ...event, id: 'eonet:2', observed_at: origin }]);
+  assert.equal(csv.split('\r\n')[1].split('","')[6], '');
+  assert.ok(csv.includes('"2026-12-21"'));
+});

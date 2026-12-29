@@ -535,3 +535,30 @@ test('GeoJSON keeps source context and never invents coordinates for approximate
   assert.equal(b.geometry, null);
   assert.equal(b.properties.precision, 'area');
 });
+
+test('EONET search retains the correct precision label across language switches', () => {
+  const labels = ['来源观测位置（约）', '范围或轨迹，不标点', '地点待确认'];
+  const events = ['point', 'area', 'unknown'].map(precision => ({
+    ...row, id: 'eonet:' + precision,
+    location: { ...row.location, method: 'eonet', label: 'raw', precision },
+  }));
+  const data = sanitizeSnapshot({ schema_version: 1, generated_at: origin, events, sources: [] });
+  try {
+    for (const locale of languages) {
+      useLanguage(locale);
+      const translated = translateSnapshot(data).events;
+      for (const [index, key] of labels.entries()) {
+        for (const search of messages[key]) {
+          const matches = filterEvents(translated, { hours: 0, search });
+          assert.deepEqual(matches.map(e => e.id), [events[index].id], locale + ' ' + search);
+        }
+      }
+    }
+  } finally { useLanguage('en'); }
+});
+
+test('unexpected EONET category metadata cannot prevent the rest of a snapshot from loading', () => {
+  const bad = { ...row, id: 'eonet:bad', observation_type: ['other'] };
+  const data = sanitizeSnapshot({ schema_version: 1, generated_at: origin, events: [bad, row], sources: [] });
+  assert.deepEqual(translateSnapshot(data).events.map(e => e.id), ['eonet:bad', row.id]);
+});

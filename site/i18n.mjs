@@ -75,14 +75,16 @@ function readEvent(event, demo) {
     if (loc.method === 'conflict') loc.label = t('冲突');
     if (loc.label === '地点待确认' || loc.label === '地理坐标') loc.label = t(loc.label);
     if (loc.method === 'eonet') {
-      loc.label = t(loc.precision === 'point' ? '来源观测位置（约）' : loc.precision === 'area' ? '范围或轨迹，不标点' : '地点待确认');
+      const key = loc.precision === 'point' ? '来源观测位置（约）' : loc.precision === 'area' ? '范围或轨迹，不标点' : '地点待确认';
+      loc.label = t(key);
+      aliases = messages[key].join(' ') + ' ' + messages['自然事件'].join(' ') + ' ';
     }
-    if (event.id.startsWith('eonet:') && event.observation_type) {
+    if (event.id.startsWith('eonet:') && typeof event.observation_type === 'string' && event.observation_type) {
       const notice = 'NASA EONET 数据为观测记录，位置和时间可能为近似值；不作为预警。';
       const types = event.observation_type.split(' / ');
       if (summary === event.observation_type + '。' + notice) {
         summary = types.map(t).join(' / ') + ' · ' + t(notice);
-        aliases += [notice, ...types].map(k => messages[k]?.join(' ') || '').join(' ');
+        aliases += [notice, ...types].map(k => Object.hasOwn(messages, k) ? messages[k].join(' ') : '').join(' ');
       }
     } else if (summary === 'USGS 地震目录记录。震级和参数可能随复核更新。') {
       aliases += messages[summary].join(' ');
@@ -90,8 +92,9 @@ function readEvent(event, demo) {
     }
     reports = reports.map(r => ({...r, source:namedSource(r.source),
       title:event.id.startsWith('eonet:') && r.title === r.source + ' · 上游记录' ? r.source + ' · ' + t('上游记录') : r.title }));
-    if (Object.hasOwn(messages, event.location.label)) aliases += ' ' + messages[event.location.label].join(' ');
-    if (loc.method === 'eonet') aliases += ' ' + messages['来源观测位置（约）'].join(' ') + ' ' + messages['自然事件'].join(' ');
+    if (loc.method !== 'eonet' && Object.hasOwn(messages, event.location.label)) {
+      aliases += ' ' + messages[event.location.label].join(' ');
+    }
   }
   return {...event, title, summary, location:loc, reports, aliases};
 }

@@ -6,7 +6,7 @@
 <meta name="application-version" content="1.6.0">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Explore events on an interactive globe and trace each report back to its source.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OalRgCQzNNpCHDe58katx4wwifJ9imfkWLUJ/TBE5ok='; style-src 'sha256-BmX76dwh54F0rVD+uYMgvfY7psGsRf6QOFA+EvexRAU='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DAeIR2jPbTv1natLs3nSOiSjEP+p478F3XCqBx65yg0='; style-src 'sha256-BmX76dwh54F0rVD+uYMgvfY7psGsRf6QOFA+EvexRAU='; img-src data:; connect-src https://tiles.maps.eox.at https://tiles.openfreemap.org; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Earth Dispatch</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJlYXJ0aCIgeDE9IjgiIHkxPSI5IiB4Mj0iMzQiIHkyPSIzOSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIHN0b3AtY29sb3I9IiNhNmViZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzNzdjZWUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KICA8Y2lyY2xlIGN4PSIyMyIgY3k9IjI0IiByPSIxNi41IiBmaWxsPSJ1cmwoI2VhcnRoKSIvPgogIDxwYXRoIGQ9Ik04IDMxIFEyMSAzMyAzOSAxNiBMNDAgMjEgUTI5IDMzIDExIDM1WiIgZmlsbD0iIzA2MTAyMSIvPgogIDxwYXRoIGQ9Ik05IDIyIEMtOSAzOSAxOSA0MCAzOCAyMSBDNDYgMTMgNDYgOSAzNyAxMSIgc3Ryb2tlPSIjZjJmYmZmIiBzdHJva2Utd2lkdGg9IjIuMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMzciIGN5PSIxMSIgcj0iMy4zIiBmaWxsPSIjZmZkNmFjIi8+Cjwvc3ZnPgo=" type="image/svg+xml">
 <style>:root{
@@ -1066,14 +1066,16 @@ function readEvent(event, demo) {
     if (loc.method === 'conflict') loc.label = t('冲突');
     if (loc.label === '地点待确认' || loc.label === '地理坐标') loc.label = t(loc.label);
     if (loc.method === 'eonet') {
-      loc.label = t(loc.precision === 'point' ? '来源观测位置（约）' : loc.precision === 'area' ? '范围或轨迹，不标点' : '地点待确认');
+      const key = loc.precision === 'point' ? '来源观测位置（约）' : loc.precision === 'area' ? '范围或轨迹，不标点' : '地点待确认';
+      loc.label = t(key);
+      aliases = messages[key].join(' ') + ' ' + messages['自然事件'].join(' ') + ' ';
     }
-    if (event.id.startsWith('eonet:') && event.observation_type) {
+    if (event.id.startsWith('eonet:') && typeof event.observation_type === 'string' && event.observation_type) {
       const notice = 'NASA EONET 数据为观测记录，位置和时间可能为近似值；不作为预警。';
       const types = event.observation_type.split(' / ');
       if (summary === event.observation_type + '。' + notice) {
         summary = types.map(t).join(' / ') + ' · ' + t(notice);
-        aliases += [notice, ...types].map(k => messages[k]?.join(' ') || '').join(' ');
+        aliases += [notice, ...types].map(k => Object.hasOwn(messages, k) ? messages[k].join(' ') : '').join(' ');
       }
     } else if (summary === 'USGS 地震目录记录。震级和参数可能随复核更新。') {
       aliases += messages[summary].join(' ');
@@ -1081,8 +1083,9 @@ function readEvent(event, demo) {
     }
     reports = reports.map(r => ({...r, source:namedSource(r.source),
       title:event.id.startsWith('eonet:') && r.title === r.source + ' · 上游记录' ? r.source + ' · ' + t('上游记录') : r.title }));
-    if (Object.hasOwn(messages, event.location.label)) aliases += ' ' + messages[event.location.label].join(' ');
-    if (loc.method === 'eonet') aliases += ' ' + messages['来源观测位置（约）'].join(' ') + ' ' + messages['自然事件'].join(' ');
+    if (loc.method !== 'eonet' && Object.hasOwn(messages, event.location.label)) {
+      aliases += ' ' + messages[event.location.label].join(' ');
+    }
   }
   return {...event, title, summary, location:loc, reports, aliases};
 }

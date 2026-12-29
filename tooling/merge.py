@@ -23,24 +23,40 @@ def apply_review(record, reviews):
     loc = patch.get("location")
     if loc:
         kind = loc.get("precision")
-        country = compact(loc.get("country"), 2).upper()
+        country = loc.get("country", "")
+        if not isinstance(country, str):
+            raise ValueError(f"invalid review country for {ref}")
+        country = country.strip()
+        if country and not (len(country) == 2 and country.isascii() and country.isalpha()):
+            raise ValueError(f"invalid review country for {ref}")
+        country = country.upper()
         if kind == "point":
             result["location"] = {**point(loc.get("lon"), loc.get("lat"), loc.get("label"), country or None),
                                   "method": "reviewed"}
-        elif kind == "country" and len(country) == 2 and country.isascii() and country.isalpha():
+        elif kind == "country" and country:
             result["location"] = {"precision": kind, "country": country, "label": compact(loc.get("label")) or country,
                                   "method": "reviewed"}
         else:
             raise ValueError(f"invalid review location for {ref}")
-    if patch.get("group"):
-        result["id"] = stable_id("reviewed", compact(patch["group"], 100))
+    if "group" in patch:
+        group = patch["group"]
+        if not isinstance(group, str) or not group.strip():
+            raise ValueError(f"invalid review group for {ref}")
+        result["id"] = stable_id("reviewed", " ".join(group.split()))
     return result
 
 
 def collapse(items):
     """Identity is authoritative source event ID, exact article URL or human reviewed group."""
     unified = {}
+    reviewed_countries = {}
     for item in sorted(items, key=lambda row: (row.get("updated_at") or row.get("observed_at") or "", row["id"])):
+        # A more precise point can replace a country label without resolving
+        # a conflict between explicit country codes from different reports.
+        country = item["location"].get("country")
+        country_conflict = False
+        if country and item["id"].startswith("reviewed-"):
+            country_conflict = reviewed_countries.setdefault(item["id"], country) != country
         old = unified.get(item["id"])
         if old is None:
             unified[item["id"]] = item
@@ -56,6 +72,8 @@ def collapse(items):
         if top["id"].startswith("eonet:"):
             # A new observation can intentionally replace a point with a non-point range.
             top["closed_at"] = item.get("closed_at") or old.get("closed_at")
+        elif country_conflict:
+            top["location"] = {"precision": "unknown", "label": "国家有冲突，待复核", "method": "conflict"}
         elif previous["precision"] == "point" and newer["precision"] == "point":
             if any(previous[k] != newer[k] for k in ("lon", "lat")) and top["id"].startswith("reviewed-"):
                 top["location"] = {"precision": "unknown", "label": "位置有冲突，待复核", "method": "conflict"}

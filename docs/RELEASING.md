@@ -6,8 +6,14 @@ backward-compatible features, and patch releases for backward-compatible fixes.
 Internal iterations can remain ordinary commits. Never move a published tag;
 create a new version if an existing release needs a correction.
 
-1. Update the version and changelog, regenerate `Preview.html`, and verify the
-   package in a clean extraction before committing.
+1. Update the version and changelog, regenerate `Preview.html` with
+   `python -m tooling.offline`, then commit the changes. From a clean,
+   full clone on a named branch, run
+   `python -m tooling.release ../earth-dispatch.zip --verify`.
+   The command stages a candidate beside the destination, tests a clean
+   extraction and checks the bundled Git history before replacing the ZIP.
+   A failed build or check leaves any previous ZIP in place. Install Node.js
+   to include the frontend suite during verification.
 2. Create an annotated tag on the verified release commit (for example,
    `git tag -a v1.5.0 -m "Earth Dispatch v1.5.0"`).
 3. Push `main` and the explicit tag, then publish a GitHub Release against that

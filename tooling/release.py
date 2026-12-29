@@ -28,6 +28,8 @@ def command(*parts, cwd=ROOT):
 def assemble(target):
     if command("git", "status", "--porcelain").strip():
         raise RuntimeError("commit changes before packaging")
+    if command("git", "rev-parse", "--is-shallow-repository").strip() == b"true":
+        raise RuntimeError("shallow clone: fetch the full history before packaging")
     original = command("git", "archive", "--format=zip", "--prefix=" + NAME + "/", "HEAD")
     commit = command("git", "rev-parse", "HEAD").decode().strip()
     log = command("git", "log", "--reverse", "--format=%h  %s").decode()
@@ -67,7 +69,8 @@ def verify(target):
             command("node", "--test", "tests/core.test.mjs", "tests/app.integration.mjs", cwd=repo)
             print("Clean extraction: Node suite passed.", flush=True)
         command(sys.executable, "-m", "tooling.offline", "new-preview.html", cwd=repo)
-        assert (repo / "Preview.html").read_bytes() == (repo / "new-preview.html").read_bytes()
+        if (repo / "Preview.html").read_bytes() != (repo / "new-preview.html").read_bytes():
+            raise RuntimeError("offline preview does not match the packaged sources")
         print("Clean extraction: offline preview rebuild matched byte-for-byte.", flush=True)
         with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=repo / "site")) as http:
             server = Thread(target=http.serve_forever, daemon=True)
@@ -77,17 +80,39 @@ def verify(target):
             def get(file):
                 with getter.open(base + file, timeout=5) as result:
                     return result.read()
-            assert b'./' in get("index.html") and len(get("app.mjs")) > 2000
-            assert len(json.loads(get("data/demo.json"))["events"]) == 12
-            assert len(json.loads(get("data/sample.json"))["events"]) == 14
-            http.shutdown()
-            server.join()
+            try:
+                if b'./' not in get("index.html") or len(get("app.mjs")) <= 2000:
+                    raise RuntimeError("incomplete web entry point")
+                for mode, count in (("demo", 12), ("sample", 14)):
+                    snapshot = json.loads(get(f"data/{mode}.json"))
+                    if snapshot.get("mode") != mode or len(snapshot["events"]) != count:
+                        raise RuntimeError(f"unexpected {mode} snapshot")
+            finally:
+                http.shutdown()
+                server.join()
         print("Clean extraction: loopback HTTP and both snapshot modes loaded.", flush=True)
         git_repo = scratch / "history-check"
         command("git", "clone", "-q", str(repo / "history" / "earth-dispatch.bundle"), str(git_repo), cwd=scratch)
         version_count = int(command("git", "rev-list", "--count", "HEAD", cwd=git_repo))
-        assert version_count >= 10
+        if version_count < 10:
+            raise RuntimeError("incomplete offline Git history")
+        actual = command("git", "rev-parse", "HEAD", cwd=git_repo).decode().strip()
+        recorded = (repo / "history" / "iterations.txt").read_text(encoding="utf-8")
+        if not recorded.startswith(f"Release commit: {actual}\n"):
+            raise RuntimeError("offline Git history does not match the recorded release commit")
         print("Clean extraction: offline Git clone shows", version_count, "commits.", flush=True)
+
+
+def package(target, *, check):
+    """Replace the destination only after all requested checks succeed."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=target.parent) as temp:
+        candidate = Path(temp) / "candidate.zip"
+        commit = assemble(candidate)
+        if check:
+            verify(candidate)
+        candidate.replace(target)
+    return commit
 
 
 def main():
@@ -96,9 +121,7 @@ def main():
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
     target = args.output.resolve()
-    commit = assemble(target)
-    if args.verify:
-        verify(target)
+    commit = package(target, check=args.verify)
     print(target, target.stat().st_size, "bytes;", commit)
 
 
